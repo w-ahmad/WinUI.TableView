@@ -86,6 +86,36 @@ partial class CollectionView
     } = TableViewGroupState.Collapsed;
 
     /// <summary>
+    /// Gets or sets a value indicating whether <see cref="CollectionGroups"/> also lists the subgroups of
+    /// collapsed groups, as hidden entries, for a view that lets every group be picked.
+    /// </summary>
+    /// <remarks>
+    /// Building them costs as much as building every group expanded, so it is on only while such a view is shown.
+    /// Changing it leaves the items and the groups already listed as they are.
+    /// </remarks>
+    internal bool CollapsedSubgroups
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+
+            if (GroupDescriptions.Count > 1 && CollectionGroups is ObservableVector<object> groups)
+            {
+                if (value)
+                {
+                    AddHiddenGroups(groups);
+                }
+                else
+                {
+                    RemoveHiddenGroups(groups);
+                }
+            }
+        }
+    }
+
+    /// <summary>
     /// Gets the collection groups.
     /// </summary>
     public IObservableVector<object>? CollectionGroups

@@ -55,6 +55,16 @@ internal partial class ObservableVector<T> : IObservableVector<T>
 
     }
 
+    /// <summary>
+    /// Replaces the items and reports it as one reset.
+    /// </summary>
+    public void ReplaceAll(List<T> items)
+    {
+        _innerItems.Clear();
+        _innerItems.AddRange(items);
+        VectorChanged?.Invoke(this, new VectorChangedEventArgs(CollectionChange.Reset, 0));
+    }
+
     /// <inheritdoc />
     public bool Contains(T item)
     {
