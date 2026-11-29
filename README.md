@@ -59,6 +59,12 @@ Try the [Uno WASM Sample App](https://github.com/w-ahmad/WinUI.TableView/tree/ma
 
 See the [Uno Platform getting started guide](https://w-ahmad.dev/WinUI.TableView/docs/getting-started-with-uno.html) for setup instructions.
 
+## C++ Support
+
+The same NuGet package carries a native build of the control for C++/WinRT WinUI apps: a WinRT component, `WinUI.TableView.Native`, that needs no .NET runtime. A [C++ sample app](https://github.com/w-ahmad/WinUI.TableView/tree/main/samples/CppSampleApp) is in the repository.
+
+See the [C++ getting started guide](https://w-ahmad.dev/WinUI.TableView/docs/getting-started-with-cpp.html) for setup instructions and for what differs from C#.
+
 ## Getting Started
 
 For a complete walkthrough, see the [**Getting Started guide**](https://w-ahmad.dev/WinUI.TableView/docs/getting-started.html) in the documentation.

@@ -6,6 +6,8 @@
     href: getting-started.md
   - name: Getting Started with Uno Platform
     href: getting-started-with-uno.md
+  - name: Getting Started with C++
+    href: getting-started-with-cpp.md
   - name: Overview and Concepts
     href: overview.md
 - name: Data

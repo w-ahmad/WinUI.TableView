@@ -19,7 +19,8 @@ This file is the single source of instructions for every coding agent working in
   - `Selection/`: range-based row and cell selection (`TableViewSelectionModel`)
   - `AutomationPeers/`, `Strings/` (`.resw`, accessed through `TableViewLocalizedStrings`), `Themes/` (`Generic.xaml` and control templates)
 - `tests/WinUI.TableView.Tests/`: WinUI test host and the shared test sources. `tests/WinUI.TableView.Tests.Uno/` links the same sources.
-- `samples/`: WinUI and Uno sample apps.
+- `native/`: the C# WinRT component (`WinUI.TableView.Native`) that C++ apps use, published with Native AOT and packed into the same NuGet package under `build/native`. `native/Generated` is written by `tools/generate-native.ps1` from the library's public surface; rerun it after changing that surface.
+- `samples/`: WinUI and Uno sample apps, and a C++ sample (`samples/CppSampleApp`) that uses the native component.
 - `tools/`: publish, AOT profile, and Store package scripts (see `tools/README.md`).
 
 ## Build and Test
@@ -31,6 +32,7 @@ dotnet run --project tests/WinUI.TableView.Tests.Uno/WinUI.TableView.Tests.Uno.c
 ```
 
 - WinUI tests need an interactive Windows desktop.
+- The C++ side: `tools/run-cpp-sample.ps1 -SelfTest` builds the native component and the C++ sample and runs the sample's checks; `tools/test-native-package.ps1` checks a packed package from a C++ and a .NET project. Both need Visual Studio's C++ tools (see `tools/README.md`).
 - WebAssembly and mobile test runs, test filtering, and platform exclusions are in `CONTRIBUTING.md` ("Running Tests"). CI commands are in `.github/workflows/ci-build.yml`.
 
 ## Implementation Principles

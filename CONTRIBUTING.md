@@ -31,6 +31,17 @@ Before creating a Pull Request, please start a Discussion or open an Issue to de
 - Add or update unit tests and integration tests to cover your changes.
 - Complete the PR checklist, and ensure your code is tested with both targets.
 - Update documentation as needed to reflect your changes.
+- If you change the library's public API, regenerate the C++ forwarding code (see below).
+
+### Public API changes and C++
+
+C++ apps use the table through a native component (`native/`) whose forwarding code in `native/Generated` is generated from the library's public API. After adding, changing, or removing a public member of `TableView`, a column, an event argument type, or a public enum, run:
+
+```powershell
+.\tools\generate-native.ps1
+```
+
+and commit the updated files in `native/Generated`. CI fails with "out of date" when they don't match the library. If the script reports a member with no mapping, see [`tools/README.md`](tools/README.md) for the options.
 
 [How to create a pull request from a fork (GitHub Docs)](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests/creating-a-pull-request-from-a-fork)
 
@@ -79,7 +90,9 @@ CI passes `-p:UnoTestTargetFramework=<framework>` to limit restore and build to 
 
 ## 🧪 Testing Dev Packages
 
-When you open a pull request, our CI pipeline automatically builds and publishes a dev package to NuGet.org after a successful build. This allows you to test your changes before they are merged.
+For every pull request, the CI build packs a dev package and attaches it to the workflow run as the **NuGet Packages** artifact. Download it from the run's summary page in the Actions tab to test your changes before they are merged. The package includes the native part C++ apps use.
+
+After a pull request is merged, the build of `main` publishes its dev package to NuGet.org once all test jobs pass.
 
 **Version Format:** `0.0.{buildnumber}-dev` (e.g., `0.0.1234-dev`)
 
