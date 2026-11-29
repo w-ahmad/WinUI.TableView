@@ -1,0 +1,245 @@
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Data;
+using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
+using Windows.Foundation;
+using Windows.Foundation.Collections;
+using Core = global::WinUI.TableView;
+
+namespace WinUI.TableView.Native;
+
+/// <summary>
+/// The table view for apps that are not written in .NET. It hosts a <see cref="Core.TableView"/> and forwards its members.
+/// </summary>
+public sealed partial class TableView : UserControl
+{
+    private static readonly DependencyProperty[] _controlProperties =
+    [
+        BackgroundProperty, BorderBrushProperty, BorderThicknessProperty, CornerRadiusProperty, PaddingProperty,
+    ];
+
+    private static readonly ConditionalWeakTable<Core.TableView, TableView> _tables = [];
+
+    private readonly Core.TableView _table = new() { AutoGenerateColumns = false };
+    private readonly Dictionary<string, RowIndexValueProvider> _valueProviders = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, BindingProbe> _probes = new(StringComparer.Ordinal);
+    private BindingWriter? _writer;
+    private RowHandleCollection? _rows;
+    private IObservableVector<object>? _itemsSource;
+    private IObservableVector<object>? _typedItemsSource;
+    private bool _syncing;
+    private bool _forwarding;
+
+    /// <summary>Initializes a new instance of the <see cref="TableView"/> class.</summary>
+    public TableView()
+    {
+        // A .NET app sets this up at startup; without it code after an await would run off the UI thread.
+        if (SynchronizationContext.Current is null && DispatcherQueue.GetForCurrentThread() is { } queue)
+        {
+            SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(queue));
+        }
+
+        _tables.Add(_table, this);
+        _table.RowItemResolver = Rows.Unwrap;
+        _table.SortMemberValueReader = ReadValue;
+
+        Columns = new Collection<ITableViewColumn>(new ColumnList(_table));
+        SortDescriptions = new Collection<SortDescription>(new SortDescriptionList(this));
+        GroupDescriptions = new Collection<GroupDescription>(new GroupDescriptionList(this));
+        FilterDescriptions = new Collection<FilterDescription>(new FilterDescriptionList(this));
+        ConditionalCellStyles = ConditionalCellStyleList.Create(() => _table.ConditionalCellStyles);
+        Items = new RowList(this, () => _table.Items);
+        SelectedItems = new RowList(this, () => _table.SelectedItems);
+
+        _table.SelectionChanged += (_, e) => SelectionChanged?.Invoke(this, new SelectionChangedEventArgs(Rows.Unwrap(e.RemovedItems), Rows.Unwrap(e.AddedItems)));
+        _table.IsReadOnlyChanged += (_, _) => IsReadOnlyChanged?.Invoke(this, null);
+        _table.CurrentCellChanged += (_, _) => CurrentCellChanged?.Invoke(this, null);
+        InitializeForwarding();
+
+        foreach (var property in _controlProperties)
+        {
+            RegisterPropertyChangedCallback(property, (_, changed) => _table.SetValue(changed, GetValue(changed)));
+        }
+
+        Content = _table;
+    }
+
+    /// <summary>Identifies the <see cref="ItemsSource"/> dependency property.</summary>
+    public static DependencyProperty ItemsSourceProperty { get; } = DependencyProperty.Register(
+        nameof(ItemsSource), typeof(IObservableVector<object>), typeof(TableView), new PropertyMetadata(null, (d, e) => ((TableView)d).OnItemsSourceChanged(e.NewValue)));
+
+    /// <summary>
+    /// Gets or sets the rows. The table follows the vector as rows are added, removed and replaced.
+    /// </summary>
+    public IObservableVector<object>? ItemsSource
+    {
+        get => _itemsSource;
+        set
+        {
+            // Under Native AOT only this typed value can be read as a vector; the boxed one in the property store cannot.
+            _typedItemsSource = value;
+            SetValue(ItemsSourceProperty, value);
+            _typedItemsSource = null;
+        }
+    }
+
+    /// <inheritdoc cref="Core.TableView.Columns"/>
+    public IList<ITableViewColumn> Columns { get; }
+
+    /// <inheritdoc cref="Core.TableView.SortDescriptions"/>
+    public IList<SortDescription> SortDescriptions { get; }
+
+    /// <inheritdoc cref="Core.TableView.GroupDescriptions"/>
+    public IList<GroupDescription> GroupDescriptions { get; }
+
+    /// <inheritdoc cref="Core.TableView.FilterDescriptions"/>
+    public IList<FilterDescription> FilterDescriptions { get; }
+
+    /// <inheritdoc cref="Core.TableView.ConditionalCellStyles"/>
+    public IList<TableViewConditionalCellStyle> ConditionalCellStyles { get; }
+
+    /// <inheritdoc cref="Core.TableView.Items"/>
+    public IList<object> Items { get; }
+
+    /// <inheritdoc cref="Core.TableView.SelectedItems"/>
+    public IList<object> SelectedItems { get; }
+
+    /// <inheritdoc cref="Core.TableView.SelectionChanged"/>
+    public event SelectionChangedEventHandler? SelectionChanged;
+
+    /// <inheritdoc cref="Core.TableView.IsReadOnlyChanged"/>
+    public event TypedEventHandler<TableView, object?>? IsReadOnlyChanged;
+
+    /// <inheritdoc cref="Core.TableView.CurrentCellChanged"/>
+    public event TypedEventHandler<TableView, object?>? CurrentCellChanged;
+
+    internal Core.TableView Inner => _table;
+
+    /// <summary>
+    /// Sets the function that returns the value of a property path for a row index. Sorting, filtering, grouping and
+    /// copying then read that path through it, which is much faster than reading it through a binding.
+    /// </summary>
+    /// <param name="propertyPath">The property path, as columns and descriptions name it.</param>
+    /// <param name="provider">The function, or <see langword="null"/> to go back to reading through a binding.</param>
+    public void SetValueProvider(string propertyPath, RowIndexValueProvider? provider)
+    {
+        if (provider is null)
+        {
+            _valueProviders.Remove(propertyPath);
+        }
+        else
+        {
+            _valueProviders[propertyPath] = provider;
+        }
+    }
+
+    internal static TableView? From(Core.TableView? inner) => inner is not null && _tables.TryGetValue(inner, out var table) ? table : null;
+
+    internal object? ToViewItem(object? row) => row is null or RowHandle ? row : _rows?.HandleOf(row);
+
+    internal object? ReadValue(object item, string path)
+    {
+        if (item is RowHandle handle)
+        {
+            if (_valueProviders.TryGetValue(path, out var provider))
+            {
+                return provider(handle.Index);
+            }
+
+            if (handle.Item is not { } row)
+            {
+                return null;
+            }
+
+            item = row;
+        }
+
+        if (!_probes.TryGetValue(path, out var probe))
+        {
+            _probes[path] = probe = new BindingProbe(path);
+        }
+
+        return probe.Read(item);
+    }
+
+    internal bool WriteValue(object item, string path, object? value)
+    {
+        if (Rows.Unwrap(item) is not { } row) return false;
+
+        (_writer ??= new BindingWriter()).Write(row, path, value);
+        return true;
+    }
+
+    private void OnItemsSourceChanged(object? newValue)
+    {
+        var source = _typedItemsSource ?? newValue as IObservableVector<object>;
+
+        _rows?.Detach();
+        _itemsSource = source;
+        _rows = source is null ? null : new RowHandleCollection(source);
+        _table.ItemsSource = _rows;
+    }
+
+    private void Sync(DependencyProperty property, object? value)
+    {
+        if (_forwarding) return;
+
+        _syncing = true;
+
+        try
+        {
+            SetValue(property, value);
+        }
+        finally
+        {
+            _syncing = false;
+        }
+    }
+
+    // Reads a property path of a row the way a cell does, for rows that have no .NET properties.
+    private sealed class BindingProbe
+    {
+        private readonly ContentControl _probe = new();
+
+        internal BindingProbe(string path)
+        {
+            _probe.SetBinding(ContentControl.ContentProperty, new Binding { Path = new PropertyPath(path), Mode = BindingMode.OneTime });
+        }
+
+        internal object? Read(object item)
+        {
+            _probe.DataContext = item;
+            var value = _probe.Content;
+            _probe.DataContext = null;
+
+            return value;
+        }
+    }
+
+    // Writes a property path of a row the way an editing text box does.
+    private sealed class BindingWriter
+    {
+        private readonly TextBox _box = new();
+        private string? _path;
+
+        internal void Write(object row, string path, object? value)
+        {
+            if (_path != path)
+            {
+                _path = path;
+                _box.SetBinding(TextBox.TextProperty, new Binding
+                {
+                    Path = new PropertyPath(path),
+                    Mode = BindingMode.TwoWay,
+                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged,
+                });
+            }
+
+            _box.DataContext = row;
+            _box.Text = value?.ToString() ?? string.Empty;
+            _box.DataContext = null;
+        }
+    }
+}

@@ -1,0 +1,159 @@
+using Microsoft.UI.Xaml.Data;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using Windows.Foundation;
+using Windows.Foundation.Collections;
+
+namespace WinUI.TableView.Native;
+
+// Stands in for one row of the app's vector in the table's lists; the row itself is fetched when it is needed.
+internal sealed class RowHandle(RowHandleCollection owner, int index)
+{
+    // The position in the app's vector, or -1 once the row has left it.
+    internal int Index { get; set; } = index;
+
+    internal object? Item => Index >= 0 ? owner.Source[Index] : null;
+
+    public override string ToString() => Item?.ToString() ?? string.Empty;
+}
+
+internal static class Rows
+{
+    internal static object? Unwrap(object? item) => item is RowHandle handle ? handle.Item : item;
+
+    internal static object? Wrap(TableView table, object? row) => table.ToViewItem(row);
+
+    internal static IList<object> Unwrap(IList<object> items)
+    {
+        var rows = new List<object>(items.Count);
+
+        foreach (var item in items)
+        {
+            if (Unwrap(item) is { } row)
+            {
+                rows.Add(row);
+            }
+        }
+
+        return rows;
+    }
+}
+
+// One stand-in per row of the app's vector, kept in step with it.
+internal sealed partial class RowHandleCollection : ObservableCollection<object>, ISupportIncrementalLoading
+{
+    private readonly ISupportIncrementalLoading? _incremental;
+    private readonly WeakVectorListener _listener;
+
+    internal RowHandleCollection(IObservableVector<object> source)
+    {
+        Source = source;
+        AddHandles();
+        _incremental = source as ISupportIncrementalLoading;
+        _listener = new WeakVectorListener(this, source);
+    }
+
+    internal IList<object> Source { get; }
+
+    public bool HasMoreItems => _incremental?.HasMoreItems ?? false;
+
+    public IAsyncOperation<LoadMoreItemsResult> LoadMoreItemsAsync(uint count)
+    {
+        return _incremental?.LoadMoreItemsAsync(count) ?? Task.FromResult(new LoadMoreItemsResult()).AsAsyncOperation();
+    }
+
+    internal void Detach() => _listener.Detach();
+
+    internal RowHandle? HandleOf(object row)
+    {
+        var index = Source.IndexOf(row);
+
+        return index >= 0 && index < Count ? (RowHandle)this[index] : null;
+    }
+
+    internal void OnVectorChanged(IVectorChangedEventArgs e)
+    {
+        var index = (int)e.Index;
+
+        switch (e.CollectionChange)
+        {
+            case CollectionChange.ItemInserted:
+                Shift(index, 1);
+                Insert(index, new RowHandle(this, index));
+                break;
+
+            case CollectionChange.ItemRemoved:
+                ((RowHandle)this[index]).Index = -1;
+                Shift(index + 1, -1);
+                RemoveAt(index);
+                break;
+
+            case CollectionChange.ItemChanged:
+                ((RowHandle)this[index]).Index = -1;
+                this[index] = new RowHandle(this, index);
+                break;
+
+            default:
+                foreach (var item in Items)
+                {
+                    ((RowHandle)item).Index = -1;
+                }
+
+                Items.Clear();
+                AddHandles();
+                OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));
+                OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
+                OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+                break;
+        }
+    }
+
+    private void AddHandles()
+    {
+        var count = Source.Count;
+
+        for (var index = 0; index < count; index++)
+        {
+            Items.Add(new RowHandle(this, index));
+        }
+    }
+
+    private void Shift(int start, int offset)
+    {
+        var items = Items;
+
+        for (var index = start; index < items.Count; index++)
+        {
+            ((RowHandle)items[index]).Index += offset;
+        }
+    }
+
+    // The app's vector may outlive the table, so it must not keep the stand-ins alive.
+    private sealed class WeakVectorListener
+    {
+        private readonly WeakReference<RowHandleCollection> _target;
+        private readonly IObservableVector<object> _source;
+
+        internal WeakVectorListener(RowHandleCollection target, IObservableVector<object> source)
+        {
+            _target = new WeakReference<RowHandleCollection>(target);
+            _source = source;
+            _source.VectorChanged += OnVectorChanged;
+        }
+
+        internal void Detach() => _source.VectorChanged -= OnVectorChanged;
+
+        private void OnVectorChanged(IObservableVector<object> sender, IVectorChangedEventArgs e)
+        {
+            if (_target.TryGetTarget(out var target))
+            {
+                target.OnVectorChanged(e);
+            }
+            else
+            {
+                Detach();
+            }
+        }
+    }
+}

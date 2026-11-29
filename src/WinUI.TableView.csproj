@@ -24,6 +24,9 @@
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>WinUI.TableView.Tests</_Parameter1>
     </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>WinUI.TableView.Native</_Parameter1>
+    </AssemblyAttribute>
   </ItemGroup>
 
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'windows'">
@@ -76,5 +79,23 @@
     <None Include="..\README.md" Pack="true" PackagePath="\" />
     <None Include="..\package-icon.png" Pack="true" PackagePath="\icon.png"/>
   </ItemGroup>
+
+  <!-- The C++ part from tools\build-native.ps1, packed under build\native, which only C++ projects get. -->
+  <PropertyGroup>
+    <NativeAssetsDir>$(MSBuildThisFileDirectory)..\artifacts\native\</NativeAssetsDir>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(Configuration)' == 'Release' and Exists('$(NativeAssetsDir)WinUI.TableView.targets')">
+    <None Include="$(NativeAssetsDir)**\*" Pack="true" PackagePath="build\native\" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="CheckNativeAssets" BeforeTargets="GenerateNuspec" Condition="'$(RequireNativeAssets)' == 'true'">
+    <Error Condition="!Exists('$(NativeAssetsDir)x64\WinUI.TableView.Native.dll') or !Exists('$(NativeAssetsDir)x86\WinUI.TableView.Native.dll') or !Exists('$(NativeAssetsDir)arm64\WinUI.TableView.Native.dll')"
+           Text="The package needs the native part for x64, x86 and arm64. Run tools\build-native.ps1 -Platforms x64,x86,arm64 first." />
+  </Target>
+
+  <Target Name="ReportNativeAssets" BeforeTargets="GenerateNuspec" Condition="'$(RequireNativeAssets)' != 'true' and '$(Configuration)' == 'Release' and Exists('$(NativeAssetsDir)WinUI.TableView.targets')">
+    <Message Importance="high" Text="Packing the native part in $(NativeAssetsDir) as it is; rerun tools\build-native.ps1 if the library changed since it was built." />
+  </Target>
 
 </Project>

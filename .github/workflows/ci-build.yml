@@ -27,11 +27,21 @@ jobs:
           8.0.x
           9.0.x
           10.0.100
+    # The part C++ apps use is packed with the library, so it is built first.
+    - name: Check the generated native forwarding code
+      shell: pwsh
+      run: ./tools/generate-native.ps1 -Check
+
+    - name: Build the native part
+      shell: pwsh
+      run: ./tools/build-native.ps1 -Platforms x64,x86,arm64
+
     - name: Build
       run: |
         msbuild /restore `
                 /t:Build,Pack src/WinUI.TableView.csproj `
                 /p:Configuration=Release `
+                /p:RequireNativeAssets=true `
                 /p:Version=0.0.${{ github.run_number }}-dev
 
     - name: Upload artifacts
@@ -39,6 +49,12 @@ jobs:
       with:
         name: NuGet Packages
         path: artifacts/NuGet/Release
+
+    - name: Upload the native part
+      uses: actions/upload-artifact@v4
+      with:
+        name: native
+        path: artifacts/native
 
   test-winui:
     name: WinUI tests

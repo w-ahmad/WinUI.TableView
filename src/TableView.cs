@@ -8,6 +8,7 @@ using System.Collections;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text;
 using Windows.ApplicationModel.DataTransfer;
@@ -1261,6 +1262,8 @@ public partial class TableView : Control
     }
 
     /// <inheritdoc/>
+    // Under Native AOT a template child comes back as its own type only if that type is kept for lookup by name.
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RowDefinition))]
     protected override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
@@ -2094,7 +2097,8 @@ public partial class TableView : Control
     async Task<StorageFile> GetStorageFile()
     {
         var savePicker = new FileSavePicker();
-        savePicker.FileTypeChoices.Add("CSV (Comma delimited)", [".csv"]);
+        // A named list type, not a collection expression, so CsWinRT generates its Native AOT marshaling code.
+        savePicker.FileTypeChoices.Add("CSV (Comma delimited)", new List<string> { ".csv" });
 #if WINDOWS
         var hWnd = Microsoft.UI.Win32Interop.GetWindowFromWindowId(XamlRoot.ContentIslandEnvironment.AppWindowId);
         WinRT.Interop.InitializeWithWindow.Initialize(savePicker, hWnd);
@@ -3445,7 +3449,7 @@ public partial class TableView : Control
     {
         if (_collectionView.GroupDescriptions.Count > 0)
         {
-            return _collectionView.IndexOfSourceItem(row.Content, row.Index);
+            return _collectionView.IndexOfSourceItem(row.ViewItem, row.Index);
         }
 
         return row.Index;

@@ -1,0 +1,32 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!--
+    Adds the table view to a C++ WinUI app: the component's metadata, its native library for the platform being
+    built, the control's styles and strings, and for an unpackaged app the entries that let it create the classes.
+  -->
+  <PropertyGroup>
+    <WinUITableViewNativeDir Condition="'$(WinUITableViewNativeDir)' == ''">$(MSBuildThisFileDirectory)</WinUITableViewNativeDir>
+    <_WinUITableViewPlatform>$(Platform.ToLowerInvariant())</_WinUITableViewPlatform>
+    <_WinUITableViewPlatform Condition="'$(Platform)' == 'Win32'">x86</_WinUITableViewPlatform>
+    <_WinUITableViewLibrary>$(WinUITableViewNativeDir)$(_WinUITableViewPlatform)\WinUI.TableView.Native.dll</_WinUITableViewLibrary>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(WinUITableViewNativeDir)WinUI.TableView.Native.winmd">
+      <IsWinMDFile>true</IsWinMDFile>
+      <Implementation>WinUI.TableView.Native.dll</Implementation>
+    </Reference>
+    <ReferenceCopyLocalPaths Include="$(_WinUITableViewLibrary)" Condition="Exists('$(_WinUITableViewLibrary)')" />
+    <Manifest Include="$(WinUITableViewNativeDir)WinUI.TableView.Native.manifest" Condition="'$(WindowsPackageType)' == 'None'" />
+  </ItemGroup>
+
+  <Target Name="WinUITableViewCheckPlatform" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(_WinUITableViewLibrary)')" Text="WinUI.TableView has no native library for the platform '$(Platform)'. It supports x64, x86 and ARM64." />
+  </Target>
+
+  <!-- The control's default styles and strings live in the library's .pri; merge it into the app's. -->
+  <Target Name="WinUITableViewAddResources" AfterTargets="_ComputeInputPriFiles">
+    <ItemGroup>
+      <_PriFile Include="$(WinUITableViewNativeDir)WinUI.TableView.pri" />
+    </ItemGroup>
+  </Target>
+</Project>

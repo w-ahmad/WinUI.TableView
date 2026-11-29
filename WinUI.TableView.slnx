@@ -1,17 +1,41 @@
 <Solution>
   <Folder Name="/samples/">
-    <Project Path="samples/WinUI.TableView.SampleApp.Uno/WinUI.TableView.SampleApp.Uno.csproj" />
+    <Project Path="samples/WinUI.TableView.SampleApp.Uno/WinUI.TableView.SampleApp.Uno.csproj">
+      <Build Solution="*|ARM64" Project="false" />
+      <Build Solution="*|x64" Project="false" />
+      <Build Solution="*|x86" Project="false" />
+    </Project>
     <Project Path="samples/WinUI.TableView.SampleApp/WinUI.TableView.SampleApp.csproj">
-      <Platform Project="x64" />
-      <Deploy />
+      <Platform Solution="*|Any CPU" Project="x64" />
+      <Platform Solution="*|ARM64" Project="ARM64" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+      <Deploy Solution="*|Any CPU" />
     </Project>
   </Folder>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="ARM64" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
   <Folder Name="/tests/">
-    <Project Path="tests/WinUI.TableView.Tests.Uno/WinUI.TableView.Tests.Uno.csproj" />
+    <Project Path="tests/WinUI.TableView.Tests.Uno/WinUI.TableView.Tests.Uno.csproj">
+      <Build Solution="*|ARM64" Project="false" />
+      <Build Solution="*|x64" Project="false" />
+      <Build Solution="*|x86" Project="false" />
+    </Project>
     <Project Path="tests/WinUI.TableView.Tests/WinUI.TableView.Tests.csproj">
-      <Platform Project="x64" />
-      <Deploy />
+      <Platform Solution="*|Any CPU" Project="x64" />
+      <Platform Solution="*|ARM64" Project="ARM64" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+      <Deploy Solution="*|Any CPU" />
     </Project>
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/NativeGen/NativeGen.csproj" />
+  </Folder>
+  <Project Path="native/WinUI.TableView.Native.csproj" />
   <Project Path="src/WinUI.TableView.csproj" />
 </Solution>

@@ -1,0 +1,312 @@
+using System.Collections;
+using System.Runtime.CompilerServices;
+using Core = global::WinUI.TableView;
+
+namespace WinUI.TableView.Native;
+
+/// <summary>Returns the value of a row to sort or group by.</summary>
+/// <param name="item">The row.</param>
+public delegate object RowValueProvider(object item);
+
+/// <summary>Returns the value to sort or group by for the row at an index of the items source.</summary>
+/// <param name="index">The index of the row in the items source.</param>
+public delegate object RowIndexValueProvider(int index);
+
+/// <summary>Decides whether a row passes a filter.</summary>
+/// <param name="item">The row.</param>
+public delegate bool RowPredicate(object item);
+
+/// <summary>Decides whether the row at an index of the items source passes a filter.</summary>
+/// <param name="index">The index of the row in the items source.</param>
+public delegate bool RowIndexPredicate(int index);
+
+/// <summary>Compares two values; negative when the first sorts before the second.</summary>
+/// <param name="first">The first value.</param>
+/// <param name="second">The second value.</param>
+public delegate int ValueComparer(object first, object second);
+
+/// <summary>Decides whether a conditional style applies to a cell.</summary>
+/// <param name="column">The column of the cell.</param>
+/// <param name="item">The row of the cell.</param>
+public delegate bool ConditionalCellStylePredicate(ITableViewColumn column, object item);
+
+/// <inheritdoc cref="Core.SortDescription"/>
+public sealed partial class SortDescription
+{
+    private static readonly ConditionalWeakTable<Core.SortDescription, SortDescription> _wrappers = [];
+    private Core.SortDescription? _inner;
+    private string? _propertyName;
+    private SortDirection _direction;
+
+    /// <summary>Initializes a new instance of the <see cref="SortDescription"/> class.</summary>
+    public SortDescription()
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="SortDescription"/> class that sorts by a property.</summary>
+    /// <param name="propertyName">The property path to sort by.</param>
+    /// <param name="direction">The direction of the sort.</param>
+    public SortDescription(string propertyName, SortDirection direction)
+    {
+        _propertyName = propertyName;
+        _direction = direction;
+    }
+
+    private SortDescription(Core.SortDescription inner)
+    {
+        _inner = inner;
+        _propertyName = inner.PropertyName;
+    }
+
+    /// <inheritdoc cref="Core.SortDescription.PropertyName"/>
+    public string? PropertyName
+    {
+        get => _propertyName;
+        set => _propertyName = Descriptions.Unattached(_inner) ? value : _propertyName;
+    }
+
+    /// <inheritdoc cref="Core.SortDescription.Direction"/>
+    public SortDirection Direction
+    {
+        get => _inner is null ? _direction : (SortDirection)_inner.Direction;
+        set
+        {
+            _direction = value;
+
+            if (_inner is not null)
+            {
+                _inner.Direction = (Core.SortDirection)value;
+            }
+        }
+    }
+
+    /// <summary>Gets or sets a function that returns the value of a row to sort by, instead of a property.</summary>
+    public RowValueProvider? ValueProvider { get; set; }
+
+    /// <summary>Gets or sets a function that returns the value to sort by for a row index; the fastest way to sort many rows.</summary>
+    public RowIndexValueProvider? IndexValueProvider { get; set; }
+
+    /// <summary>Gets or sets a function that compares two values, instead of their natural order.</summary>
+    public ValueComparer? Comparer { get; set; }
+
+    internal static SortDescription Wrap(Core.SortDescription inner) => _wrappers.GetValue(inner, x => new SortDescription(x));
+
+    internal Core.SortDescription GetInner(TableView owner)
+    {
+        if (_inner is null)
+        {
+            _inner = new Core.SortDescription(_propertyName, (Core.SortDirection)_direction, Descriptions.Comparer(Comparer),
+                Descriptions.ValueDelegate(owner, _propertyName, ValueProvider, IndexValueProvider));
+            _wrappers.Add(_inner, this);
+        }
+
+        return _inner;
+    }
+}
+
+/// <inheritdoc cref="Core.GroupDescription"/>
+public sealed partial class GroupDescription
+{
+    private static readonly ConditionalWeakTable<Core.GroupDescription, GroupDescription> _wrappers = [];
+    private Core.GroupDescription? _inner;
+    private string? _propertyName;
+    private SortDirection _direction;
+    private GroupSortMode _sortMode;
+
+    /// <summary>Initializes a new instance of the <see cref="GroupDescription"/> class.</summary>
+    public GroupDescription()
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="GroupDescription"/> class that groups by a property.</summary>
+    /// <param name="propertyName">The property path to group by.</param>
+    /// <param name="direction">The direction the groups are sorted in.</param>
+    public GroupDescription(string propertyName, SortDirection direction)
+    {
+        _propertyName = propertyName;
+        _direction = direction;
+    }
+
+    private GroupDescription(Core.GroupDescription inner)
+    {
+        _inner = inner;
+        _propertyName = inner.PropertyName;
+    }
+
+    /// <inheritdoc cref="Core.SortDescription.PropertyName"/>
+    public string? PropertyName
+    {
+        get => _propertyName;
+        set => _propertyName = Descriptions.Unattached(_inner) ? value : _propertyName;
+    }
+
+    /// <inheritdoc cref="Core.SortDescription.Direction"/>
+    public SortDirection Direction
+    {
+        get => _inner is null ? _direction : (SortDirection)_inner.Direction;
+        set
+        {
+            _direction = value;
+
+            if (_inner is not null)
+            {
+                _inner.Direction = (Core.SortDirection)value;
+            }
+        }
+    }
+
+    /// <inheritdoc cref="Core.GroupDescription.SortMode"/>
+    public GroupSortMode SortMode
+    {
+        get => _inner is null ? _sortMode : (GroupSortMode)_inner.SortMode;
+        set
+        {
+            _sortMode = value;
+
+            if (_inner is not null)
+            {
+                _inner.SortMode = (Core.GroupSortMode)value;
+            }
+        }
+    }
+
+    /// <summary>Gets or sets a function that returns the value of a row to group by, instead of a property.</summary>
+    public RowValueProvider? ValueProvider { get; set; }
+
+    /// <summary>Gets or sets a function that returns the value to group by for a row index.</summary>
+    public RowIndexValueProvider? IndexValueProvider { get; set; }
+
+    /// <summary>Gets or sets a function that compares two group keys, instead of their natural order.</summary>
+    public ValueComparer? Comparer { get; set; }
+
+    internal static GroupDescription Wrap(Core.GroupDescription inner) => _wrappers.GetValue(inner, x => new GroupDescription(x));
+
+    internal Core.GroupDescription GetInner(TableView owner)
+    {
+        if (_inner is null)
+        {
+            _inner = new Core.GroupDescription(_propertyName, (Core.SortDirection)_direction, Descriptions.Comparer(Comparer),
+                Descriptions.ValueDelegate(owner, _propertyName, ValueProvider, IndexValueProvider))
+            {
+                SortMode = (Core.GroupSortMode)_sortMode,
+            };
+            _wrappers.Add(_inner, this);
+        }
+
+        return _inner;
+    }
+}
+
+/// <inheritdoc cref="Core.FilterDescription"/>
+public sealed partial class FilterDescription
+{
+    private static readonly ConditionalWeakTable<Core.FilterDescription, FilterDescription> _wrappers = [];
+    private Core.FilterDescription? _inner;
+    private string? _propertyName;
+
+    /// <summary>Initializes a new instance of the <see cref="FilterDescription"/> class.</summary>
+    public FilterDescription()
+    {
+    }
+
+    private FilterDescription(Core.FilterDescription inner)
+    {
+        _inner = inner;
+        _propertyName = inner.PropertyName;
+    }
+
+    /// <inheritdoc cref="Core.FilterDescription.PropertyName"/>
+    public string? PropertyName
+    {
+        get => _propertyName;
+        set => _propertyName = Descriptions.Unattached(_inner) ? value : _propertyName;
+    }
+
+    /// <summary>Gets or sets the function that decides whether a row is shown.</summary>
+    public RowPredicate? Predicate { get; set; }
+
+    /// <summary>Gets or sets a function that decides by row index whether a row is shown; the fastest way to filter many rows.</summary>
+    public RowIndexPredicate? IndexPredicate { get; set; }
+
+    internal static FilterDescription Wrap(Core.FilterDescription inner) => _wrappers.GetValue(inner, x => new FilterDescription(x));
+
+    internal Core.FilterDescription GetInner(TableView owner)
+    {
+        if (_inner is null)
+        {
+            Predicate<object?> predicate = (IndexPredicate, Predicate) switch
+            {
+                ({ } byIndex, _) => item => item is RowHandle handle && byIndex(handle.Index),
+                (_, { } byItem) => item => Rows.Unwrap(item) is { } row && byItem(row),
+                _ => throw new InvalidOperationException("A filter needs a Predicate or an IndexPredicate."),
+            };
+
+            _inner = new Core.FilterDescription(_propertyName, predicate);
+            _wrappers.Add(_inner, this);
+        }
+
+        return _inner;
+    }
+}
+
+/// <inheritdoc cref="Core.TableViewConditionalCellStyle"/>
+public sealed partial class TableViewConditionalCellStyle
+{
+    private static readonly ConditionalWeakTable<Core.TableViewConditionalCellStyle, TableViewConditionalCellStyle> _wrappers = [];
+    private ConditionalCellStylePredicate? _predicate;
+
+    /// <summary>Initializes a new instance of the <see cref="TableViewConditionalCellStyle"/> class.</summary>
+    public TableViewConditionalCellStyle() : this(new Core.TableViewConditionalCellStyle()) => _wrappers.Add(Inner, this);
+
+    private TableViewConditionalCellStyle(Core.TableViewConditionalCellStyle inner) => Inner = inner;
+
+    internal Core.TableViewConditionalCellStyle Inner { get; }
+
+    /// <inheritdoc cref="Core.TableViewConditionalCellStyle.Style"/>
+    public Microsoft.UI.Xaml.Style? Style { get => Inner.Style; set => Inner.Style = value; }
+
+    /// <inheritdoc cref="Core.TableViewConditionalCellStyle.Predicate"/>
+    public ConditionalCellStylePredicate? Predicate
+    {
+        get => _predicate;
+        set
+        {
+            _predicate = value;
+            Inner.Predicate = value is null ? null : context => value(ColumnMap.Get(context.Column)!, Rows.Unwrap(context.DataItem)!);
+        }
+    }
+
+    internal static TableViewConditionalCellStyle Wrap(Core.TableViewConditionalCellStyle inner) => _wrappers.GetValue(inner, x => new TableViewConditionalCellStyle(x));
+}
+
+internal static class Descriptions
+{
+    internal static bool Unattached(object? inner)
+    {
+        return inner is null ? true : throw new InvalidOperationException("The property cannot change after the description was added to a table.");
+    }
+
+    internal static IComparer? Comparer(ValueComparer? comparer) => comparer is null ? null : new ComparerAdapter(comparer);
+
+    internal static Func<object?, object?> ValueDelegate(TableView owner, string? propertyName, RowValueProvider? byItem, RowIndexValueProvider? byIndex)
+    {
+        if (byIndex is not null)
+        {
+            return item => item is RowHandle handle ? byIndex(handle.Index) : null;
+        }
+
+        if (byItem is not null)
+        {
+            return item => Rows.Unwrap(item) is { } row ? byItem(row) : null;
+        }
+
+        return string.IsNullOrEmpty(propertyName)
+            ? throw new InvalidOperationException("A description needs a PropertyName, a ValueProvider or an IndexValueProvider.")
+            : item => item is null ? null : owner.ReadValue(item, propertyName);
+    }
+
+    private sealed class ComparerAdapter(ValueComparer comparer) : IComparer
+    {
+        public int Compare(object? x, object? y) => comparer(x!, y!);
+    }
+}

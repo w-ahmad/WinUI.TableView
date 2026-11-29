@@ -30,11 +30,17 @@ jobs:
         Write-Host "Extracted version: $version"
         echo "version=$version" >> $env:GITHUB_OUTPUT
 
+    # The part C++ apps use is packed with the library, so it is built first.
+    - name: Build the native part
+      shell: pwsh
+      run: ./tools/build-native.ps1 -Platforms x64,x86,arm64
+
     - name: Build
       run: |
         msbuild /restore `
                 /t:Build,Pack src/WinUI.TableView.csproj `
                 /p:Configuration=Release `
+                /p:RequireNativeAssets=true `
                 /p:Version=${{ steps.version.outputs.version }} `
                 /p:PackageReleaseNotes="https://w-ahmad.dev/WinUI.TableView/docs/release-notes/v${{ steps.version.outputs.version }}.html"
 

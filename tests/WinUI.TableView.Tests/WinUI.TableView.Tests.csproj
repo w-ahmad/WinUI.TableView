@@ -29,4 +29,9 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <ProjectReference Include="..\..\src\WinUI.TableView.csproj" />
   </ItemGroup>
+
+  <!-- A .NET project can't reference the WinRT component, so its sources are compiled in; Uno doesn't link Native\. -->
+  <ItemGroup>
+    <Compile Include="..\..\native\**\*.cs" Exclude="..\..\native\bin\**;..\..\native\obj\**" Link="Native\Component\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

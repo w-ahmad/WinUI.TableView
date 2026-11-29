@@ -531,7 +531,7 @@ public partial class TableView
     {
         row.EnsureCellsStyle(default, row.Content);
         row.EnsureAlternateColors();
-        row.RowPresenter?.ApplyDetailsPaneState(row.Content);
+        row.RowPresenter?.ApplyDetailsPaneState(row.ViewItem);
         row.RowPresenter?.SetGroupIndent();
         row.RowPresenter?.SetRowNumber();
         row.RowPresenter?.SyncRowHeaderWidth();

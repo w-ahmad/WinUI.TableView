@@ -75,8 +75,11 @@ internal sealed partial class TableViewRowElementFactory
 
         row.TableView = _tableView;
 
+        var resolver = _tableView.RowItemResolver;
+        row.ViewItem = resolver is null ? null : data;
+
         // Assigning Content is what drives cell creation on a new row and cell refresh on a reused one.
-        row.Content = data;
+        row.Content = resolver is null || data is null ? data : resolver(data);
 
         return row;
     }
@@ -141,6 +144,7 @@ internal sealed partial class TableViewRowElementFactory
     {
         foreach (var row in _rowPool)
         {
+            row.ViewItem = null;
             row.Content = null;
         }
     }
