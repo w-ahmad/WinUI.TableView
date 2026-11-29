@@ -44,6 +44,10 @@ jobs:
                 /p:RequireNativeAssets=true `
                 /p:Version=0.0.${{ github.run_number }}-dev
 
+    - name: Check the package from a C++ and a .NET project
+      shell: pwsh
+      run: ./tools/test-native-package.ps1
+
     - name: Upload artifacts
       uses: actions/upload-artifact@v4
       with:
@@ -84,6 +88,37 @@ jobs:
       with:
         name: winui-test-results
         path: TestResults
+
+  test-cpp:
+    name: C++ sample self-test
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4.1.4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v5.0.1
+      with:
+        dotnet-version: |
+          8.0.x
+          9.0.x
+          10.0.100
+
+    # Builds the native part for x64 and the C++ sample against it, then runs the sample's checks.
+    - name: Run the C++ sample's self-test
+      shell: pwsh
+      run: ./tools/run-cpp-sample.ps1 -SelfTest
+
+    - name: Upload test output
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: cpp-self-test-results
+        path: |
+          samples/CppSampleApp/x64/Release/CppSampleApp/self-test.txt
+          samples/CppSampleApp/x64/Release/CppSampleApp/crash.txt
 
   test-uno-desktop:
     name: Uno Desktop tests
@@ -255,7 +290,7 @@ jobs:
         path: tests/WinUI.TableView.Tests.Uno/test-results
 
   publish:
-    needs: [build, test-winui, test-uno-desktop, test-uno-wasm]
+    needs: [build, test-winui, test-cpp, test-uno-desktop, test-uno-wasm]
     runs-on: windows-latest
     environment: ci-nuget-publish
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

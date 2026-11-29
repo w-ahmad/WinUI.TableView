@@ -1,0 +1,21 @@
+namespace CppSampleApp
+{
+    // [bindable] lets {Binding} read the properties, which is how the table reads a row.
+    [bindable]
+    [default_interface]
+    runtimeclass Person : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        Person(String name, Int32 age, String department, Boolean isActive);
+        String Name;
+        Int32 Age;
+        String Department;
+        Boolean IsActive;
+        Windows.Foundation.DateTime Joined;
+        Windows.Foundation.TimeSpan ShiftStart;
+        Boolean IsRemote;
+        Double Salary;
+        String Notes;
+        Windows.Foundation.Uri Website{ get; };
+        String Email{ get; };
+    }
+}
