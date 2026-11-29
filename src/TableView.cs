@@ -1268,12 +1268,9 @@ public partial class TableView : Control
         _headerRow = GetTemplateChild("HeaderRow") as TableViewHeaderRow;
 
         // Detach from the outgoing ScrollViewer so a re-applied template doesn't leave its handlers behind.
-        if (_scrollViewer is { } previousScrollViewer)
-        {
-            previousScrollViewer.Loaded -= OnScrollViewerLoaded;
-            previousScrollViewer.ViewChanged -= OnScrollViewerViewChanged;
-            previousScrollViewer.SizeChanged -= OnScrollViewerSizeChanged;
-        }
+        _scrollViewer?.Loaded -= OnScrollViewerLoaded;
+        _scrollViewer?.ViewChanged -= OnScrollViewerViewChanged;
+        _scrollViewer?.SizeChanged -= OnScrollViewerSizeChanged;
 
         _scrollViewer = GetTemplateChild("ScrollViewer") as ScrollViewer;
         _headerRowDefinition = GetTemplateChild("HeaderRowDefinition") as RowDefinition;
