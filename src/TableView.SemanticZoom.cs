@@ -47,7 +47,7 @@ public partial class TableView
             field = value;
 
             // The other view is shown: it lists every group, also those inside collapsed groups.
-            if (!value && SemanticZoomOwner is not null)
+            if (!value && IsZoomedInView && SemanticZoomOwner is not null)
             {
                 _collectionView.CollapsedSubgroups = true;
             }
@@ -121,12 +121,16 @@ public partial class TableView
             return;
         }
 
-        _collectionView.CollapsedSubgroups = true;
+        if (IsZoomedInView)
+        {
+            _collectionView.CollapsedSubgroups = true;
+        }
+
         GetFirstItemAndGroupInView(out var item, out var group);
 
         if (_zoomOutGroup is { } tapped)
         {
-            group = FindCollectionGroup(tapped) ?? group;
+            group = _collectionView.FindGroup(tapped) ?? group;
         }
 
         if (item is not null)
@@ -171,28 +175,51 @@ public partial class TableView
 #endif
 
     /// <summary>
-    /// Scrolls a group's header to the top of the viewport, or an item into view.
+    /// Scrolls a group's header to the top of the viewport, or an item into view, expanding the collapsed groups
+    /// it is in.
     /// </summary>
+    /// <remarks>
+    /// A group entry or <see cref="TableViewGroupInfo"/> is looked up first, then an item of the table, then the key
+    /// of an outermost group.
+    /// </remarks>
     internal async Task ScrollGroupOrItemIntoView(object target)
     {
-        var headerIndex = FindGroupHeader(target);
-
-        if (headerIndex < 0
-            && _visualRows is { } visualRows
-            && GetGroupInfo(target) is { } group
-            && _collectionView.RevealGroup(group) is { } revealed)
+        if (_visualRows is not { } visualRows)
         {
-            headerIndex = visualRows.FindHeader(revealed);
+            return;
         }
 
-        if (headerIndex >= 0)
+        if (GetGroupInfo(target) is { } group)
         {
-            await ScrollVisualRowIntoView(headerIndex, alignToTop: true);
+            var groupHeader = visualRows.FindHeader(group);
+
+            if (groupHeader < 0 && _collectionView.RevealGroup(group) is { } revealed)
+            {
+                groupHeader = visualRows.FindHeader(revealed);
+            }
+
+            if (groupHeader >= 0)
+            {
+                await ScrollVisualRowIntoView(groupHeader, alignToTop: true);
+            }
+
+            return;
         }
-        else
+
+        var itemIndex = _collectionView.IndexOf(target);
+
+        if (itemIndex < 0 && visualRows.HasGroups && visualRows.FindTopLevelHeader(target) is >= 0 and var keyHeader)
         {
-            await ScrollRowIntoView(_collectionView.IndexOf(target));
+            await ScrollVisualRowIntoView(keyHeader, alignToTop: true);
+            return;
         }
+
+        if (itemIndex < 0 && _collectionView.RevealItem(target))
+        {
+            itemIndex = _collectionView.IndexOf(target);
+        }
+
+        await ScrollRowIntoView(itemIndex);
     }
 
     /// <summary>
@@ -220,40 +247,8 @@ public partial class TableView
 
         if (_visualRows.GetGroupHeader(FindGroupHeaderAtOrBefore(firstRow)) is { } groupInfo)
         {
-            group = FindCollectionGroup(groupInfo);
+            group = _collectionView.FindGroup(groupInfo);
         }
-    }
-
-    /// <summary>
-    /// Returns the <see cref="ICollectionView.CollectionGroups"/> entry of a group, or null.
-    /// </summary>
-    private object? FindCollectionGroup(TableViewGroupInfo groupInfo)
-    {
-        if (_collectionView.CollectionGroups is { } groups)
-        {
-            foreach (var entry in groups)
-            {
-                if (entry is CollectionViewGroup collectionGroup && ReferenceEquals(collectionGroup.GroupInfo, groupInfo))
-                {
-                    return entry;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// Returns the visual index of the header of the group a target stands for, or -1.
-    /// </summary>
-    private int FindGroupHeader(object target)
-    {
-        if (_visualRows is not { HasGroups: true } visualRows)
-        {
-            return -1;
-        }
-
-        return GetGroupInfo(target) is { } group ? visualRows.FindHeader(group) : visualRows.FindTopLevelHeader(target);
     }
 
     private static TableViewGroupInfo? GetGroupInfo(object target)

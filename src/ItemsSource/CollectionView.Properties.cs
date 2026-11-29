@@ -86,12 +86,10 @@ partial class CollectionView
     } = TableViewGroupState.Collapsed;
 
     /// <summary>
-    /// Gets or sets a value indicating whether <see cref="CollectionGroups"/> also lists the subgroups of
-    /// collapsed groups, as hidden entries, for a view that lets every group be picked.
+    /// Gets or sets whether <see cref="CollectionGroups"/> also lists the subgroups of collapsed groups, as hidden entries.
     /// </summary>
     /// <remarks>
-    /// Building them costs as much as building every group expanded, so it is on only while such a view is shown.
-    /// Changing it leaves the items and the groups already listed as they are.
+    /// Costs as much as building every group expanded. Changing it keeps the items and the groups listed.
     /// </remarks>
     internal bool CollapsedSubgroups
     {

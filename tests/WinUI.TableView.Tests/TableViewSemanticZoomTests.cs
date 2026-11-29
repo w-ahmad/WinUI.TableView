@@ -20,30 +20,41 @@ public partial class TableViewSemanticZoomTests
     {
         var tableView = await CreateGroupedTableViewAsync(3_000);
 
-        await tableView.ScrollGroupOrItemIntoView(tableView.CollectionView.CollectionGroups![2]);
-        await WaitForScrollToSettleAsync(tableView);
-        AssertHeaderAtTop(tableView, "C");
+        try
+        {
+            await tableView.ScrollGroupOrItemIntoView(tableView.CollectionView.CollectionGroups![2]);
+            await WaitForScrollToSettleAsync(tableView);
+            AssertHeaderAtTop(tableView, "C");
 
-        await tableView.ScrollGroupOrItemIntoView(tableView.CollectionView.CollectionGroups![1]);
-        await WaitForScrollToSettleAsync(tableView);
-        AssertHeaderAtTop(tableView, "B");
-
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            await tableView.ScrollGroupOrItemIntoView(tableView.CollectionView.CollectionGroups![1]);
+            await WaitForScrollToSettleAsync(tableView);
+            AssertHeaderAtTop(tableView, "B");
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
     public async Task ScrollGroupOrItemIntoView_GroupInfo_PutsItsHeaderAtTheTop()
     {
         var tableView = await CreateGroupedTableViewAsync(3_000);
-        var group = ((ICollectionViewGroup)tableView.CollectionView.CollectionGroups![1]).Group;
 
-        Assert.IsInstanceOfType<TableViewGroupInfo>(group);
+        try
+        {
+            var group = ((ICollectionViewGroup)tableView.CollectionView.CollectionGroups![1]).Group;
 
-        await tableView.ScrollGroupOrItemIntoView(group);
-        await WaitForScrollToSettleAsync(tableView);
-        AssertHeaderAtTop(tableView, "B");
+            Assert.IsInstanceOfType<TableViewGroupInfo>(group);
 
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            await tableView.ScrollGroupOrItemIntoView(group);
+            await WaitForScrollToSettleAsync(tableView);
+            AssertHeaderAtTop(tableView, "B");
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
@@ -51,11 +62,16 @@ public partial class TableViewSemanticZoomTests
     {
         var tableView = await CreateGroupedTableViewAsync(3_000);
 
-        await tableView.ScrollGroupOrItemIntoView("B");
-        await WaitForScrollToSettleAsync(tableView);
-        AssertHeaderAtTop(tableView, "B");
-
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        try
+        {
+            await tableView.ScrollGroupOrItemIntoView("B");
+            await WaitForScrollToSettleAsync(tableView);
+            AssertHeaderAtTop(tableView, "B");
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
@@ -63,26 +79,37 @@ public partial class TableViewSemanticZoomTests
     {
         var tableView = await CreateGroupedTableViewAsync(3_000, TableViewGroupState.Expanded, nameof(ZoomItem.Category), nameof(ZoomItem.Kind));
 
-        // [A, A/x, A/y, B, B/x, B/y, C, C/x, C/y]
-        await tableView.ScrollGroupOrItemIntoView(tableView.CollectionView.CollectionGroups![5]);
-        await WaitForScrollToSettleAsync(tableView);
-        AssertHeaderAtTop(tableView, tableView.CollectionView.CollectionGroups![5]);
-
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        try
+        {
+            // [A, A/x, A/y, B, B/x, B/y, C, C/x, C/y]
+            await tableView.ScrollGroupOrItemIntoView(tableView.CollectionView.CollectionGroups![5]);
+            await WaitForScrollToSettleAsync(tableView);
+            AssertHeaderAtTop(tableView, tableView.CollectionView.CollectionGroups![5]);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
     public async Task ScrollGroupOrItemIntoView_Item_ScrollsItIntoView()
     {
         var tableView = await CreateGroupedTableViewAsync(3_000);
-        var item = tableView.Items[2_500];
 
-        await tableView.ScrollGroupOrItemIntoView(item);
-        await WaitForScrollToSettleAsync(tableView);
+        try
+        {
+            var item = tableView.Items[2_500];
 
-        Assert.IsNotNull(tableView.ContainerFromItem(item));
+            await tableView.ScrollGroupOrItemIntoView(item);
+            await WaitForScrollToSettleAsync(tableView);
 
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            Assert.IsNotNull(tableView.ContainerFromItem(item));
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
@@ -90,74 +117,97 @@ public partial class TableViewSemanticZoomTests
     {
         var tableView = await CreateGroupedTableViewAsync(3_000);
 
-        await tableView.ScrollGroupOrItemIntoView("Z");
-        await tableView.ScrollGroupOrItemIntoView(new TableViewGroupInfo());
-        await WaitForScrollToSettleAsync(tableView);
+        try
+        {
+            await tableView.ScrollGroupOrItemIntoView("Z");
+            await tableView.ScrollGroupOrItemIntoView(new TableViewGroupInfo());
+            await WaitForScrollToSettleAsync(tableView);
 
-        Assert.AreEqual(0d, GetScrollViewer(tableView).VerticalOffset);
-
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            Assert.AreEqual(0d, GetScrollViewer(tableView).VerticalOffset);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
     public async Task GetFirstItemAndGroupInView_ReturnsTheGroupAtTheViewportTop()
     {
         var tableView = await CreateGroupedTableViewAsync(3_000);
-        var scrollViewer = GetScrollViewer(tableView);
 
-        await ScrollToAsync(tableView, scrollViewer.ExtentHeight / 2);
+        try
+        {
+            var scrollViewer = GetScrollViewer(tableView);
 
-        tableView.GetFirstItemAndGroupInView(out var item, out var group);
+            await ScrollToAsync(tableView, scrollViewer.ExtentHeight / 2);
 
-        Assert.AreEqual("B", ((ZoomItem)item!).Category);
-        Assert.AreSame(tableView.CollectionView.CollectionGroups![1], group);
+            tableView.GetFirstItemAndGroupInView(out var item, out var group);
 
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            Assert.AreEqual("B", ((ZoomItem)item!).Category);
+            Assert.AreSame(tableView.CollectionView.CollectionGroups![1], group);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
     public async Task GetFirstItemAndGroupInView_NestedGroups_ReturnsTheInnermostGroup()
     {
         var tableView = await CreateGroupedTableViewAsync(3_000, TableViewGroupState.Expanded, nameof(ZoomItem.Category), nameof(ZoomItem.Kind));
-        var scrollViewer = GetScrollViewer(tableView);
-        var groups = tableView.CollectionView.CollectionGroups!;
 
-        // [A, A/x, A/y, B, B/x, B/y, C, C/x, C/y]
-        CollectionAssert.AreEqual(
-            new[] { 0, 1, 1, 0, 1, 1, 0, 1, 1 },
-            groups.Select(x => ((TableViewGroupInfo)((ICollectionViewGroup)x).Group).Level).ToArray());
+        try
+        {
+            var scrollViewer = GetScrollViewer(tableView);
+            var groups = tableView.CollectionView.CollectionGroups!;
 
-        await tableView.ScrollGroupOrItemIntoView(groups[5]);
-        await WaitForScrollToSettleAsync(tableView);
-        await ScrollToAsync(tableView, scrollViewer.VerticalOffset + 400d);
+            // [A, A/x, A/y, B, B/x, B/y, C, C/x, C/y]
+            CollectionAssert.AreEqual(
+                new[] { 0, 1, 1, 0, 1, 1, 0, 1, 1 },
+                groups.Select(x => ((TableViewGroupInfo)((ICollectionViewGroup)x).Group).Level).ToArray());
 
-        tableView.GetFirstItemAndGroupInView(out var item, out var group);
+            await tableView.ScrollGroupOrItemIntoView(groups[5]);
+            await WaitForScrollToSettleAsync(tableView);
+            await ScrollToAsync(tableView, scrollViewer.VerticalOffset + 400d);
 
-        Assert.AreEqual("B", ((ZoomItem)item!).Category);
-        Assert.AreEqual("y", ((ZoomItem)item!).Kind);
-        Assert.AreSame(groups[5], group);
+            tableView.GetFirstItemAndGroupInView(out var item, out var group);
 
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            Assert.AreEqual("B", ((ZoomItem)item!).Category);
+            Assert.AreEqual("y", ((ZoomItem)item!).Kind);
+            Assert.AreSame(groups[5], group);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
     public async Task CollectionGroups_NestedGroups_LeaveOutSubgroupsOfACollapsedGroup()
     {
         var tableView = await CreateGroupedTableViewAsync(3_000, TableViewGroupState.Expanded, nameof(ZoomItem.Category), nameof(ZoomItem.Kind));
-        var groups = tableView.CollectionView.CollectionGroups!;
 
-        ((TableViewGroupInfo)((ICollectionViewGroup)groups[0]).Group).IsExpanded = false;
-        await WaitForLayoutAsync(tableView);
+        try
+        {
+            var groups = tableView.CollectionView.CollectionGroups!;
 
-        // [A, B, B/x, B/y, C, C/x, C/y]
-        Assert.AreSame(groups, tableView.CollectionView.CollectionGroups);
-        Assert.AreEqual(7, groups.Count);
+            ((TableViewGroupInfo)((ICollectionViewGroup)groups[0]).Group).IsExpanded = false;
+            await WaitForLayoutAsync(tableView);
 
-        await tableView.ScrollGroupOrItemIntoView(groups[3]);
-        await WaitForScrollToSettleAsync(tableView);
-        AssertHeaderAtTop(tableView, groups[3]);
+            // [A, B, B/x, B/y, C, C/x, C/y]
+            Assert.AreSame(groups, tableView.CollectionView.CollectionGroups);
+            Assert.AreEqual(7, groups.Count);
 
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            await tableView.ScrollGroupOrItemIntoView(groups[3]);
+            await WaitForScrollToSettleAsync(tableView);
+            AssertHeaderAtTop(tableView, groups[3]);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
@@ -165,80 +215,97 @@ public partial class TableViewSemanticZoomTests
     {
         var tableView = await CreateGroupedTableViewAsync(3_000, TableViewGroupState.Collapsed, nameof(ZoomItem.Category), nameof(ZoomItem.Kind));
 
-        Assert.AreEqual(3, tableView.CollectionView.CollectionGroups!.Count);
+        try
+        {
+            Assert.AreEqual(3, tableView.CollectionView.CollectionGroups!.Count);
 
-        ((CollectionView)tableView.CollectionView).CollapsedSubgroups = true;
-        await WaitForLayoutAsync(tableView);
+            ((CollectionView)tableView.CollectionView).CollapsedSubgroups = true;
+            await WaitForLayoutAsync(tableView);
 
-        // [A, A/x, A/y, B, B/x, B/y, C, C/x, C/y], with only A, B and C shown.
-        var groups = tableView.CollectionView.CollectionGroups!;
-        Assert.AreEqual(9, groups.Count);
-        Assert.AreEqual(3, tableView.GroupHeaderRows.Count(x => x.ActualHeight > 0 && x.VisualIndex >= 0));
-        Assert.AreEqual(0, tableView.Items.Count);
+            // [A, A/x, A/y, B, B/x, B/y, C, C/x, C/y], with only A, B and C shown.
+            var groups = tableView.CollectionView.CollectionGroups!;
+            Assert.AreEqual(9, groups.Count);
+            Assert.AreEqual(3, tableView.GroupHeaderRows.Count(x => x.ActualHeight > 0 && x.VisualIndex >= 0));
+            Assert.AreEqual(0, tableView.Items.Count);
 
-        await tableView.ScrollGroupOrItemIntoView(groups[5]);
-        await WaitForScrollToSettleAsync(tableView);
+            await tableView.ScrollGroupOrItemIntoView(groups[5]);
+            await WaitForScrollToSettleAsync(tableView);
 
-        groups = tableView.CollectionView.CollectionGroups!;
-        Assert.IsTrue(((TableViewGroupInfo)((ICollectionViewGroup)groups[3]).Group).IsExpanded, "B is expanded");
-        Assert.IsFalse(((TableViewGroupInfo)((ICollectionViewGroup)groups[0]).Group).IsExpanded, "A stays collapsed");
-        Assert.IsFalse(((TableViewGroupInfo)((ICollectionViewGroup)groups[5]).Group).IsExpanded, "B/y keeps its own state");
-        Assert.IsTrue(tableView.GroupHeaderRows.Any(x => x.VisualIndex >= 0 && Equals(x.GroupInfo?.Key, "y")), "the header of B/y is shown");
+            groups = tableView.CollectionView.CollectionGroups!;
+            Assert.IsTrue(((TableViewGroupInfo)((ICollectionViewGroup)groups[3]).Group).IsExpanded, "B is expanded");
+            Assert.IsFalse(((TableViewGroupInfo)((ICollectionViewGroup)groups[0]).Group).IsExpanded, "A stays collapsed");
+            Assert.IsFalse(((TableViewGroupInfo)((ICollectionViewGroup)groups[5]).Group).IsExpanded, "B/y keeps its own state");
+            Assert.IsTrue(tableView.GroupHeaderRows.Any(x => x.VisualIndex >= 0 && Equals(x.GroupInfo?.Key, "y")), "the header of B/y is shown");
 
-        ((CollectionView)tableView.CollectionView).CollapsedSubgroups = false;
-        Assert.AreEqual(5, tableView.CollectionView.CollectionGroups!.Count);
-
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            ((CollectionView)tableView.CollectionView).CollapsedSubgroups = false;
+            Assert.AreEqual(5, tableView.CollectionView.CollectionGroups!.Count);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
     public async Task ScrollGroupOrItemIntoView_SubgroupOfTheOnlyCollapsedGroup_ExpandsIt()
     {
         var tableView = await CreateGroupedTableViewAsync(3_000, TableViewGroupState.Expanded, nameof(ZoomItem.Category), nameof(ZoomItem.Kind));
-        var collectionView = (CollectionView)tableView.CollectionView;
 
-        collectionView.CollapsedSubgroups = true;
-        GroupAt(tableView, 3).IsExpanded = false;
-        await WaitForLayoutAsync(tableView);
+        try
+        {
+            var collectionView = (CollectionView)tableView.CollectionView;
 
-        Assert.AreEqual(9, collectionView.CollectionGroups!.Count);
-        Assert.AreEqual(2_000, tableView.Items.Count);
+            collectionView.CollapsedSubgroups = true;
+            GroupAt(tableView, 3).IsExpanded = false;
+            await WaitForLayoutAsync(tableView);
 
-        await tableView.ScrollGroupOrItemIntoView(collectionView.CollectionGroups![5]);
-        await WaitForScrollToSettleAsync(tableView);
+            Assert.AreEqual(9, collectionView.CollectionGroups!.Count);
+            Assert.AreEqual(2_000, tableView.Items.Count);
 
-        Assert.IsTrue(GroupAt(tableView, 3).IsExpanded);
-        Assert.AreEqual(3_000, tableView.Items.Count);
-        AssertHeaderAtTop(tableView, collectionView.CollectionGroups![5]);
+            await tableView.ScrollGroupOrItemIntoView(collectionView.CollectionGroups![5]);
+            await WaitForScrollToSettleAsync(tableView);
 
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            Assert.IsTrue(GroupAt(tableView, 3).IsExpanded);
+            Assert.AreEqual(3_000, tableView.Items.Count);
+            AssertHeaderAtTop(tableView, collectionView.CollectionGroups![5]);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
     public async Task ScrollGroupOrItemIntoView_GroupThatNeedsNoReveal_DoesNotRebuildTheGroups()
     {
         var tableView = await CreateGroupedTableViewAsync(3_000, TableViewGroupState.Collapsed, nameof(ZoomItem.Category), nameof(ZoomItem.Kind));
-        var collectionView = (CollectionView)tableView.CollectionView;
 
-        collectionView.CollapsedSubgroups = true;
-        await WaitForLayoutAsync(tableView);
+        try
+        {
+            var collectionView = (CollectionView)tableView.CollectionView;
 
-        var stale = GroupAt(tableView, 4);
+            collectionView.CollapsedSubgroups = true;
+            await WaitForLayoutAsync(tableView);
 
-        tableView.GroupDescriptions.RemoveAt(1);
-        tableView.GroupDescriptions.Add(new GroupDescription(nameof(ZoomItem.Kind)));
-        await WaitForLayoutAsync(tableView);
+            var stale = GroupAt(tableView, 4);
 
-        var first = GroupAt(tableView, 0);
+            tableView.GroupDescriptions.RemoveAt(1);
+            tableView.GroupDescriptions.Add(new GroupDescription(nameof(ZoomItem.Kind)));
+            await WaitForLayoutAsync(tableView);
 
-        // A group of a description that is gone, and a group that is already shown.
-        await tableView.ScrollGroupOrItemIntoView(stale);
-        await tableView.ScrollGroupOrItemIntoView(first);
+            var first = GroupAt(tableView, 0);
 
-        Assert.AreSame(first, GroupAt(tableView, 0));
-        Assert.IsFalse(GroupAt(tableView, 3).IsExpanded);
+            // A group of a description that is gone, and a group that is already shown.
+            await tableView.ScrollGroupOrItemIntoView(stale);
+            await tableView.ScrollGroupOrItemIntoView(first);
 
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            Assert.AreSame(first, GroupAt(tableView, 0));
+            Assert.IsFalse(GroupAt(tableView, 3).IsExpanded);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
@@ -249,26 +316,61 @@ public partial class TableViewSemanticZoomTests
         var resets = 0;
         var inserts = 0;
 
-        groups.VectorChanged += (_, e) =>
+        void OnVectorChanged(Windows.Foundation.Collections.IObservableVector<object> sender, Windows.Foundation.Collections.IVectorChangedEventArgs e)
         {
             if (e.CollectionChange is Windows.Foundation.Collections.CollectionChange.Reset) resets++;
             else inserts++;
-        };
+        }
 
-        tableView.GroupDescriptions.Add(new GroupDescription(nameof(ZoomItem.Kind)));
-        await WaitForLayoutAsync(tableView);
+        groups.VectorChanged += OnVectorChanged;
 
-        Assert.AreSame(groups, tableView.CollectionView.CollectionGroups);
-        Assert.AreEqual(9, groups.Count);
-        Assert.AreEqual(1, resets);
-        Assert.AreEqual(0, inserts);
+        try
+        {
+            tableView.GroupDescriptions.Add(new GroupDescription(nameof(ZoomItem.Kind)));
+            await WaitForLayoutAsync(tableView);
 
-        tableView.UngroupAll();
+            Assert.AreSame(groups, tableView.CollectionView.CollectionGroups);
+            Assert.AreEqual(9, groups.Count);
+            Assert.AreEqual(1, resets);
+            Assert.AreEqual(0, inserts);
 
-        Assert.IsNull(tableView.CollectionView.CollectionGroups);
-        Assert.AreEqual(0, groups.Count);
+            tableView.UngroupAll();
 
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            Assert.IsNull(tableView.CollectionView.CollectionGroups);
+            Assert.AreEqual(0, groups.Count);
+        }
+        finally
+        {
+            groups.VectorChanged -= OnVectorChanged;
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
+    public async Task ScrollGroupOrItemIntoView_ItemOfACollapsedGroup_ExpandsItsGroups()
+    {
+        var tableView = await CreateGroupedTableViewAsync(3_000, TableViewGroupState.Collapsed, nameof(ZoomItem.Category), nameof(ZoomItem.Kind));
+        var item = ((ZoomItem[])tableView.ItemsSource!)[1_501];
+
+        try
+        {
+            Assert.AreEqual(0, tableView.Items.Count);
+
+            await tableView.ScrollGroupOrItemIntoView(item);
+            await WaitForScrollToSettleAsync(tableView);
+
+            // [A, B, B/x, B/y, C]
+            Assert.IsFalse(GroupAt(tableView, 0).IsExpanded, "A stays collapsed");
+            Assert.IsTrue(GroupAt(tableView, 1).IsExpanded, "B is expanded");
+            Assert.IsFalse(GroupAt(tableView, 2).IsExpanded, "B/x stays collapsed");
+            Assert.IsTrue(GroupAt(tableView, 3).IsExpanded, "B/y is expanded");
+            Assert.AreEqual(500, tableView.Items.Count);
+            Assert.IsNotNull(tableView.ContainerFromItem(item));
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
@@ -276,13 +378,18 @@ public partial class TableViewSemanticZoomTests
     {
         var tableView = await CreateGroupedTableViewAsync(0);
 
-        tableView.GetFirstItemAndGroupInView(out var item, out var group);
-        await tableView.ScrollGroupOrItemIntoView("A");
+        try
+        {
+            tableView.GetFirstItemAndGroupInView(out var item, out var group);
+            await tableView.ScrollGroupOrItemIntoView("A");
 
-        Assert.IsNull(item);
-        Assert.IsNull(group);
-
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            Assert.IsNull(item);
+            Assert.IsNull(group);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
@@ -290,18 +397,23 @@ public partial class TableViewSemanticZoomTests
     {
         var tableView = await CreateTableViewAsync(3_000);
 
-        await ScrollToAsync(tableView, 4_000d);
+        try
+        {
+            await ScrollToAsync(tableView, 4_000d);
 
-        tableView.GetFirstItemAndGroupInView(out var item, out var group);
+            tableView.GetFirstItemAndGroupInView(out var item, out var group);
 
-        var scrollViewer = GetScrollViewer(tableView);
-        var row = (FrameworkElement)tableView.ContainerFromItem(item)!;
-        var top = row.TransformToVisual(scrollViewer).TransformPoint(default).Y;
+            var scrollViewer = GetScrollViewer(tableView);
+            var row = (FrameworkElement)tableView.ContainerFromItem(item)!;
+            var top = row.TransformToVisual(scrollViewer).TransformPoint(default).Y;
 
-        Assert.IsTrue(top <= 0d && top + row.ActualHeight > 0d, "the item's row spans the top of the viewport");
-        Assert.IsNull(group);
-
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            Assert.IsTrue(top <= 0d && top + row.ActualHeight > 0d, "the item's row spans the top of the viewport");
+            Assert.IsNull(group);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
 #if WINDOWS
@@ -321,63 +433,80 @@ public partial class TableViewSemanticZoomTests
         await UnitTestApp.Current.MainWindow.LoadTestContentAsync(semanticZoom);
         await WaitForLayoutAsync(tableView);
 
-        Assert.AreSame(semanticZoom, tableView.SemanticZoomOwner);
-        Assert.IsTrue(tableView.IsZoomedInView);
-        Assert.IsTrue(tableView.IsActiveView);
+        try
+        {
+            Assert.AreSame(semanticZoom, tableView.SemanticZoomOwner);
+            Assert.IsTrue(tableView.IsZoomedInView);
+            Assert.IsTrue(tableView.IsActiveView);
 
-        semanticZoom.IsZoomedInViewActive = false;
-        await WaitForViewChangeAsync(semanticZoom, () => !tableView.IsActiveView);
+            semanticZoom.IsZoomedInViewActive = false;
+            await WaitForViewChangeAsync(semanticZoom, () => !tableView.IsActiveView);
 
-        Assert.IsFalse(tableView.IsActiveView);
+            Assert.IsFalse(tableView.IsActiveView);
 
-        // The view change starts from the focused item of the active view.
-        await WaitUntilAsync(() => groupsView.ContainerFromIndex(2) is not null);
-        Assert.IsTrue(((Control)groupsView.ContainerFromIndex(2)).Focus(FocusState.Keyboard));
-        await Task.Delay(100);
-        semanticZoom.ToggleActiveView();
-        await WaitForViewChangeAsync(semanticZoom, () => tableView.IsActiveView);
-        await WaitForScrollToSettleAsync(tableView);
+            // The view change starts from the focused item of the active view.
+            await WaitUntilAsync(() => groupsView.ContainerFromIndex(2) is not null);
+            Assert.IsTrue(((Control)groupsView.ContainerFromIndex(2)).Focus(FocusState.Keyboard));
+            await Task.Delay(100);
+            semanticZoom.ToggleActiveView();
+            await WaitForViewChangeAsync(semanticZoom, () => tableView.IsActiveView);
+            await WaitForScrollToSettleAsync(tableView);
 
-        Assert.IsTrue(semanticZoom.IsZoomedInViewActive);
-        Assert.IsTrue(tableView.IsActiveView);
-        AssertHeaderAtTop(tableView, "C");
-
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(semanticZoom);
+            Assert.IsTrue(semanticZoom.IsZoomedInViewActive);
+            Assert.IsTrue(tableView.IsActiveView);
+            AssertHeaderAtTop(tableView, "C");
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(semanticZoom);
+        }
     }
 
     [UITestMethod]
     public async Task SemanticZoom_ZoomingOut_ReportsTheGroupAtTheViewportTop()
     {
         var tableView = await CreateGroupedTableViewAsync(3_000);
-        var scrollViewer = GetScrollViewer(tableView);
-        var source = new SemanticZoomLocation();
-        var destination = new SemanticZoomLocation();
 
-        await ScrollToAsync(tableView, scrollViewer.ExtentHeight / 2);
+        try
+        {
+            var scrollViewer = GetScrollViewer(tableView);
+            var source = new SemanticZoomLocation();
+            var destination = new SemanticZoomLocation();
 
-        tableView.StartViewChangeFrom(source, destination);
+            await ScrollToAsync(tableView, scrollViewer.ExtentHeight / 2);
 
-        Assert.AreEqual("B", ((ZoomItem)source.Item).Category);
-        Assert.AreSame(tableView.CollectionView.CollectionGroups![1], destination.Item);
+            tableView.StartViewChangeFrom(source, destination);
 
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            Assert.AreEqual("B", ((ZoomItem)source.Item).Category);
+            Assert.AreSame(tableView.CollectionView.CollectionGroups![1], destination.Item);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
     public async Task SemanticZoom_ZoomingIn_ScrollsToTheGroupOfTheSource()
     {
         var tableView = await CreateGroupedTableViewAsync(3_000);
-        var source = new SemanticZoomLocation { Item = tableView.CollectionView.CollectionGroups![2] };
-        var destination = new SemanticZoomLocation();
 
-        tableView.StartViewChangeTo(source, destination);
-        tableView.MakeVisible(destination);
-        await WaitForScrollToSettleAsync(tableView);
+        try
+        {
+            var source = new SemanticZoomLocation { Item = tableView.CollectionView.CollectionGroups![2] };
+            var destination = new SemanticZoomLocation();
 
-        Assert.AreSame(source.Item, destination.Item);
-        AssertHeaderAtTop(tableView, "C");
+            tableView.StartViewChangeTo(source, destination);
+            tableView.MakeVisible(destination);
+            await WaitForScrollToSettleAsync(tableView);
 
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            Assert.AreSame(source.Item, destination.Item);
+            AssertHeaderAtTop(tableView, "C");
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
@@ -396,17 +525,22 @@ public partial class TableViewSemanticZoomTests
         await UnitTestApp.Current.MainWindow.LoadTestContentAsync(semanticZoom);
         await WaitForLayoutAsync(tableView);
 
-        var groups = tableView.CollectionView.CollectionGroups!;
-        var group = (TableViewGroupInfo)((ICollectionViewGroup)groups[2]).Group;
+        try
+        {
+            var groups = tableView.CollectionView.CollectionGroups!;
+            var group = (TableViewGroupInfo)((ICollectionViewGroup)groups[2]).Group;
 
-        Assert.IsTrue(tableView.ZoomOutToGroup(group));
-        await WaitUntilAsync(() => !tableView.IsActiveView && groupsView.MadeVisible is not null);
+            Assert.IsTrue(tableView.ZoomOutToGroup(group));
+            await WaitUntilAsync(() => !tableView.IsActiveView && groupsView.MadeVisible is not null);
 
-        Assert.IsFalse(semanticZoom.IsZoomedInViewActive);
-        Assert.AreSame(groups[2], groupsView.MadeVisible);
-        Assert.IsFalse(tableView.ZoomOutToGroup(group));
-
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(semanticZoom);
+            Assert.IsFalse(semanticZoom.IsZoomedInViewActive);
+            Assert.AreSame(groups[2], groupsView.MadeVisible);
+            Assert.IsFalse(tableView.ZoomOutToGroup(group));
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(semanticZoom);
+        }
     }
 
     [UITestMethod]
@@ -425,35 +559,46 @@ public partial class TableViewSemanticZoomTests
         await UnitTestApp.Current.MainWindow.LoadTestContentAsync(semanticZoom);
         await WaitForLayoutAsync(tableView);
 
-        var groups = tableView.CollectionView.CollectionGroups!;
+        try
+        {
+            var groups = tableView.CollectionView.CollectionGroups!;
 
-        Assert.IsTrue(tableView.ZoomOutToGroup((TableViewGroupInfo)((ICollectionViewGroup)groups[4]).Group));
-        await WaitUntilAsync(() => !tableView.IsActiveView && groupsView.MadeVisible is not null);
+            Assert.IsTrue(tableView.ZoomOutToGroup((TableViewGroupInfo)((ICollectionViewGroup)groups[4]).Group));
+            await WaitUntilAsync(() => !tableView.IsActiveView && groupsView.MadeVisible is not null);
 
-        Assert.IsFalse(semanticZoom.IsZoomedInViewActive);
-        Assert.AreSame(groups[4], groupsView.MadeVisible);
-
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(semanticZoom);
+            Assert.IsFalse(semanticZoom.IsZoomedInViewActive);
+            Assert.AreSame(groups[4], groupsView.MadeVisible);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(semanticZoom);
+        }
     }
 
     [UITestMethod]
     public async Task SemanticZoom_ZoomingOut_NestedGroups_ReportsTheInnermostGroup()
     {
         var tableView = await CreateGroupedTableViewAsync(3_000, TableViewGroupState.Expanded, nameof(ZoomItem.Category), nameof(ZoomItem.Kind));
-        var scrollViewer = GetScrollViewer(tableView);
-        var groups = tableView.CollectionView.CollectionGroups!;
-        var source = new SemanticZoomLocation();
-        var destination = new SemanticZoomLocation();
 
-        await tableView.ScrollGroupOrItemIntoView(groups[7]);
-        await WaitForScrollToSettleAsync(tableView);
-        await ScrollToAsync(tableView, scrollViewer.VerticalOffset + 400d);
+        try
+        {
+            var scrollViewer = GetScrollViewer(tableView);
+            var groups = tableView.CollectionView.CollectionGroups!;
+            var source = new SemanticZoomLocation();
+            var destination = new SemanticZoomLocation();
 
-        tableView.StartViewChangeFrom(source, destination);
+            await tableView.ScrollGroupOrItemIntoView(groups[7]);
+            await WaitForScrollToSettleAsync(tableView);
+            await ScrollToAsync(tableView, scrollViewer.VerticalOffset + 400d);
 
-        Assert.AreSame(groups[7], destination.Item);
+            tableView.StartViewChangeFrom(source, destination);
 
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            Assert.AreSame(groups[7], destination.Item);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
@@ -471,32 +616,37 @@ public partial class TableViewSemanticZoomTests
         await UnitTestApp.Current.MainWindow.LoadTestContentAsync(semanticZoom);
         await WaitForLayoutAsync(tableView);
 
-        var first = GroupAt(tableView, 0);
+        try
+        {
+            var first = GroupAt(tableView, 0);
 
-        Assert.AreEqual(3, tableView.CollectionView.CollectionGroups!.Count, "only while zoomed out");
+            Assert.AreEqual(3, tableView.CollectionView.CollectionGroups!.Count, "only while zoomed out");
 
-        semanticZoom.IsZoomedInViewActive = false;
-        await WaitForViewChangeAsync(semanticZoom, () => !tableView.IsActiveView);
+            semanticZoom.IsZoomedInViewActive = false;
+            await WaitForViewChangeAsync(semanticZoom, () => !tableView.IsActiveView);
 
-        Assert.AreEqual(9, tableView.CollectionView.CollectionGroups!.Count);
-        Assert.AreSame(first, GroupAt(tableView, 0), "the groups shown are kept");
+            Assert.AreEqual(9, tableView.CollectionView.CollectionGroups!.Count);
+            Assert.AreSame(first, GroupAt(tableView, 0), "the groups shown are kept");
 
-        var source = new SemanticZoomLocation { Item = tableView.CollectionView.CollectionGroups![7] };
-        var destination = new SemanticZoomLocation();
+            var source = new SemanticZoomLocation { Item = tableView.CollectionView.CollectionGroups![7] };
+            var destination = new SemanticZoomLocation();
 
-        tableView.StartViewChangeTo(source, destination);
-        tableView.MakeVisible(destination);
-        await WaitForScrollToSettleAsync(tableView);
+            tableView.StartViewChangeTo(source, destination);
+            tableView.MakeVisible(destination);
+            await WaitForScrollToSettleAsync(tableView);
 
-        Assert.AreEqual(9, tableView.CollectionView.CollectionGroups!.Count);
-        Assert.IsTrue(tableView.GroupHeaderRows.Any(x => x.VisualIndex >= 0 && Equals(x.GroupInfo?.Key, "x")), "the header of C/x is shown");
+            Assert.AreEqual(9, tableView.CollectionView.CollectionGroups!.Count);
+            Assert.IsTrue(tableView.GroupHeaderRows.Any(x => x.VisualIndex >= 0 && Equals(x.GroupInfo?.Key, "x")), "the header of C/x is shown");
 
-        tableView.CompleteViewChangeTo(source, destination);
+            tableView.CompleteViewChangeTo(source, destination);
 
-        // [A, B, C, C/x, C/y]
-        Assert.AreEqual(5, tableView.CollectionView.CollectionGroups!.Count);
-
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(semanticZoom);
+            // [A, B, C, C/x, C/y]
+            Assert.AreEqual(5, tableView.CollectionView.CollectionGroups!.Count);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(semanticZoom);
+        }
     }
 
     [UITestMethod]
@@ -515,24 +665,29 @@ public partial class TableViewSemanticZoomTests
         await UnitTestApp.Current.MainWindow.LoadTestContentAsync(semanticZoom);
         await WaitForLayoutAsync(tableView);
 
-        semanticZoom.IsZoomedInViewActive = false;
-        await WaitForViewChangeAsync(semanticZoom, () => !tableView.IsActiveView && groupsView.ContainerFromIndex(5) is not null);
+        try
+        {
+            semanticZoom.IsZoomedInViewActive = false;
+            await WaitForViewChangeAsync(semanticZoom, () => !tableView.IsActiveView && groupsView.ContainerFromIndex(5) is not null);
 
-        Assert.AreEqual(9, groupsView.Items.Count);
-        Assert.IsTrue(((Control)groupsView.ContainerFromIndex(5)).Focus(FocusState.Keyboard));
-        await Task.Delay(100);
-        semanticZoom.ToggleActiveView();
-        await WaitForViewChangeAsync(semanticZoom, () => tableView.IsActiveView);
-        await WaitForScrollToSettleAsync(tableView);
+            Assert.AreEqual(9, groupsView.Items.Count);
+            Assert.IsTrue(((Control)groupsView.ContainerFromIndex(5)).Focus(FocusState.Keyboard));
+            await Task.Delay(100);
+            semanticZoom.ToggleActiveView();
+            await WaitForViewChangeAsync(semanticZoom, () => tableView.IsActiveView);
+            await WaitForScrollToSettleAsync(tableView);
 
-        Assert.IsTrue(semanticZoom.IsZoomedInViewActive);
-        // [A, B, B/x, B/y, C]
-        Assert.AreEqual(5, groupsView.Items.Count);
-        Assert.IsTrue(GroupAt(tableView, 1).IsExpanded, "B is expanded");
-        Assert.IsFalse(GroupAt(tableView, 0).IsExpanded, "A stays collapsed");
-        Assert.IsTrue(tableView.GroupHeaderRows.Any(x => x.VisualIndex >= 0 && ReferenceEquals(x.GroupInfo, GroupAt(tableView, 3))), "the header of B/y is shown");
-
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(semanticZoom);
+            Assert.IsTrue(semanticZoom.IsZoomedInViewActive);
+            // [A, B, B/x, B/y, C]
+            Assert.AreEqual(5, groupsView.Items.Count);
+            Assert.IsTrue(GroupAt(tableView, 1).IsExpanded, "B is expanded");
+            Assert.IsFalse(GroupAt(tableView, 0).IsExpanded, "A stays collapsed");
+            Assert.IsTrue(tableView.GroupHeaderRows.Any(x => x.VisualIndex >= 0 && ReferenceEquals(x.GroupInfo, GroupAt(tableView, 3))), "the header of B/y is shown");
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(semanticZoom);
+        }
     }
 
     [UITestMethod]
@@ -550,63 +705,127 @@ public partial class TableViewSemanticZoomTests
         await UnitTestApp.Current.MainWindow.LoadTestContentAsync(semanticZoom);
         await WaitForLayoutAsync(tableView);
 
-        semanticZoom.IsZoomedInViewActive = false;
-        await WaitForViewChangeAsync(semanticZoom, () => !tableView.IsActiveView);
+        try
+        {
+            semanticZoom.IsZoomedInViewActive = false;
+            await WaitForViewChangeAsync(semanticZoom, () => !tableView.IsActiveView);
 
-        Assert.AreEqual(9, tableView.CollectionView.CollectionGroups!.Count);
+            Assert.AreEqual(9, tableView.CollectionView.CollectionGroups!.Count);
 
-        semanticZoom.ZoomedInView = new RecordingZoomView();
-        await Task.Delay(100);
+            semanticZoom.ZoomedInView = new RecordingZoomView();
+            await Task.Delay(100);
 
-        Assert.IsNull(tableView.SemanticZoomOwner);
-        Assert.AreEqual(3, tableView.CollectionView.CollectionGroups!.Count);
+            Assert.IsNull(tableView.SemanticZoomOwner);
+            Assert.AreEqual(3, tableView.CollectionView.CollectionGroups!.Count);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(semanticZoom);
+        }
+    }
 
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(semanticZoom);
+    [UITestMethod]
+    public async Task SemanticZoom_AsTheZoomedOutView_DoesNotListCollapsedSubgroups()
+    {
+        var tableView = await CreateGroupedTableViewAsync(3_000, load: false, TableViewGroupState.Collapsed, nameof(ZoomItem.Category), nameof(ZoomItem.Kind));
+        var semanticZoom = new SemanticZoom
+        {
+            Width = 600,
+            Height = ViewportHeight,
+            ZoomedInView = new RecordingZoomView(),
+            ZoomedOutView = tableView
+        };
+
+        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(semanticZoom);
+
+        try
+        {
+            semanticZoom.IsZoomedInViewActive = false;
+            await WaitForViewChangeAsync(semanticZoom, () => tableView.IsActiveView);
+            await WaitForLayoutAsync(tableView);
+
+            Assert.IsFalse(tableView.IsZoomedInView);
+
+            semanticZoom.IsZoomedInViewActive = true;
+            await WaitForViewChangeAsync(semanticZoom, () => !tableView.IsActiveView);
+
+            Assert.AreEqual(3, tableView.CollectionView.CollectionGroups!.Count);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(semanticZoom);
+        }
     }
 
     [UITestMethod]
     public async Task SemanticZoom_ZoomingOut_Ungrouped_ReportsOnlyTheItem()
     {
         var tableView = await CreateTableViewAsync(3_000);
-        var source = new SemanticZoomLocation();
-        var destination = new SemanticZoomLocation();
 
-        tableView.StartViewChangeFrom(source, destination);
+        try
+        {
+            var source = new SemanticZoomLocation();
+            var destination = new SemanticZoomLocation();
 
-        Assert.IsNotNull(source.Item);
-        Assert.IsNull(destination.Item);
+            tableView.StartViewChangeFrom(source, destination);
 
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            Assert.IsNotNull(source.Item);
+            Assert.IsNull(destination.Item);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
     public async Task GroupHeader_TapOnItsButton_IsNotATapOnTheHeader()
     {
         var tableView = await CreateGroupedTableViewAsync(300);
-        var header = tableView.GroupHeaderRows.First(x => x.VisualIndex >= 0);
-        var button = FindDescendant<Button>(header)!;
-        var text = FindDescendant<TextBlock>(header, x => FindAncestor<Button>(x, header) is null)!;
 
-        Assert.IsTrue(header.IsInInteractiveElement(button));
-        Assert.IsTrue(header.IsInInteractiveElement(FindDescendant<FrameworkElement>(button, x => x is not Button)));
-        Assert.IsFalse(header.IsInInteractiveElement(text));
-        Assert.IsFalse(header.IsInInteractiveElement(header));
+        try
+        {
+            var header = tableView.GroupHeaderRows.First(x => x.VisualIndex >= 0);
+            var button = FindDescendant<Button>(header)!;
+            var text = FindDescendant<TextBlock>(header, x => FindAncestor<Button>(x, header) is null)!;
 
-        button.IsTabStop = false;
-        Assert.IsTrue(header.IsInInteractiveElement(button), "the sticky header's button is not a tab stop");
+            Assert.IsTrue(header.IsInInteractiveElement(button));
+            Assert.IsTrue(header.IsInInteractiveElement(FindDescendant<FrameworkElement>(button, x => x is not Button)));
+            Assert.IsFalse(header.IsInInteractiveElement(text));
+            Assert.IsFalse(header.IsInInteractiveElement(header));
 
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            var link = new Microsoft.UI.Xaml.Documents.Hyperlink();
+            link.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = "link" });
+            var textWithLink = new TextBlock();
+            textWithLink.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = "see " });
+            textWithLink.Inlines.Add(link);
+
+            Assert.IsTrue(header.IsInInteractiveElement(textWithLink), "a tap on a hyperlink comes from its text block");
+
+            button.IsTabStop = false;
+            Assert.IsTrue(header.IsInInteractiveElement(button), "the sticky header's button is not a tab stop");
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     [UITestMethod]
     public async Task SemanticZoom_TappingAGroupHeader_DoesNothingOutsideASemanticZoom()
     {
         var tableView = await CreateGroupedTableViewAsync(300);
-        var group = (TableViewGroupInfo)((ICollectionViewGroup)tableView.CollectionView.CollectionGroups![0]).Group;
 
-        Assert.IsFalse(tableView.ZoomOutToGroup(group));
+        try
+        {
+            var group = (TableViewGroupInfo)((ICollectionViewGroup)tableView.CollectionView.CollectionGroups![0]).Group;
 
-        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+            Assert.IsFalse(tableView.ZoomOutToGroup(group));
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 #endif
 

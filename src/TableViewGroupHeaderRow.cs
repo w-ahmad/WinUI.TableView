@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 #if WINDOWS
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 #endif
 using Microsoft.UI.Xaml.Shapes;
@@ -181,12 +182,41 @@ public partial class TableViewGroupHeaderRow : ContentControl
     {
         while (element is not null && !ReferenceEquals(element, this))
         {
-            if (element is ButtonBase or Control { IsTabStop: true })
+            if (element is ButtonBase or Control { IsTabStop: true }
+                || (element is TextBlock textBlock && HasHyperlink(textBlock.Inlines))
+                || (element is RichTextBlock richTextBlock && HasHyperlink(richTextBlock.Blocks)))
             {
                 return true;
             }
 
             element = VisualTreeHelper.GetParent(element);
+        }
+
+        return false;
+    }
+
+    // A tap on a hyperlink reports the text block holding it as its source.
+    private static bool HasHyperlink(BlockCollection blocks)
+    {
+        foreach (var block in blocks)
+        {
+            if (block is Paragraph paragraph && HasHyperlink(paragraph.Inlines))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool HasHyperlink(InlineCollection inlines)
+    {
+        foreach (var inline in inlines)
+        {
+            if (inline is Hyperlink || (inline is Span span && HasHyperlink(span.Inlines)))
+            {
+                return true;
+            }
         }
 
         return false;

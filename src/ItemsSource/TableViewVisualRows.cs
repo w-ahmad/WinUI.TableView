@@ -15,8 +15,8 @@ namespace WinUI.TableView;
 /// is a position in this sequence and is what the layout, the repeater, scrolling and hit testing use.
 /// <para>
 /// The grouping itself is <see cref="CollectionView"/>'s: its <see cref="CollectionView.CollectionGroups"/> is a
-/// depth-first, flattened list with one entry per group (those inside a collapsed group, when listed, are marked hidden and skipped here), and its item view already leaves out the
-/// items of collapsed groups. This class only interleaves the two, as a list of segments that is rebuilt when the
+/// depth-first, flattened list with one entry per group (hidden entries, inside a collapsed group, are skipped
+/// here), and its item view already leaves out the items of collapsed groups. This class only interleaves the two, as a list of segments that is rebuilt when the
 /// view resets. Converting between the index spaces is a binary search over those segments, whose count is
 /// proportional to the number of visible groups rather than the number of items; with no grouping there is a
 /// single segment and every lookup is a comparison.

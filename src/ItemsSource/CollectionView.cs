@@ -30,8 +30,6 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
     private readonly ObservableCollection<SortDescription> _sortDescriptions = [];
     private readonly ObservableCollection<GroupDescription> _groupDescriptions = [];
     private readonly Dictionary<GroupDescription, Dictionary<object[], bool>> _groupExpandedStates = [];
-    private readonly List<object> _groupsBuffer = [];
-    private bool _isListingGroupsOnly;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CollectionView"/> class.
@@ -641,16 +639,14 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
             return;
         }
 
-        _groupsBuffer.Clear();
-        BuildGroupLevel(_groupingSourceItems, level: 0, parentPath: []);
+        var built = new List<object>();
+        BuildGroupLevel(built, _groupingSourceItems, level: 0, parentPath: [], addsItems: true);
 
         // One reset, not an insert per group, for a list showing the groups.
         if (CollectionGroups is ObservableVector<object> groups)
         {
-            groups.ReplaceAll(_groupsBuffer);
+            groups.ReplaceAll(built);
         }
-
-        _groupsBuffer.Clear();
     }
 
     /// <summary>
@@ -675,24 +671,15 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
             return;
         }
 
-        _groupsBuffer.Clear();
-        _isListingGroupsOnly = true;
-
-        try
-        {
-            BuildGroupLevel(_groupingSourceItems, level: 0, parentPath: []);
-        }
-        finally
-        {
-            _isListingGroupsOnly = false;
-        }
+        var built = new List<object>();
+        BuildGroupLevel(built, _groupingSourceItems, level: 0, parentPath: [], addsItems: false);
 
         // The groups shown are the ones just built that are not hidden, in the same order.
         var shown = 0;
 
-        for (var i = 0; i < _groupsBuffer.Count; i++)
+        for (var i = 0; i < built.Count; i++)
         {
-            if (_groupsBuffer[i] is CollectionViewGroup { IsHidden: false })
+            if (built[i] is CollectionViewGroup { IsHidden: false })
             {
                 if (shown == groups.Count)
                 {
@@ -700,56 +687,46 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
                     break;
                 }
 
-                _groupsBuffer[i] = groups[shown++];
+                built[i] = groups[shown++];
             }
         }
 
-        if (shown == groups.Count)
+        if (shown != groups.Count)
         {
-            if (_groupsBuffer.Count != groups.Count)
-            {
-                groups.ReplaceAll(_groupsBuffer);
-            }
-
-            _groupsBuffer.Clear();
-        }
-        else
-        {
-            _groupsBuffer.Clear();
             HandleGroupChanged();
+        }
+        else if (built.Count != groups.Count)
+        {
+            groups.ReplaceAll(built);
         }
     }
 
-    private void RemoveHiddenGroups(ObservableVector<object> groups)
+    private static void RemoveHiddenGroups(ObservableVector<object> groups)
     {
-        _groupsBuffer.Clear();
+        var shown = new List<object>(groups.Count);
 
         foreach (var entry in groups)
         {
             if (entry is not CollectionViewGroup { IsHidden: true })
             {
-                _groupsBuffer.Add(entry);
+                shown.Add(entry);
             }
         }
 
-        if (_groupsBuffer.Count != groups.Count)
+        if (shown.Count != groups.Count)
         {
-            groups.ReplaceAll(_groupsBuffer);
+            groups.ReplaceAll(shown);
         }
-
-        _groupsBuffer.Clear();
     }
 
     /// <summary>
-    /// Groups <paramref name="items"/> by the <see cref="GroupDescription"/> at <paramref name="level"/>,
-    /// adding a flattened <see cref="CollectionViewGroup"/> entry (in depth-first order) for every group at
-    /// every level, and recursing into deeper levels until the last <see cref="GroupDescription"/> is reached.
-    /// A collapsed group still gets its own header entry, but its descendant subgroups are not built at all
-    /// (or, with <see cref="CollapsedSubgroups"/>, are built as hidden entries), and none of its items are
-    /// appended to <see cref="_view"/> - only a leaf-level, expanded group's items are, in group order, so
-    /// <see cref="_view"/> ends up holding exactly what's currently displayed.
+    /// Adds a group entry to <paramref name="groups"/> for every group at <paramref name="level"/> and below, depth
+    /// first, and, when <paramref name="addsItems"/>, the items of every expanded leaf group to <see cref="_view"/>.
     /// </summary>
-    private void BuildGroupLevel(IEnumerable<object?> items, int level, object[] parentPath, bool isHidden = false)
+    /// <remarks>
+    /// The subgroups of a collapsed group are built only with <see cref="CollapsedSubgroups"/>, as hidden entries.
+    /// </remarks>
+    private void BuildGroupLevel(List<object> groups, IEnumerable<object?> items, int level, object[] parentPath, bool addsItems, bool isHidden = false)
     {
         var description = GroupDescriptions[level];
         var isLeafLevel = level == GroupDescriptions.Count - 1;
@@ -796,26 +773,23 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
                 CollectionView = this,
             };
 
-            _groupsBuffer.Add(new CollectionViewGroup
+            var showsItems = isLeafLevel && isExpanded && !isHidden && addsItems;
+
+            groups.Add(new CollectionViewGroup
             {
                 GroupInfo = groupInfo,
                 IsHidden = isHidden,
-                GroupItems = new ObservableVector<object?>(isLeafLevel && isExpanded && !isHidden && !_isListingGroupsOnly ? groupedItems : [])
+                GroupItems = new ObservableVector<object?>(showsItems ? groupedItems : [])
             });
 
-            if (isLeafLevel)
+            if (showsItems)
             {
-                if (isExpanded && !isHidden && !_isListingGroupsOnly)
-                {
-                    _view.AddRange(groupedItems);
-                }
-
-                continue;
+                _view.AddRange(groupedItems);
             }
 
-            if (isExpanded || CollapsedSubgroups)
+            if (!isLeafLevel && (isExpanded || CollapsedSubgroups))
             {
-                BuildGroupLevel(groupedItems, level + 1, groupPath, isHidden || !isExpanded);
+                BuildGroupLevel(groups, groupedItems, level + 1, groupPath, addsItems, isHidden || !isExpanded);
             }
         }
     }
@@ -886,6 +860,66 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
         HandleGroupChanged();
 
         return FindGroup(path)?.GroupInfo;
+    }
+
+    /// <summary>
+    /// Expands the collapsed groups an item is in. Returns whether any was collapsed.
+    /// </summary>
+    internal bool RevealItem(object? item)
+    {
+        if (GroupDescriptions.Count == 0 || !_groupingSourceItems.Contains(item))
+        {
+            return false;
+        }
+
+        var path = new object[GroupDescriptions.Count];
+        var revealed = false;
+
+        for (var level = 0; level < path.Length; level++)
+        {
+            var description = GroupDescriptions[level];
+            path[level] = description.GetPropertyValue(item)!;
+            var groupPath = path[..(level + 1)];
+
+            if (!IsGroupExpanded(description, groupPath))
+            {
+                RecordGroupExpanded(description, groupPath, isExpanded: true);
+                revealed = true;
+            }
+        }
+
+        if (revealed)
+        {
+            HandleGroupChanged();
+        }
+
+        return revealed;
+    }
+
+    private bool IsGroupExpanded(GroupDescription description, object[] groupPath)
+    {
+        return _groupExpandedStates.TryGetValue(description, out var overrides) && overrides.TryGetValue(groupPath, out var isExpanded)
+            ? isExpanded
+            : DefaultGroupState == TableViewGroupState.Expanded;
+    }
+
+    /// <summary>
+    /// Returns the <see cref="CollectionGroups"/> entry of a group, or null.
+    /// </summary>
+    internal CollectionViewGroup? FindGroup(TableViewGroupInfo groupInfo)
+    {
+        if (CollectionGroups is { } groups)
+        {
+            foreach (var entry in groups)
+            {
+                if (entry is CollectionViewGroup group && ReferenceEquals(group.GroupInfo, groupInfo))
+                {
+                    return group;
+                }
+            }
+        }
+
+        return null;
     }
 
     private CollectionViewGroup? FindGroup(object[] path)
