@@ -1699,6 +1699,27 @@ partial class TableView
     /// <inheritdoc cref="Core.TableView.SelectedRanges"/>
     public global::System.Collections.Generic.IReadOnlyList<global::Microsoft.UI.Xaml.Data.ItemIndexRange> SelectedRanges => new global::System.Collections.Generic.List<global::Microsoft.UI.Xaml.Data.ItemIndexRange>(_table.SelectedRanges);
 
+    /// <inheritdoc cref="Core.TableView.SemanticZoomOwner"/>
+    public global::Microsoft.UI.Xaml.Controls.SemanticZoom SemanticZoomOwner
+    {
+        get => _table.SemanticZoomOwner;
+        set => _table.SemanticZoomOwner = value;
+    }
+
+    /// <inheritdoc cref="Core.TableView.IsActiveView"/>
+    public bool IsActiveView
+    {
+        get => _table.IsActiveView;
+        set => _table.IsActiveView = value;
+    }
+
+    /// <inheritdoc cref="Core.TableView.IsZoomedInView"/>
+    public bool IsZoomedInView
+    {
+        get => _table.IsZoomedInView;
+        set => _table.IsZoomedInView = value;
+    }
+
     /// <inheritdoc cref="Core.TableView.ExportAllContent"/>
     public event global::System.EventHandler<TableViewExportContentEventArgs> ExportAllContent;
 
@@ -1830,6 +1851,27 @@ partial class TableView
 
     /// <inheritdoc cref="Core.TableView.IsRowSelected"/>
     public bool IsRowSelected(int itemIndex) => _table.IsRowSelected(itemIndex);
+
+    /// <inheritdoc cref="Core.TableView.InitializeViewChange"/>
+    public void InitializeViewChange() => _table.InitializeViewChange();
+
+    /// <inheritdoc cref="Core.TableView.CompleteViewChange"/>
+    public void CompleteViewChange() => _table.CompleteViewChange();
+
+    /// <inheritdoc cref="Core.TableView.MakeVisible"/>
+    public void MakeVisible(global::Microsoft.UI.Xaml.Controls.SemanticZoomLocation item) => _table.MakeVisible(item);
+
+    /// <inheritdoc cref="Core.TableView.StartViewChangeFrom"/>
+    public void StartViewChangeFrom(global::Microsoft.UI.Xaml.Controls.SemanticZoomLocation source, global::Microsoft.UI.Xaml.Controls.SemanticZoomLocation destination) => _table.StartViewChangeFrom(source, destination);
+
+    /// <inheritdoc cref="Core.TableView.StartViewChangeTo"/>
+    public void StartViewChangeTo(global::Microsoft.UI.Xaml.Controls.SemanticZoomLocation source, global::Microsoft.UI.Xaml.Controls.SemanticZoomLocation destination) => _table.StartViewChangeTo(source, destination);
+
+    /// <inheritdoc cref="Core.TableView.CompleteViewChangeFrom"/>
+    public void CompleteViewChangeFrom(global::Microsoft.UI.Xaml.Controls.SemanticZoomLocation source, global::Microsoft.UI.Xaml.Controls.SemanticZoomLocation destination) => _table.CompleteViewChangeFrom(source, destination);
+
+    /// <inheritdoc cref="Core.TableView.CompleteViewChangeTo"/>
+    public void CompleteViewChangeTo(global::Microsoft.UI.Xaml.Controls.SemanticZoomLocation source, global::Microsoft.UI.Xaml.Controls.SemanticZoomLocation destination) => _table.CompleteViewChangeTo(source, destination);
 
     private void InitializeForwarding()
     {
