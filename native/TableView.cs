@@ -157,20 +157,53 @@ public sealed partial class TableView : UserControl
             item = row;
         }
 
-        if (!_probes.TryGetValue(path, out var probe))
-        {
-            _probes[path] = probe = new BindingProbe(path);
-        }
-
-        return probe.Read(item);
+        return Probe(path).Read(item);
     }
 
     internal bool WriteValue(object item, string path, object? value)
     {
         if (Rows.Unwrap(item) is not { } row) return false;
 
+        var probe = Probe(path);
+        var before = probe.Read(row);
+
+        // Text for a number, a date or a flag is converted here, so that text that does not fit is not written at all.
+        if (value is string text && before is not null and not string && IsConvertedHere(before.GetType())
+            && !Core.Extensions.ObjectExtensions.TryConvertValue(text, before.GetType(), out value, out _))
+        {
+            return false;
+        }
+
         (_writer ??= new BindingWriter()).Write(row, path, value);
-        return true;
+
+        return Took(probe.Read(row), value, before);
+    }
+
+    private BindingProbe Probe(string path)
+    {
+        if (!_probes.TryGetValue(path, out var probe))
+        {
+            _probes[path] = probe = new BindingProbe(path);
+        }
+
+        return probe;
+    }
+
+    private static bool IsConvertedHere(Type type)
+    {
+        return type.IsPrimitive || type.IsEnum || type == typeof(decimal) || type == typeof(DateTimeOffset)
+            || type == typeof(DateTime) || type == typeof(TimeSpan) || type == typeof(Guid);
+    }
+
+    // A binding does not say whether it wrote, so the property is read back.
+    private static bool Took(object? now, object? value, object? before)
+    {
+        if (Equals(now, value)) return true;
+
+        if (now is null) return value is string { Length: 0 };
+
+        // A type only the binding can convert took the value if it changed.
+        return Core.Extensions.ObjectExtensions.TryConvertValue(value, now.GetType(), out var converted, out _) ? Equals(now, converted) : !Equals(now, before);
     }
 
     private void OnSelectionChanged(SelectionChangedEventArgs e)
@@ -263,28 +296,43 @@ public sealed partial class TableView : UserControl
         }
     }
 
-    // Writes a property path of a row the way an editing text box does.
+    // Writes a property path of a row through a two-way binding: text as a text box does, a typed value as it is.
     private sealed class BindingWriter
     {
-        private readonly TextBox _box = new();
-        private string? _path;
+        private readonly TextBox _text = new();
+        private readonly ContentControl _value = new();
+        private string? _textPath;
+        private string? _valuePath;
 
         internal void Write(object row, string path, object? value)
         {
-            if (_path != path)
+            if (value is string or null)
             {
-                _path = path;
-                _box.SetBinding(TextBox.TextProperty, new Binding
-                {
-                    Path = new PropertyPath(path),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged,
-                });
+                Bind(_text, TextBox.TextProperty, ref _textPath, path);
+                _text.DataContext = row;
+                _text.Text = value as string ?? string.Empty;
+                _text.DataContext = null;
             }
+            else
+            {
+                Bind(_value, ContentControl.ContentProperty, ref _valuePath, path);
+                _value.DataContext = row;
+                _value.Content = value;
+                _value.DataContext = null;
+            }
+        }
 
-            _box.DataContext = row;
-            _box.Text = value?.ToString() ?? string.Empty;
-            _box.DataContext = null;
+        private static void Bind(FrameworkElement target, DependencyProperty property, ref string? bound, string path)
+        {
+            if (bound == path) return;
+
+            bound = path;
+            target.SetBinding(property, new Binding
+            {
+                Path = new PropertyPath(path),
+                Mode = BindingMode.TwoWay,
+                UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged,
+            });
         }
     }
 }

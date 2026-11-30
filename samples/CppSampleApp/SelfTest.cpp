@@ -339,6 +339,13 @@ namespace winrt::CppSampleApp::implementation
             auto pasted = ageColumn.SetClipboardContent(people.GetAt(3), box_value(L"55"));
             report.Check(pasted && ageAt(3) == 55, L"pasted value reaches the C++ row", std::to_wstring(ageAt(3)));
             report.Check(unbox_value_or<int32_t>(ageColumn.GetCellContent(people.GetAt(3)), -1) == 55, L"cell content of a C++ row");
+            pasted = ageColumn.SetClipboardContent(people.GetAt(3), box_value(L"old"));
+            report.Check(!pasted && ageAt(3) == 55, L"a pasted value that does not fit is refused and reported", std::to_wstring(ageAt(3)));
+            auto fourth = people.GetAt(3).as<CppSampleApp::Person>();
+            auto wasActive = fourth.IsActive();
+            pasted = table.Columns().GetAt(3).SetClipboardContent(fourth, box_value(wasActive ? L"False" : L"True"));
+            report.Check(pasted && fourth.IsActive() != wasActive, L"a pasted flag reaches the C++ row");
+            fourth.IsActive(wasActive);
             people.GetAt(3).as<CppSampleApp::Person>().Age(21);
 
             // Columns from code.

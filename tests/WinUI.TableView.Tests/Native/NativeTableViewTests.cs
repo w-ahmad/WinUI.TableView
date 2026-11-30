@@ -359,6 +359,18 @@ public partial class NativeTableViewTests
         public int Value { get; set; } = value;
 
         public string Parity => Value / 10 % 2 == 0 ? "Even" : "Odd";
+
+        public double Amount { get; set; }
+
+        public bool Flag { get; set; }
+
+        public string Text { get; set; } = string.Empty;
+
+        public DateTimeOffset When { get; set; }
+
+        public TimeSpan Span { get; set; }
+
+        public int? Maybe { get; set; }
     }
 
     // What a C++ app passes: an observable vector of objects.

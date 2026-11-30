@@ -299,7 +299,7 @@ internal static partial class ObjectExtensions
                     Expression.Convert(convertedValue, targetType))));
     }
 
-    private static bool TryConvertValue(object? value, Type targetType, out object? convertedValue, out string? error)
+    internal static bool TryConvertValue(object? value, Type targetType, out object? convertedValue, out string? error)
     {
         if (targetType == typeof(object))
         {
