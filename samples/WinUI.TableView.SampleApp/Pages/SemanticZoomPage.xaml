@@ -1,0 +1,94 @@
+<Page x:Class="WinUI.TableView.SampleApp.Pages.SemanticZoomPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:WinUI.TableView.SampleApp"
+      xmlns:pages="using:WinUI.TableView.SampleApp.Pages"
+      xmlns:data="using:Microsoft.UI.Xaml.Data"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:tv="using:WinUI.TableView"
+      xmlns:controls="using:WinUI.TableView.SampleApp.Controls"
+      d:DataContext="{d:DesignInstance Type=local:ExampleViewModel}"
+      mc:Ignorable="d"
+      DataContextChanged="OnDataContextChanged">
+
+    <Grid>
+        <controls:SamplePresenter Header="Semantic Zoom"
+                                  Description="A grouped TableView as the zoomed-in view of a SemanticZoom. Click a group header to zoom out to its group, or use the button on the right or Ctrl + mouse wheel, then pick a group to jump to its header.">
+            <controls:SamplePresenter.Example>
+                <SemanticZoom x:Name="semanticZoom">
+                    <SemanticZoom.ZoomedInView>
+                        <tv:TableView x:Name="tableView"
+                                      ItemsSource="{Binding Items}"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      CanGroupColumns="False"
+                                      DefaultGroupState="Expanded"
+                                      AreStickyGroupHeadersEnabled="True">
+                            <tv:TableView.Columns>
+                                <tv:TableViewNumberColumn Header="Id"
+                                                          Width="90"
+                                                          Binding="{Binding Id}" />
+                                <tv:TableViewTextColumn Header="Full Name"
+                                                        Width="200"
+                                                        Binding="{Binding FullName}" />
+                                <tv:TableViewTextColumn Header="Department"
+                                                        Width="200"
+                                                        Binding="{Binding Department}" />
+                                <tv:TableViewTextColumn Header="Designation"
+                                                        Width="240"
+                                                        Binding="{Binding Designation}" />
+                                <tv:TableViewTextColumn Header="Gender"
+                                                        Width="140"
+                                                        Binding="{Binding Gender}" />
+                            </tv:TableView.Columns>
+                        </tv:TableView>
+                    </SemanticZoom.ZoomedInView>
+                    <SemanticZoom.ZoomedOutView>
+                        <GridView x:Name="groupsView"
+                                  Padding="16"
+                                  SelectionMode="None"
+                                  IsItemClickEnabled="True">
+                            <GridView.ItemTemplate>
+                                <DataTemplate x:DataType="data:ICollectionViewGroup">
+                                    <StackPanel Width="220"
+                                                Padding="12,10"
+                                                Spacing="2">
+                                        <TextBlock Text="{x:Bind pages:GroupTiles.Label(Group)}"
+                                                   Style="{StaticResource BodyStrongTextBlockStyle}"
+                                                   TextWrapping="NoWrap"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{x:Bind pages:GroupTiles.People(Group)}"
+                                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </GridView.ItemTemplate>
+                        </GridView>
+                    </SemanticZoom.ZoomedOutView>
+                </SemanticZoom>
+            </controls:SamplePresenter.Example>
+            <controls:SamplePresenter.Options>
+                <StackPanel Spacing="16"
+                            MinWidth="220">
+                    <Button Content="Zoom in / out"
+                            HorizontalAlignment="Stretch"
+                            Click="OnToggleViewClicked" />
+                    <ComboBox x:Name="groupBy"
+                              Header="Group by"
+                              HorizontalAlignment="Stretch"
+                              SelectedIndex="0"
+                              SelectionChanged="OnGroupByChanged">
+                        <x:String>Department</x:String>
+                        <x:String>Designation</x:String>
+                        <x:String>Gender</x:String>
+                    </ComboBox>
+                    <ToggleSwitch Header="AreStickyGroupHeadersEnabled"
+                                  OnContent="True"
+                                  OffContent="False"
+                                  IsOn="{Binding AreStickyGroupHeadersEnabled, Mode=TwoWay, ElementName=tableView}" />
+                </StackPanel>
+            </controls:SamplePresenter.Options>
+        </controls:SamplePresenter>
+    </Grid>
+</Page>

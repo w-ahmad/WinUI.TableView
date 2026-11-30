@@ -78,6 +78,7 @@ The header's `DataContext` is a `TableViewGroupInfo` with these members:
 | `Key` | `object?` | The group's key value |
 | `Count` | `int` | Total item count in the group, including nested subgroups |
 | `IsExpanded` | `bool` | Whether the group's items are currently shown |
+| `Level` | `int` | The group's zero-based nesting level: 0 for an outermost group |
 
 ## Expanding and collapsing groups
 
@@ -135,6 +136,35 @@ Enable sticky group headers so the current group's header stays pinned to the to
 The pinned header is the one for the group the top visible row belongs to. It stays at the top edge until the next group's header scrolls up and pushes it out of the way. While pinned, it is drawn over the rows beneath it with an opaque background (the `TableViewGroupHeaderRowPinnedBackground` theme resource), and keyboard navigation keeps the current row below it rather than underneath it.
 
 > **Note:** This only pins a single level of header at a time - with multi-level grouping, ancestor headers above the innermost one do not stack.
+
+## Jumping between groups with SemanticZoom
+
+On Windows, a grouped `TableView` can be the zoomed-in view of a [`SemanticZoom`](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.semanticzoom). Give the zoomed-out view the table's `CollectionView.CollectionGroups` as its items; each entry's `Group` is a [`TableViewGroupInfo`](xref:WinUI.TableView.TableViewGroupInfo). Picking a group there scrolls the table to that group's header, and zooming out lands on the group at the top of the table. Clicking or tapping a group header in the table zooms out to that group; its expand/collapse button still only expands and collapses.
+
+```xml
+<SemanticZoom>
+    <SemanticZoom.ZoomedInView>
+        <tv:TableView x:Name="tableView" ItemsSource="{x:Bind Products}" />
+    </SemanticZoom.ZoomedInView>
+    <SemanticZoom.ZoomedOutView>
+        <GridView x:Name="groupsView">
+            <GridView.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding Group.Key}" />
+                </DataTemplate>
+            </GridView.ItemTemplate>
+        </GridView>
+    </SemanticZoom.ZoomedOutView>
+</SemanticZoom>
+```
+
+```csharp
+// CollectionGroups is null while the table is not grouped, so assign it once the table is grouped,
+// and again whenever the table is grouped after having been ungrouped. Regrouping keeps the same collection.
+groupsView.ItemsSource = tableView.CollectionView.CollectionGroups;
+```
+
+With nested grouping, `CollectionGroups` lists every group of every level in display order, and a subgroup can be picked just like an outer group. While the other view of the `SemanticZoom` is showing, the subgroups of collapsed groups are listed too, and picking one expands the groups it is nested in. Each group's `Level` tells the levels apart, for example to indent subgroups; read it in code or through an `x:Bind` function, as the Nested Semantic Zoom page of the sample app does. A zoomed-out view with items of its own can also be used when each item is an item of the table, which is scrolled into view with its collapsed groups expanded, or the key of an outermost group: picking a key scrolls the table to that group, but zooming out does not land on the matching item, because the table reports a `CollectionGroups` entry. Uno Platform does not implement `SemanticZoom`, so this is not available there.
 
 ## Sorting and grouping together
 

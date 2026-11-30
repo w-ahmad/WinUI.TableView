@@ -153,6 +153,16 @@ public static class SampleCatalog
 #if !WINDOWS
         // Uno resolves the library's theme resources app-wide, so a table's own Resources can't override them there.
         Customization.Samples.RemoveAll(sample => sample.PageType == typeof(ThemeResourcesPage));
+#else
+        // Uno does not implement SemanticZoom.
+        DataOperations.Samples.InsertRange(
+            DataOperations.Samples.FindIndex(sample => sample.PageType == typeof(GroupingPage)) + 1,
+            [
+                new("Semantic Zoom", "", typeof(SemanticZoomPage),
+                    "Jump between groups: a grouped table as the zoomed-in view of a SemanticZoom.") { AddedIn = "2.0" },
+                new("Nested Semantic Zoom", "", typeof(NestedSemanticZoomPage),
+                    "Jump between groups and subgroups of a table grouped by two levels.") { AddedIn = "2.0" }
+            ]);
 #endif
 
         foreach (var group in Groups)
