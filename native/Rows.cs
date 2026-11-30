@@ -31,6 +31,9 @@ internal static class Rows
 
     internal static bool HasLeft(object? item) => item is RowHandle { Index: < 0 };
 
+    // For the table a row is gone once it left the vector, even while it is held for SelectionChanged.
+    internal static object? Resolve(object item) => HasLeft(item) ? null : Unwrap(item);
+
     internal static object? Wrap(TableView table, object? row) => table.ToViewItem(row);
 
     // A small change is copied; a large one hands out each row as it is read.

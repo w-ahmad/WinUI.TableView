@@ -70,6 +70,29 @@ public partial class NativeTableViewTests
         CollectionAssert.AreEqual(new[] { 20, 50 }, Values(table));
     }
 
+    [UITestMethod]
+    public void A_Selected_Row_Filtered_By_A_Provided_Value_Leaves_The_View_When_Removed()
+    {
+        var source = CreateSource(6);
+        var table = CreateTable(source);
+
+        // The filter sees the provided values, which the rows themselves do not hold.
+        table.SetValueProvider(nameof(Row.Value), index => ((Row)source[index]).Value + 1000);
+        FilterValueColumn(table, 1020, 1030, 1050);
+        CollectionAssert.AreEqual(new[] { 20, 30, 50 }, Values(table));
+
+        table.SelectedItem = source[3];
+        var row = source[3];
+        var (_, removed) = Changes(table);
+
+        source.RemoveAt(3);
+
+        CollectionAssert.AreEqual(new[] { 20, 50 }, Values(table));
+        CollectionAssert.AreEqual(new[] { row }, removed);
+        Assert.AreEqual(2, table.Inner.Items.Count);
+        Assert.AreEqual(0, table.KeptRowCount);
+    }
+
     // What choosing values in a column's filter flyout does.
     private static void FilterValueColumn(Native.TableView table, params int[] values)
     {

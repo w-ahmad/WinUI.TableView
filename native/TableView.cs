@@ -47,7 +47,7 @@ public sealed partial class TableView : UserControl
         }
 
         _tables.Add(_table, this);
-        _table.RowItemResolver = Rows.Unwrap;
+        _table.RowItemResolver = Rows.Resolve;
         _table.SortMemberValueReader = ReadValue;
 
         Columns = new Collection<ITableViewColumn>(new ColumnList(_table));
