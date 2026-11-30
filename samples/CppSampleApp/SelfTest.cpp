@@ -540,6 +540,36 @@ namespace winrt::CppSampleApp::implementation
             table.FilterDescriptions().Clear();
             co_await settle();
 
+            // Rows inserted and removed at the front while a sort by index is active, before and after Select All.
+            auto timeChanges = [&](std::wstring const& when)
+            {
+                std::wstring times;
+
+                for (int pass = 0; pass < 5; pass++)
+                {
+                    auto insertMs = Milliseconds([&] { for (int index = 0; index < 100; index++) people.InsertAt(0, make<Person>(L"Bench", 5, L"Design", true)); });
+                    auto removeMs = Milliseconds([&] { for (int index = 0; index < 100; index++) people.RemoveAt(0); });
+                    times += L" " + std::to_wstring(static_cast<int>(insertMs)) + L"+" + std::to_wstring(static_cast<int>(removeMs));
+                }
+
+                report.Note(L"bench 100 inserts + 100 removals under an index sort " + when + L", 5 passes, ms:" + times);
+            };
+
+            table.SortDescriptions().Append(byIndex);
+            co_await settle();
+            timeChanges(L"before select all");
+            table.SortDescriptions().Clear();
+            co_await settle();
+
+            // Pasting a value into a row.
+            auto ageColumn = table.Columns().GetAt(1);
+            auto rowCount = people.Size();
+            auto pasteMs = Milliseconds([&]
+            {
+                for (uint32_t index = 0; index < 1000; index++) ageColumn.SetClipboardContent(people.GetAt(index % rowCount), box_value(L"33"));
+            });
+            report.Note(L"bench 1000 pastes: " + std::to_wstring(pasteMs) + L" ms");
+
             report.Note(L"bench sort by property name: " + std::to_wstring(Milliseconds([&] { table.SortDescriptions().Append(tv::SortDescription{ L"Age", tv::SortDirection::Descending }); })) + L" ms");
             co_await settle();
             report.Note(L"bench working set: " + workingSet());
@@ -559,7 +589,26 @@ namespace winrt::CppSampleApp::implementation
                 report.Note(L"bench scroll: no scroll viewer");
             }
 
+            table.SortDescriptions().Clear();
             co_await settle();
+
+            // Selecting every row, last: it wraps every row in a build that reads them all.
+            table.SelectionMode(ListViewSelectionMode::Extended);
+            table.SelectionUnit(tv::TableViewSelectionUnit::Row);
+            uint32_t reported = 0;
+            auto selectionToken = table.SelectionChanged([&](IInspectable const&, SelectionChangedEventArgs const& e) { reported = e.AddedItems().Size(); });
+            auto selectMs = Milliseconds([&] { table.SelectAll(); });
+            report.Note(L"bench select all: " + std::to_wstring(selectMs) + L" ms, " + std::to_wstring(reported) + L" rows reported, working set: " + workingSet());
+            table.DeselectAll();
+            table.SelectionChanged(selectionToken);
+            co_await settle();
+
+            table.SortDescriptions().Append(byIndex);
+            co_await settle();
+            timeChanges(L"after select all");
+            table.SortDescriptions().Clear();
+            co_await settle();
+
             report.Note(L"bench working set at the end: " + workingSet());
         }
         catch (hresult_error const& error)

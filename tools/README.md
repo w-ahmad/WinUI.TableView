@@ -118,7 +118,7 @@ Builds the native part for x64 and `samples/CppSampleApp` against `artifacts\nat
 | `-Rows <n>` | The number of rows the sample creates (default 1,000) |
 | `-TimeoutMinutes <n>` | End a self-test or bench that is still running after this long (default 20) |
 
-The bench (`-Bench`, or `--bench` on the sample itself) times the operations that touch every row, scrolls the table by 120 and 1,200 pixels a frame for 600 frames each and reports the frame intervals, and reports the working set.
+The bench (`-Bench`, or `--bench` on the sample itself) times the operations that touch every row (sorting and filtering by index, sorting by a property, selecting every row), inserts and removals under a sort by index (five passes, before and after Select All) and a thousand pastes, scrolls the table by 120 and 1,200 pixels a frame for 600 frames each and reports the frame intervals, and reports the working set.
 
 ```powershell
 .\tools\generate-native.ps1
