@@ -120,7 +120,7 @@ jobs:
     # Builds the native part for x64 and the C++ sample against it, then runs the sample's checks.
     - name: Run the C++ sample's self-test
       shell: pwsh
-      run: ./tools/run-cpp-sample.ps1 -SelfTest
+      run: ./tools/run-cpp-sample.ps1 -SelfTest -Rows 2000
 
     - name: Upload test output
       if: always()

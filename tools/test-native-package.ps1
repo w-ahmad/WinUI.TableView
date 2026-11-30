@@ -51,6 +51,7 @@ $version = [IO.Path]::GetFileNameWithoutExtension($Package) -replace '^WinUI\.Ta
 Write-Host "Testing $Package (version $version)"
 
 Remove-Item $scratch -Recurse -Force -ErrorAction SilentlyContinue
+if (Test-Path $scratch) { Write-Error "Could not clear $scratch; close what is using it."; exit 1 }
 $feed = New-Item -ItemType Directory -Force (Join-Path $scratch 'feed')
 Copy-Item $Package $feed
 
@@ -80,8 +81,7 @@ function Assert([bool]$condition, [string]$what) {
 # 1. What the package holds.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $Package))
-$entries = @($archive.Entries | ForEach-Object { $_.FullName.Replace('\', '/') })
-$archive.Dispose()
+try { $entries = @($archive.Entries | ForEach-Object { $_.FullName.Replace('\', '/') }) } finally { $archive.Dispose() }
 
 foreach ($name in 'WinUI.TableView.targets', 'WinUI.TableView.Native.winmd', 'WinUI.TableView.Native.manifest', 'WinUI.TableView.pri',
     'x64/WinUI.TableView.Native.dll', 'x86/WinUI.TableView.Native.dll', 'arm64/WinUI.TableView.Native.dll') {
@@ -115,8 +115,7 @@ $msbuildPlatform = if ($Platform -eq 'x86') { 'Win32' } else { $Platform }
 & $msbuild $projectPath -restore -p:Configuration=Release "-p:Platform=$msbuildPlatform" -v:m -nologo -nodeReuse:false | Where-Object { $_ -match 'error|->' }
 Assert ($LASTEXITCODE -eq 0) "C++ app builds for $Platform with a PackageReference"
 
-$exe = Get-ChildItem $cpp -Recurse -Filter 'CppSampleApp.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-$out = if ($exe) { $exe.DirectoryName } else { $cpp }
+$out = Join-Path $cpp $(if ($Platform -eq 'x86') { 'Release\CppSampleApp' } else { 'x64\Release\CppSampleApp' })
 Assert (Test-Path (Join-Path $out 'WinUI.TableView.Native.dll')) 'the native library is beside the exe'
 Assert (-not (Test-Path (Join-Path $out 'WinUI.TableView.dll'))) 'no .NET assembly is beside the exe'
 

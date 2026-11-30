@@ -332,7 +332,7 @@ internal sealed class Generator(Assembly library)
             text.Append($"    /// <summary>Identifies the <see cref=\"{name}\"/> dependency property.</summary>\n");
             text.Append($"    public static global::Microsoft.UI.Xaml.DependencyProperty {name}Property {{ get; }} = global::Microsoft.UI.Xaml.DependencyProperty.Register(\n");
             text.Append($"        nameof({name}), typeof({mapped.Type}), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata({initial}, (d, e) => ((TableView)d).On{name}Changed(e.NewValue)));\n\n");
-            text.Append($"    private void On{name}Changed(object newValue)\n    {{\n        if (_syncing == {name}Property) return;\n\n");
+            text.Append($"    private void On{name}Changed(object newValue)\n    {{\n        if (IsSyncing({name}Property, newValue)) return;\n\n");
             text.Append($"        if (IsCleared({name}Property, newValue)) _table.ClearValue(Core.TableView.{name}Property);\n        {read}\n\n");
             text.Append($"        Sync({name}Property, {mapped.ToOuter("_table." + name)});\n    }}\n\n");
             sync.Append($"        _table.RegisterPropertyChangedCallback(Core.TableView.{name}Property, (_, _) => Sync({name}Property, {mapped.ToOuter("_table." + name)}));\n");

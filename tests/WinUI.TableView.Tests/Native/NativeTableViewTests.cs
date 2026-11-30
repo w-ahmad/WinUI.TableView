@@ -371,6 +371,18 @@ public partial class NativeTableViewTests
         public TimeSpan Span { get; set; }
 
         public int? Maybe { get; set; }
+
+        public int Capped
+        {
+            get;
+            set => field = Math.Min(value, 100);
+        }
+
+        public string Trimmed
+        {
+            get;
+            set => field = value.Trim();
+        } = string.Empty;
     }
 
     // What a C++ app passes: an observable vector of objects.

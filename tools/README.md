@@ -137,7 +137,7 @@ Checks the newest package in `artifacts\NuGet\Release` the way its users meet it
 | `-Package <file>` | The package to check, instead of the newest one |
 | `-SelfTest` | Run the self-test of the C++ app built from the package, as CI does; a failed check, a crash or a run that does not end fails the script |
 | `-Sandbox` | Run that self-test in Windows Sandbox instead of on this machine |
-| `-Platform x86` | Build and run the C++ app for x86 instead of x64. An ARM64 app needs an ARM64 machine to run, so only its build is checked elsewhere |
+| `-Platform x86` | Build and run the C++ app for x86 instead of x64. An ARM64 app needs an ARM64 machine to run, so the script builds none; it only checks that the package holds the ARM64 library |
 
 ## Build the Store package
 

@@ -79,11 +79,11 @@ function Get-Failures([string[]]$lines) {
     return $failed
 }
 
-# x86 or x64, from the header of the exe.
+# x86, x64 or arm64, from the header of the exe.
 function Get-AppBitness([string]$path) {
     $bytes = [IO.File]::ReadAllBytes($path)
     $machine = [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3C) + 4)
-    if ($machine -eq 0x14C) { 'x86' } else { 'x64' }
+    switch ($machine) { 0x14C { 'x86' } 0xAA64 { 'arm64' } default { 'x64' } }
 }
 
 function Invoke-Guest([string]$command) {
@@ -144,7 +144,8 @@ if (-not $waits) {
 $lines = @()
 
 if (-not $process.WaitForExit($TimeoutMinutes * 60000)) {
-    $process.Kill()
+    [void]$process.CloseMainWindow()
+    if (-not $process.WaitForExit(5000)) { $process.Kill() }
     $lines += "TIMEOUT: the app was still running after $TimeoutMinutes minutes and was ended"
 }
 

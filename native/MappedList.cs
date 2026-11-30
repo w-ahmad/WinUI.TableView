@@ -66,6 +66,10 @@ internal sealed partial class ColumnList(Core.TableView table) : MappedList<ITab
 
 internal sealed partial class RowList(TableView owner, Func<IList<object>> inner) : MappedList<object, object>(inner)
 {
+    internal RowList(TableView owner, IList<object> items) : this(owner, () => items)
+    {
+    }
+
     protected override object ToOuter(object item) => Rows.Unwrap(item)!;
 
     // A row that is not in the table maps to an object no list contains.

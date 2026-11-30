@@ -20,7 +20,7 @@ partial class TableView
 
     private void OnCanCopyChanged(object newValue)
     {
-        if (_syncing == CanCopyProperty) return;
+        if (IsSyncing(CanCopyProperty, newValue)) return;
 
         if (IsCleared(CanCopyProperty, newValue)) _table.ClearValue(Core.TableView.CanCopyProperty);
         else if (newValue is bool value) _table.CanCopy = value;
@@ -41,7 +41,7 @@ partial class TableView
 
     private void OnCanPasteChanged(object newValue)
     {
-        if (_syncing == CanPasteProperty) return;
+        if (IsSyncing(CanPasteProperty, newValue)) return;
 
         if (IsCleared(CanPasteProperty, newValue)) _table.ClearValue(Core.TableView.CanPasteProperty);
         else if (newValue is bool value) _table.CanPaste = value;
@@ -62,7 +62,7 @@ partial class TableView
 
     private void OnUseRightClickForColumnFilterChanged(object newValue)
     {
-        if (_syncing == UseRightClickForColumnFilterProperty) return;
+        if (IsSyncing(UseRightClickForColumnFilterProperty, newValue)) return;
 
         if (IsCleared(UseRightClickForColumnFilterProperty, newValue)) _table.ClearValue(Core.TableView.UseRightClickForColumnFilterProperty);
         else if (newValue is bool value) _table.UseRightClickForColumnFilter = value;
@@ -83,7 +83,7 @@ partial class TableView
 
     private void OnCurrentCellSlotChanged(object newValue)
     {
-        if (_syncing == CurrentCellSlotProperty) return;
+        if (IsSyncing(CurrentCellSlotProperty, newValue)) return;
 
         if (IsCleared(CurrentCellSlotProperty, newValue)) _table.ClearValue(Core.TableView.CurrentCellSlotProperty);
         else _table.CurrentCellSlot = Converters.ToInner(((TableViewCellSlot?)newValue));
@@ -104,7 +104,7 @@ partial class TableView
 
     private void OnShowFilterItemsCountChanged(object newValue)
     {
-        if (_syncing == ShowFilterItemsCountProperty) return;
+        if (IsSyncing(ShowFilterItemsCountProperty, newValue)) return;
 
         if (IsCleared(ShowFilterItemsCountProperty, newValue)) _table.ClearValue(Core.TableView.ShowFilterItemsCountProperty);
         else if (newValue is bool value) _table.ShowFilterItemsCount = value;
@@ -125,7 +125,7 @@ partial class TableView
 
     private void OnShowDragRectangleChanged(object newValue)
     {
-        if (_syncing == ShowDragRectangleProperty) return;
+        if (IsSyncing(ShowDragRectangleProperty, newValue)) return;
 
         if (IsCleared(ShowDragRectangleProperty, newValue)) _table.ClearValue(Core.TableView.ShowDragRectangleProperty);
         else if (newValue is bool value) _table.ShowDragRectangle = value;
@@ -146,7 +146,7 @@ partial class TableView
 
     private void OnForceRowOrCellSelectionOnContextRequestedChanged(object newValue)
     {
-        if (_syncing == ForceRowOrCellSelectionOnContextRequestedProperty) return;
+        if (IsSyncing(ForceRowOrCellSelectionOnContextRequestedProperty, newValue)) return;
 
         if (IsCleared(ForceRowOrCellSelectionOnContextRequestedProperty, newValue)) _table.ClearValue(Core.TableView.ForceRowOrCellSelectionOnContextRequestedProperty);
         else if (newValue is bool value) _table.ForceRowOrCellSelectionOnContextRequested = value;
@@ -173,7 +173,7 @@ partial class TableView
 
     private void OnHeaderRowHeightChanged(object newValue)
     {
-        if (_syncing == HeaderRowHeightProperty) return;
+        if (IsSyncing(HeaderRowHeightProperty, newValue)) return;
 
         if (IsCleared(HeaderRowHeightProperty, newValue)) _table.ClearValue(Core.TableView.HeaderRowHeightProperty);
         else if (newValue is double value) _table.HeaderRowHeight = value;
@@ -194,7 +194,7 @@ partial class TableView
 
     private void OnHeaderRowMaxHeightChanged(object newValue)
     {
-        if (_syncing == HeaderRowMaxHeightProperty) return;
+        if (IsSyncing(HeaderRowMaxHeightProperty, newValue)) return;
 
         if (IsCleared(HeaderRowMaxHeightProperty, newValue)) _table.ClearValue(Core.TableView.HeaderRowMaxHeightProperty);
         else if (newValue is double value) _table.HeaderRowMaxHeight = value;
@@ -215,7 +215,7 @@ partial class TableView
 
     private void OnHeaderRowMinHeightChanged(object newValue)
     {
-        if (_syncing == HeaderRowMinHeightProperty) return;
+        if (IsSyncing(HeaderRowMinHeightProperty, newValue)) return;
 
         if (IsCleared(HeaderRowMinHeightProperty, newValue)) _table.ClearValue(Core.TableView.HeaderRowMinHeightProperty);
         else if (newValue is double value) _table.HeaderRowMinHeight = value;
@@ -236,7 +236,7 @@ partial class TableView
 
     private void OnRowHeightChanged(object newValue)
     {
-        if (_syncing == RowHeightProperty) return;
+        if (IsSyncing(RowHeightProperty, newValue)) return;
 
         if (IsCleared(RowHeightProperty, newValue)) _table.ClearValue(Core.TableView.RowHeightProperty);
         else if (newValue is double value) _table.RowHeight = value;
@@ -257,7 +257,7 @@ partial class TableView
 
     private void OnRowMaxHeightChanged(object newValue)
     {
-        if (_syncing == RowMaxHeightProperty) return;
+        if (IsSyncing(RowMaxHeightProperty, newValue)) return;
 
         if (IsCleared(RowMaxHeightProperty, newValue)) _table.ClearValue(Core.TableView.RowMaxHeightProperty);
         else if (newValue is double value) _table.RowMaxHeight = value;
@@ -278,7 +278,7 @@ partial class TableView
 
     private void OnRowMinHeightChanged(object newValue)
     {
-        if (_syncing == RowMinHeightProperty) return;
+        if (IsSyncing(RowMinHeightProperty, newValue)) return;
 
         if (IsCleared(RowMinHeightProperty, newValue)) _table.ClearValue(Core.TableView.RowMinHeightProperty);
         else if (newValue is double value) _table.RowMinHeight = value;
@@ -299,7 +299,7 @@ partial class TableView
 
     private void OnSelectionModeChanged(object newValue)
     {
-        if (_syncing == SelectionModeProperty) return;
+        if (IsSyncing(SelectionModeProperty, newValue)) return;
 
         if (IsCleared(SelectionModeProperty, newValue)) _table.ClearValue(Core.TableView.SelectionModeProperty);
         else if (newValue is global::Microsoft.UI.Xaml.Controls.ListViewSelectionMode value) _table.SelectionMode = value;
@@ -320,7 +320,7 @@ partial class TableView
 
     private void OnShowExportOptionsChanged(object newValue)
     {
-        if (_syncing == ShowExportOptionsProperty) return;
+        if (IsSyncing(ShowExportOptionsProperty, newValue)) return;
 
         if (IsCleared(ShowExportOptionsProperty, newValue)) _table.ClearValue(Core.TableView.ShowExportOptionsProperty);
         else if (newValue is bool value) _table.ShowExportOptions = value;
@@ -341,7 +341,7 @@ partial class TableView
 
     private void OnIsReadOnlyChanged(object newValue)
     {
-        if (_syncing == IsReadOnlyProperty) return;
+        if (IsSyncing(IsReadOnlyProperty, newValue)) return;
 
         if (IsCleared(IsReadOnlyProperty, newValue)) _table.ClearValue(Core.TableView.IsReadOnlyProperty);
         else if (newValue is bool value) _table.IsReadOnly = value;
@@ -362,7 +362,7 @@ partial class TableView
 
     private void OnCornerButtonModeChanged(object newValue)
     {
-        if (_syncing == CornerButtonModeProperty) return;
+        if (IsSyncing(CornerButtonModeProperty, newValue)) return;
 
         if (IsCleared(CornerButtonModeProperty, newValue)) _table.ClearValue(Core.TableView.CornerButtonModeProperty);
         else if (newValue is TableViewCornerButtonMode value) _table.CornerButtonMode = (Core.TableViewCornerButtonMode)value;
@@ -389,7 +389,7 @@ partial class TableView
 
     private void OnCanGroupColumnsChanged(object newValue)
     {
-        if (_syncing == CanGroupColumnsProperty) return;
+        if (IsSyncing(CanGroupColumnsProperty, newValue)) return;
 
         if (IsCleared(CanGroupColumnsProperty, newValue)) _table.ClearValue(Core.TableView.CanGroupColumnsProperty);
         else if (newValue is bool value) _table.CanGroupColumns = value;
@@ -410,7 +410,7 @@ partial class TableView
 
     private void OnAreStickyGroupHeadersEnabledChanged(object newValue)
     {
-        if (_syncing == AreStickyGroupHeadersEnabledProperty) return;
+        if (IsSyncing(AreStickyGroupHeadersEnabledProperty, newValue)) return;
 
         if (IsCleared(AreStickyGroupHeadersEnabledProperty, newValue)) _table.ClearValue(Core.TableView.AreStickyGroupHeadersEnabledProperty);
         else if (newValue is bool value) _table.AreStickyGroupHeadersEnabled = value;
@@ -431,7 +431,7 @@ partial class TableView
 
     private void OnDefaultGroupStyleChanged(object newValue)
     {
-        if (_syncing == DefaultGroupStyleProperty) return;
+        if (IsSyncing(DefaultGroupStyleProperty, newValue)) return;
 
         if (IsCleared(DefaultGroupStyleProperty, newValue)) _table.ClearValue(Core.TableView.DefaultGroupStyleProperty);
         else _table.DefaultGroupStyle = ((global::Microsoft.UI.Xaml.Controls.GroupStyle)newValue);
@@ -452,7 +452,7 @@ partial class TableView
 
     private void OnDefaultGroupStateChanged(object newValue)
     {
-        if (_syncing == DefaultGroupStateProperty) return;
+        if (IsSyncing(DefaultGroupStateProperty, newValue)) return;
 
         if (IsCleared(DefaultGroupStateProperty, newValue)) _table.ClearValue(Core.TableView.DefaultGroupStateProperty);
         else if (newValue is TableViewGroupState value) _table.DefaultGroupState = (Core.TableViewGroupState)value;
@@ -473,7 +473,7 @@ partial class TableView
 
     private void OnShowGroupExpandCollapseButtonChanged(object newValue)
     {
-        if (_syncing == ShowGroupExpandCollapseButtonProperty) return;
+        if (IsSyncing(ShowGroupExpandCollapseButtonProperty, newValue)) return;
 
         if (IsCleared(ShowGroupExpandCollapseButtonProperty, newValue)) _table.ClearValue(Core.TableView.ShowGroupExpandCollapseButtonProperty);
         else if (newValue is bool value) _table.ShowGroupExpandCollapseButton = value;
@@ -494,7 +494,7 @@ partial class TableView
 
     private void OnCanResizeColumnsChanged(object newValue)
     {
-        if (_syncing == CanResizeColumnsProperty) return;
+        if (IsSyncing(CanResizeColumnsProperty, newValue)) return;
 
         if (IsCleared(CanResizeColumnsProperty, newValue)) _table.ClearValue(Core.TableView.CanResizeColumnsProperty);
         else if (newValue is bool value) _table.CanResizeColumns = value;
@@ -515,7 +515,7 @@ partial class TableView
 
     private void OnCanSortColumnsChanged(object newValue)
     {
-        if (_syncing == CanSortColumnsProperty) return;
+        if (IsSyncing(CanSortColumnsProperty, newValue)) return;
 
         if (IsCleared(CanSortColumnsProperty, newValue)) _table.ClearValue(Core.TableView.CanSortColumnsProperty);
         else if (newValue is bool value) _table.CanSortColumns = value;
@@ -536,7 +536,7 @@ partial class TableView
 
     private void OnCanFilterColumnsChanged(object newValue)
     {
-        if (_syncing == CanFilterColumnsProperty) return;
+        if (IsSyncing(CanFilterColumnsProperty, newValue)) return;
 
         if (IsCleared(CanFilterColumnsProperty, newValue)) _table.ClearValue(Core.TableView.CanFilterColumnsProperty);
         else if (newValue is bool value) _table.CanFilterColumns = value;
@@ -557,7 +557,7 @@ partial class TableView
 
     private void OnShowSortableColumnIconChanged(object newValue)
     {
-        if (_syncing == ShowSortableColumnIconProperty) return;
+        if (IsSyncing(ShowSortableColumnIconProperty, newValue)) return;
 
         if (IsCleared(ShowSortableColumnIconProperty, newValue)) _table.ClearValue(Core.TableView.ShowSortableColumnIconProperty);
         else if (newValue is bool value) _table.ShowSortableColumnIcon = value;
@@ -578,7 +578,7 @@ partial class TableView
 
     private void OnMinColumnWidthChanged(object newValue)
     {
-        if (_syncing == MinColumnWidthProperty) return;
+        if (IsSyncing(MinColumnWidthProperty, newValue)) return;
 
         if (IsCleared(MinColumnWidthProperty, newValue)) _table.ClearValue(Core.TableView.MinColumnWidthProperty);
         else if (newValue is double value) _table.MinColumnWidth = value;
@@ -599,7 +599,7 @@ partial class TableView
 
     private void OnMaxColumnWidthChanged(object newValue)
     {
-        if (_syncing == MaxColumnWidthProperty) return;
+        if (IsSyncing(MaxColumnWidthProperty, newValue)) return;
 
         if (IsCleared(MaxColumnWidthProperty, newValue)) _table.ClearValue(Core.TableView.MaxColumnWidthProperty);
         else if (newValue is double value) _table.MaxColumnWidth = value;
@@ -620,7 +620,7 @@ partial class TableView
 
     private void OnSelectionUnitChanged(object newValue)
     {
-        if (_syncing == SelectionUnitProperty) return;
+        if (IsSyncing(SelectionUnitProperty, newValue)) return;
 
         if (IsCleared(SelectionUnitProperty, newValue)) _table.ClearValue(Core.TableView.SelectionUnitProperty);
         else if (newValue is TableViewSelectionUnit value) _table.SelectionUnit = (Core.TableViewSelectionUnit)value;
@@ -641,7 +641,7 @@ partial class TableView
 
     private void OnHeaderGridLinesVisibilityChanged(object newValue)
     {
-        if (_syncing == HeaderGridLinesVisibilityProperty) return;
+        if (IsSyncing(HeaderGridLinesVisibilityProperty, newValue)) return;
 
         if (IsCleared(HeaderGridLinesVisibilityProperty, newValue)) _table.ClearValue(Core.TableView.HeaderGridLinesVisibilityProperty);
         else if (newValue is TableViewGridLinesVisibility value) _table.HeaderGridLinesVisibility = (Core.TableViewGridLinesVisibility)value;
@@ -662,7 +662,7 @@ partial class TableView
 
     private void OnGridLinesVisibilityChanged(object newValue)
     {
-        if (_syncing == GridLinesVisibilityProperty) return;
+        if (IsSyncing(GridLinesVisibilityProperty, newValue)) return;
 
         if (IsCleared(GridLinesVisibilityProperty, newValue)) _table.ClearValue(Core.TableView.GridLinesVisibilityProperty);
         else if (newValue is TableViewGridLinesVisibility value) _table.GridLinesVisibility = (Core.TableViewGridLinesVisibility)value;
@@ -683,7 +683,7 @@ partial class TableView
 
     private void OnVerticalGridLinesStrokeThicknessChanged(object newValue)
     {
-        if (_syncing == VerticalGridLinesStrokeThicknessProperty) return;
+        if (IsSyncing(VerticalGridLinesStrokeThicknessProperty, newValue)) return;
 
         if (IsCleared(VerticalGridLinesStrokeThicknessProperty, newValue)) _table.ClearValue(Core.TableView.VerticalGridLinesStrokeThicknessProperty);
         else if (newValue is double value) _table.VerticalGridLinesStrokeThickness = value;
@@ -704,7 +704,7 @@ partial class TableView
 
     private void OnHorizontalGridLinesStrokeThicknessChanged(object newValue)
     {
-        if (_syncing == HorizontalGridLinesStrokeThicknessProperty) return;
+        if (IsSyncing(HorizontalGridLinesStrokeThicknessProperty, newValue)) return;
 
         if (IsCleared(HorizontalGridLinesStrokeThicknessProperty, newValue)) _table.ClearValue(Core.TableView.HorizontalGridLinesStrokeThicknessProperty);
         else if (newValue is double value) _table.HorizontalGridLinesStrokeThickness = value;
@@ -725,7 +725,7 @@ partial class TableView
 
     private void OnVerticalGridLinesStrokeChanged(object newValue)
     {
-        if (_syncing == VerticalGridLinesStrokeProperty) return;
+        if (IsSyncing(VerticalGridLinesStrokeProperty, newValue)) return;
 
         if (IsCleared(VerticalGridLinesStrokeProperty, newValue)) _table.ClearValue(Core.TableView.VerticalGridLinesStrokeProperty);
         else _table.VerticalGridLinesStroke = ((global::Microsoft.UI.Xaml.Media.Brush)newValue);
@@ -746,7 +746,7 @@ partial class TableView
 
     private void OnHorizontalGridLinesStrokeChanged(object newValue)
     {
-        if (_syncing == HorizontalGridLinesStrokeProperty) return;
+        if (IsSyncing(HorizontalGridLinesStrokeProperty, newValue)) return;
 
         if (IsCleared(HorizontalGridLinesStrokeProperty, newValue)) _table.ClearValue(Core.TableView.HorizontalGridLinesStrokeProperty);
         else _table.HorizontalGridLinesStroke = ((global::Microsoft.UI.Xaml.Media.Brush)newValue);
@@ -767,7 +767,7 @@ partial class TableView
 
     private void OnAlternateRowBackgroundChanged(object newValue)
     {
-        if (_syncing == AlternateRowBackgroundProperty) return;
+        if (IsSyncing(AlternateRowBackgroundProperty, newValue)) return;
 
         if (IsCleared(AlternateRowBackgroundProperty, newValue)) _table.ClearValue(Core.TableView.AlternateRowBackgroundProperty);
         else _table.AlternateRowBackground = ((global::Microsoft.UI.Xaml.Media.Brush)newValue);
@@ -788,7 +788,7 @@ partial class TableView
 
     private void OnAlternateRowForegroundChanged(object newValue)
     {
-        if (_syncing == AlternateRowForegroundProperty) return;
+        if (IsSyncing(AlternateRowForegroundProperty, newValue)) return;
 
         if (IsCleared(AlternateRowForegroundProperty, newValue)) _table.ClearValue(Core.TableView.AlternateRowForegroundProperty);
         else _table.AlternateRowForeground = ((global::Microsoft.UI.Xaml.Media.Brush)newValue);
@@ -809,7 +809,7 @@ partial class TableView
 
     private void OnRowContextFlyoutChanged(object newValue)
     {
-        if (_syncing == RowContextFlyoutProperty) return;
+        if (IsSyncing(RowContextFlyoutProperty, newValue)) return;
 
         if (IsCleared(RowContextFlyoutProperty, newValue)) _table.ClearValue(Core.TableView.RowContextFlyoutProperty);
         else _table.RowContextFlyout = ((global::Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase)newValue);
@@ -830,7 +830,7 @@ partial class TableView
 
     private void OnCellContextFlyoutChanged(object newValue)
     {
-        if (_syncing == CellContextFlyoutProperty) return;
+        if (IsSyncing(CellContextFlyoutProperty, newValue)) return;
 
         if (IsCleared(CellContextFlyoutProperty, newValue)) _table.ClearValue(Core.TableView.CellContextFlyoutProperty);
         else _table.CellContextFlyout = ((global::Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase)newValue);
@@ -851,7 +851,7 @@ partial class TableView
 
     private void OnColumnHeaderStyleChanged(object newValue)
     {
-        if (_syncing == ColumnHeaderStyleProperty) return;
+        if (IsSyncing(ColumnHeaderStyleProperty, newValue)) return;
 
         if (IsCleared(ColumnHeaderStyleProperty, newValue)) _table.ClearValue(Core.TableView.ColumnHeaderStyleProperty);
         else _table.ColumnHeaderStyle = ((global::Microsoft.UI.Xaml.Style)newValue);
@@ -872,7 +872,7 @@ partial class TableView
 
     private void OnCellStyleChanged(object newValue)
     {
-        if (_syncing == CellStyleProperty) return;
+        if (IsSyncing(CellStyleProperty, newValue)) return;
 
         if (IsCleared(CellStyleProperty, newValue)) _table.ClearValue(Core.TableView.CellStyleProperty);
         else _table.CellStyle = ((global::Microsoft.UI.Xaml.Style)newValue);
@@ -902,7 +902,7 @@ partial class TableView
 
     private void OnRowHeaderWidthChanged(object newValue)
     {
-        if (_syncing == RowHeaderWidthProperty) return;
+        if (IsSyncing(RowHeaderWidthProperty, newValue)) return;
 
         if (IsCleared(RowHeaderWidthProperty, newValue)) _table.ClearValue(Core.TableView.RowHeaderWidthProperty);
         else if (newValue is double value) _table.RowHeaderWidth = value;
@@ -923,7 +923,7 @@ partial class TableView
 
     private void OnRowHeaderMinWidthChanged(object newValue)
     {
-        if (_syncing == RowHeaderMinWidthProperty) return;
+        if (IsSyncing(RowHeaderMinWidthProperty, newValue)) return;
 
         if (IsCleared(RowHeaderMinWidthProperty, newValue)) _table.ClearValue(Core.TableView.RowHeaderMinWidthProperty);
         else if (newValue is double value) _table.RowHeaderMinWidth = value;
@@ -944,7 +944,7 @@ partial class TableView
 
     private void OnRowHeaderMaxWidthChanged(object newValue)
     {
-        if (_syncing == RowHeaderMaxWidthProperty) return;
+        if (IsSyncing(RowHeaderMaxWidthProperty, newValue)) return;
 
         if (IsCleared(RowHeaderMaxWidthProperty, newValue)) _table.ClearValue(Core.TableView.RowHeaderMaxWidthProperty);
         else if (newValue is double value) _table.RowHeaderMaxWidth = value;
@@ -965,7 +965,7 @@ partial class TableView
 
     private void OnHeadersVisibilityChanged(object newValue)
     {
-        if (_syncing == HeadersVisibilityProperty) return;
+        if (IsSyncing(HeadersVisibilityProperty, newValue)) return;
 
         if (IsCleared(HeadersVisibilityProperty, newValue)) _table.ClearValue(Core.TableView.HeadersVisibilityProperty);
         else if (newValue is TableViewHeadersVisibility value) _table.HeadersVisibility = (Core.TableViewHeadersVisibility)value;
@@ -986,7 +986,7 @@ partial class TableView
 
     private void OnShowRowNumbersChanged(object newValue)
     {
-        if (_syncing == ShowRowNumbersProperty) return;
+        if (IsSyncing(ShowRowNumbersProperty, newValue)) return;
 
         if (IsCleared(ShowRowNumbersProperty, newValue)) _table.ClearValue(Core.TableView.ShowRowNumbersProperty);
         else if (newValue is bool value) _table.ShowRowNumbers = value;
@@ -1010,7 +1010,7 @@ partial class TableView
 
     private void OnRowHeaderTemplateChanged(object newValue)
     {
-        if (_syncing == RowHeaderTemplateProperty) return;
+        if (IsSyncing(RowHeaderTemplateProperty, newValue)) return;
 
         if (IsCleared(RowHeaderTemplateProperty, newValue)) _table.ClearValue(Core.TableView.RowHeaderTemplateProperty);
         else _table.RowHeaderTemplate = ((global::Microsoft.UI.Xaml.DataTemplate)newValue);
@@ -1031,7 +1031,7 @@ partial class TableView
 
     private void OnRowHeaderTemplateSelectorChanged(object newValue)
     {
-        if (_syncing == RowHeaderTemplateSelectorProperty) return;
+        if (IsSyncing(RowHeaderTemplateSelectorProperty, newValue)) return;
 
         if (IsCleared(RowHeaderTemplateSelectorProperty, newValue)) _table.ClearValue(Core.TableView.RowHeaderTemplateSelectorProperty);
         else _table.RowHeaderTemplateSelector = ((global::Microsoft.UI.Xaml.Controls.DataTemplateSelector)newValue);
@@ -1052,7 +1052,7 @@ partial class TableView
 
     private void OnColumnAutoWidthModeChanged(object newValue)
     {
-        if (_syncing == ColumnAutoWidthModeProperty) return;
+        if (IsSyncing(ColumnAutoWidthModeProperty, newValue)) return;
 
         if (IsCleared(ColumnAutoWidthModeProperty, newValue)) _table.ClearValue(Core.TableView.ColumnAutoWidthModeProperty);
         else if (newValue is TableViewColumnAutoWidthMode value) _table.ColumnAutoWidthMode = (Core.TableViewColumnAutoWidthMode)value;
@@ -1073,7 +1073,7 @@ partial class TableView
 
     private void OnColumnResizeModeChanged(object newValue)
     {
-        if (_syncing == ColumnResizeModeProperty) return;
+        if (IsSyncing(ColumnResizeModeProperty, newValue)) return;
 
         if (IsCleared(ColumnResizeModeProperty, newValue)) _table.ClearValue(Core.TableView.ColumnResizeModeProperty);
         else if (newValue is TableViewColumnResizeMode value) _table.ColumnResizeMode = (Core.TableViewColumnResizeMode)value;
@@ -1094,7 +1094,7 @@ partial class TableView
 
     private void OnFrozenColumnCountChanged(object newValue)
     {
-        if (_syncing == FrozenColumnCountProperty) return;
+        if (IsSyncing(FrozenColumnCountProperty, newValue)) return;
 
         if (IsCleared(FrozenColumnCountProperty, newValue)) _table.ClearValue(Core.TableView.FrozenColumnCountProperty);
         else if (newValue is int value) _table.FrozenColumnCount = value;
@@ -1115,7 +1115,7 @@ partial class TableView
 
     private void OnRowDetailsVisibilityModeChanged(object newValue)
     {
-        if (_syncing == RowDetailsVisibilityModeProperty) return;
+        if (IsSyncing(RowDetailsVisibilityModeProperty, newValue)) return;
 
         if (IsCleared(RowDetailsVisibilityModeProperty, newValue)) _table.ClearValue(Core.TableView.RowDetailsVisibilityModeProperty);
         else if (newValue is TableViewRowDetailsVisibilityMode value) _table.RowDetailsVisibilityMode = (Core.TableViewRowDetailsVisibilityMode)value;
@@ -1136,7 +1136,7 @@ partial class TableView
 
     private void OnRowDetailsTemplateChanged(object newValue)
     {
-        if (_syncing == RowDetailsTemplateProperty) return;
+        if (IsSyncing(RowDetailsTemplateProperty, newValue)) return;
 
         if (IsCleared(RowDetailsTemplateProperty, newValue)) _table.ClearValue(Core.TableView.RowDetailsTemplateProperty);
         else _table.RowDetailsTemplate = ((global::Microsoft.UI.Xaml.DataTemplate)newValue);
@@ -1157,7 +1157,7 @@ partial class TableView
 
     private void OnRowDetailsTemplateSelectorChanged(object newValue)
     {
-        if (_syncing == RowDetailsTemplateSelectorProperty) return;
+        if (IsSyncing(RowDetailsTemplateSelectorProperty, newValue)) return;
 
         if (IsCleared(RowDetailsTemplateSelectorProperty, newValue)) _table.ClearValue(Core.TableView.RowDetailsTemplateSelectorProperty);
         else _table.RowDetailsTemplateSelector = ((global::Microsoft.UI.Xaml.Controls.DataTemplateSelector)newValue);
@@ -1178,7 +1178,7 @@ partial class TableView
 
     private void OnAreRowDetailsFrozenChanged(object newValue)
     {
-        if (_syncing == AreRowDetailsFrozenProperty) return;
+        if (IsSyncing(AreRowDetailsFrozenProperty, newValue)) return;
 
         if (IsCleared(AreRowDetailsFrozenProperty, newValue)) _table.ClearValue(Core.TableView.AreRowDetailsFrozenProperty);
         else if (newValue is bool value) _table.AreRowDetailsFrozen = value;
@@ -1202,7 +1202,7 @@ partial class TableView
 
     private void OnCanReorderColumnsChanged(object newValue)
     {
-        if (_syncing == CanReorderColumnsProperty) return;
+        if (IsSyncing(CanReorderColumnsProperty, newValue)) return;
 
         if (IsCleared(CanReorderColumnsProperty, newValue)) _table.ClearValue(Core.TableView.CanReorderColumnsProperty);
         else if (newValue is bool value) _table.CanReorderColumns = value;
@@ -1223,7 +1223,7 @@ partial class TableView
 
     private void OnIncrementalLoadingTriggerChanged(object newValue)
     {
-        if (_syncing == IncrementalLoadingTriggerProperty) return;
+        if (IsSyncing(IncrementalLoadingTriggerProperty, newValue)) return;
 
         if (IsCleared(IncrementalLoadingTriggerProperty, newValue)) _table.ClearValue(Core.TableView.IncrementalLoadingTriggerProperty);
         else if (newValue is global::Microsoft.UI.Xaml.Controls.IncrementalLoadingTrigger value) _table.IncrementalLoadingTrigger = value;
@@ -1244,7 +1244,7 @@ partial class TableView
 
     private void OnIncrementalLoadingThresholdChanged(object newValue)
     {
-        if (_syncing == IncrementalLoadingThresholdProperty) return;
+        if (IsSyncing(IncrementalLoadingThresholdProperty, newValue)) return;
 
         if (IsCleared(IncrementalLoadingThresholdProperty, newValue)) _table.ClearValue(Core.TableView.IncrementalLoadingThresholdProperty);
         else if (newValue is double value) _table.IncrementalLoadingThreshold = value;
@@ -1265,7 +1265,7 @@ partial class TableView
 
     private void OnDataFetchSizeChanged(object newValue)
     {
-        if (_syncing == DataFetchSizeProperty) return;
+        if (IsSyncing(DataFetchSizeProperty, newValue)) return;
 
         if (IsCleared(DataFetchSizeProperty, newValue)) _table.ClearValue(Core.TableView.DataFetchSizeProperty);
         else if (newValue is double value) _table.DataFetchSize = value;
@@ -1286,7 +1286,7 @@ partial class TableView
 
     private void OnSelectedItemChanged(object newValue)
     {
-        if (_syncing == SelectedItemProperty) return;
+        if (IsSyncing(SelectedItemProperty, newValue)) return;
 
         if (IsCleared(SelectedItemProperty, newValue)) _table.ClearValue(Core.TableView.SelectedItemProperty);
         else _table.SelectedItem = Rows.Wrap(this, ((object)newValue));
@@ -1307,7 +1307,7 @@ partial class TableView
 
     private void OnSelectedIndexChanged(object newValue)
     {
-        if (_syncing == SelectedIndexProperty) return;
+        if (IsSyncing(SelectedIndexProperty, newValue)) return;
 
         if (IsCleared(SelectedIndexProperty, newValue)) _table.ClearValue(Core.TableView.SelectedIndexProperty);
         else if (newValue is int value) _table.SelectedIndex = value;

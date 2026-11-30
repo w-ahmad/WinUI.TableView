@@ -21,6 +21,7 @@ public sealed partial class TableView : UserControl
     ];
 
     private static readonly ConditionalWeakTable<Core.TableView, TableView> _tables = [];
+    private static readonly Type[] _nullableTypes = [typeof(int), typeof(long), typeof(double), typeof(bool), typeof(DateTimeOffset), typeof(TimeSpan)];
 
     private readonly Core.TableView _table = new() { AutoGenerateColumns = false };
     private readonly Dictionary<string, RowIndexValueProvider> _valueProviders = new(StringComparer.Ordinal);
@@ -32,6 +33,7 @@ public sealed partial class TableView : UserControl
     private IObservableVector<object>? _itemsSource;
     private IObservableVector<object>? _typedItemsSource;
     private DependencyProperty? _syncing;
+    private object? _syncingValue;
 
     /// <summary>Initializes a new instance of the <see cref="TableView"/> class.</summary>
     public TableView()
@@ -167,8 +169,8 @@ public sealed partial class TableView : UserControl
         var probe = Probe(path);
         var before = probe.Read(row);
 
-        // Text for a number, a date or a flag is converted here, so that text that does not fit is not written at all.
-        if (value is string text && before is not null and not string && IsConvertedHere(before.GetType())
+        // Text that does not fit is not written; empty text may clear a nullable.
+        if (value is string { Length: > 0 } text && before is not null and not string && IsParsedHere(before.GetType())
             && !Core.Extensions.ObjectExtensions.TryConvertValue(text, before.GetType(), out value, out _))
         {
             return false;
@@ -176,7 +178,24 @@ public sealed partial class TableView : UserControl
 
         (_writer ??= new BindingWriter()).Write(row, path, value);
 
-        return Took(probe.Read(row), value, before);
+        return WasWritten(probe.Read(row), value, before)
+            || (before is null && value is string { Length: > 0 } unparsed && WriteParsed(probe, row, path, unparsed));
+    }
+
+    // An empty nullable does not say its type, so the types the text can stand for are tried in turn.
+    private bool WriteParsed(BindingProbe probe, object row, string path, string text)
+    {
+        foreach (var type in _nullableTypes)
+        {
+            if (Core.Extensions.ObjectExtensions.TryConvertValue(text, type, out var parsed, out _))
+            {
+                _writer!.Write(row, path, parsed);
+
+                if (Equals(probe.Read(row), parsed)) return true;
+            }
+        }
+
+        return false;
     }
 
     private BindingProbe Probe(string path)
@@ -189,21 +208,22 @@ public sealed partial class TableView : UserControl
         return probe;
     }
 
-    private static bool IsConvertedHere(Type type)
+    private static bool IsParsedHere(Type type)
     {
         return type.IsPrimitive || type.IsEnum || type == typeof(decimal) || type == typeof(DateTimeOffset)
             || type == typeof(DateTime) || type == typeof(TimeSpan) || type == typeof(Guid);
     }
 
     // A binding does not say whether it wrote, so the property is read back.
-    private static bool Took(object? now, object? value, object? before)
+    private static bool WasWritten(object? now, object? value, object? before)
     {
         if (Equals(now, value)) return true;
 
         if (now is null) return value is string { Length: 0 };
 
-        // A type only the binding can convert took the value if it changed.
-        return Core.Extensions.ObjectExtensions.TryConvertValue(value, now.GetType(), out var converted, out _) ? Equals(now, converted) : !Equals(now, before);
+        // A setter may adjust the value, so a change counts as written too.
+        return !Equals(now, before)
+            || (Core.Extensions.ObjectExtensions.TryConvertValue(value, now.GetType(), out var converted, out _) && Equals(now, converted));
     }
 
     private void OnSelectionChanged(SelectionChangedEventArgs e)
@@ -216,7 +236,7 @@ public sealed partial class TableView : UserControl
         SelectionChanged?.Invoke(this, new SelectionChangedEventArgs(removed, added));
     }
 
-    // Holds the rows of a small selection: one that leaves the vector can then still be named in SelectionChanged.
+    // Holds the rows of a small selection, to name one that leaves the vector.
     private void KeepSelectedRows()
     {
         var selected = _table.SelectedItems;
@@ -255,8 +275,8 @@ public sealed partial class TableView : UserControl
     {
         if (Equals(GetValue(property), value)) return;
 
-        var outer = _syncing;
-        _syncing = property;
+        var (outer, outerValue) = (_syncing, _syncingValue);
+        (_syncing, _syncingValue) = (property, value);
 
         try
         {
@@ -264,11 +284,14 @@ public sealed partial class TableView : UserControl
         }
         finally
         {
-            _syncing = outer;
+            (_syncing, _syncingValue) = (outer, outerValue);
         }
     }
 
-    // Cleared, as opposed to set by a style: there is no local value and the value is the default again.
+    // The change a sync made itself; another value set meanwhile still goes to the table.
+    private bool IsSyncing(DependencyProperty property, object? value) => _syncing == property && Equals(value, _syncingValue);
+
+    // Cleared, not set by a style: no local value, and the default again.
     private bool IsCleared(DependencyProperty property, object? value)
     {
         return ReadLocalValue(property) == DependencyProperty.UnsetValue && Equals(value, property.GetMetadata(typeof(TableView)).DefaultValue);
@@ -296,7 +319,7 @@ public sealed partial class TableView : UserControl
         }
     }
 
-    // Writes a property path of a row through a two-way binding: text as a text box does, a typed value as it is.
+    // Writes a property path of a row through a two-way binding.
     private sealed class BindingWriter
     {
         private readonly TextBox _text = new();

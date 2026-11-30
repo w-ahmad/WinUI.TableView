@@ -71,16 +71,30 @@ public partial class NativeTableViewTests
         var table = CreateTable(source);
         var row = (Row)source[0];
 
-        var took = Paste(table, nameof(Row.Maybe), row, "5");
-
-        Assert.AreEqual(row.Maybe == 5, took);
-
-        row.Maybe = 3;
+        Assert.IsTrue(Paste(table, nameof(Row.Maybe), row, "5"));
+        Assert.AreEqual(5, row.Maybe);
 
         Assert.IsTrue(Paste(table, nameof(Row.Maybe), row, "8"));
         Assert.AreEqual(8, row.Maybe);
         Assert.IsFalse(Paste(table, nameof(Row.Maybe), row, "eight"));
         Assert.AreEqual(8, row.Maybe);
+
+        // Whether empty text clears it is the binding's call; the result has to say what happened.
+        var cleared = Paste(table, nameof(Row.Maybe), row, string.Empty);
+        Assert.AreEqual(row.Maybe is null, cleared);
+    }
+
+    [UITestMethod]
+    public void A_Paste_A_Setter_Adjusts_Still_Counts()
+    {
+        var source = CreateSource(1);
+        var table = CreateTable(source);
+        var row = (Row)source[0];
+
+        Assert.IsTrue(Paste(table, nameof(Row.Capped), row, "500"));
+        Assert.AreEqual(100, row.Capped);
+        Assert.IsTrue(Paste(table, nameof(Row.Trimmed), row, "  padded  "));
+        Assert.AreEqual("padded", row.Trimmed);
     }
 
     [UITestMethod]

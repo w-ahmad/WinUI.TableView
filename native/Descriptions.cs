@@ -34,6 +34,7 @@ public delegate bool ConditionalCellStylePredicate(ITableViewColumn column, obje
 public sealed partial class SortDescription
 {
     private static readonly ConditionalWeakTable<Core.SortDescription, SortDescription> _wrappers = [];
+    private readonly bool _tableMade;
     private Core.SortDescription? _inner;
     private string? _propertyName;
     private SortDirection _direction;
@@ -54,6 +55,7 @@ public sealed partial class SortDescription
 
     private SortDescription(Core.SortDescription inner)
     {
+        _tableMade = true;
         _inner = inner;
         _propertyName = inner.PropertyName;
     }
@@ -84,13 +86,21 @@ public sealed partial class SortDescription
     /// Gets or sets a function that returns the value of a row to sort by, instead of a property. A change made
     /// after the description was added to a table is used the next time the table sorts.
     /// </summary>
-    public RowValueProvider? ValueProvider { get; set; }
+    public RowValueProvider? ValueProvider
+    {
+        get;
+        set => field = Descriptions.Changeable(_tableMade) ? value : field;
+    }
 
     /// <summary>
     /// Gets or sets a function that returns the value to sort by for a row index; the fastest way to sort many rows.
     /// A change made after the description was added to a table is used the next time the table sorts.
     /// </summary>
-    public RowIndexValueProvider? IndexValueProvider { get; set; }
+    public RowIndexValueProvider? IndexValueProvider
+    {
+        get;
+        set => field = Descriptions.Changeable(_tableMade) ? value : field;
+    }
 
     /// <summary>
     /// Gets or sets a function that compares two values, instead of their natural order. It cannot change after
@@ -123,6 +133,7 @@ public sealed partial class SortDescription
 public sealed partial class GroupDescription
 {
     private static readonly ConditionalWeakTable<Core.GroupDescription, GroupDescription> _wrappers = [];
+    private readonly bool _tableMade;
     private Core.GroupDescription? _inner;
     private string? _propertyName;
     private SortDirection _direction;
@@ -144,6 +155,7 @@ public sealed partial class GroupDescription
 
     private GroupDescription(Core.GroupDescription inner)
     {
+        _tableMade = true;
         _inner = inner;
         _propertyName = inner.PropertyName;
     }
@@ -189,13 +201,21 @@ public sealed partial class GroupDescription
     /// Gets or sets a function that returns the value of a row to group by, instead of a property. A change made
     /// after the description was added to a table is used the next time the table groups.
     /// </summary>
-    public RowValueProvider? ValueProvider { get; set; }
+    public RowValueProvider? ValueProvider
+    {
+        get;
+        set => field = Descriptions.Changeable(_tableMade) ? value : field;
+    }
 
     /// <summary>
     /// Gets or sets a function that returns the value to group by for a row index. A change made after the
     /// description was added to a table is used the next time the table groups.
     /// </summary>
-    public RowIndexValueProvider? IndexValueProvider { get; set; }
+    public RowIndexValueProvider? IndexValueProvider
+    {
+        get;
+        set => field = Descriptions.Changeable(_tableMade) ? value : field;
+    }
 
     /// <summary>
     /// Gets or sets a function that compares two group keys, instead of their natural order. It cannot change
@@ -231,6 +251,7 @@ public sealed partial class GroupDescription
 public sealed partial class FilterDescription
 {
     private static readonly ConditionalWeakTable<Core.FilterDescription, FilterDescription> _wrappers = [];
+    private readonly bool _tableMade;
     private Core.FilterDescription? _inner;
     private string? _propertyName;
 
@@ -241,6 +262,7 @@ public sealed partial class FilterDescription
 
     private FilterDescription(Core.FilterDescription inner)
     {
+        _tableMade = true;
         _inner = inner;
         _propertyName = inner.PropertyName;
     }
@@ -254,15 +276,23 @@ public sealed partial class FilterDescription
 
     /// <summary>
     /// Gets or sets the function that decides whether a row is shown. A change made after the description was added
-    /// to a table is used the next time the table filters.
+    /// to a table is used the next time the table filters; with no function left, every row is shown.
     /// </summary>
-    public RowPredicate? Predicate { get; set; }
+    public RowPredicate? Predicate
+    {
+        get;
+        set => field = Descriptions.Changeable(_tableMade) ? value : field;
+    }
 
     /// <summary>
     /// Gets or sets a function that decides by row index whether a row is shown; the fastest way to filter many
     /// rows. A change made after the description was added to a table is used the next time the table filters.
     /// </summary>
-    public RowIndexPredicate? IndexPredicate { get; set; }
+    public RowIndexPredicate? IndexPredicate
+    {
+        get;
+        set => field = Descriptions.Changeable(_tableMade) ? value : field;
+    }
 
     internal static FilterDescription Wrap(Core.FilterDescription inner) => _wrappers.GetValue(inner, x => new FilterDescription(x));
 
@@ -325,6 +355,12 @@ public sealed partial class TableViewConditionalCellStyle
 
 internal static class Descriptions
 {
+    // A description the table made reads its values itself; a function set on it would do nothing.
+    internal static bool Changeable(bool tableMade)
+    {
+        return !tableMade ? true : throw new InvalidOperationException("A description the table added itself cannot be given a function.");
+    }
+
     internal static bool Unattached(object? inner)
     {
         return inner is null ? true : throw new InvalidOperationException("The property cannot change after the description was added to a table.");

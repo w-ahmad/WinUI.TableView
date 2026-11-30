@@ -108,6 +108,64 @@ public partial class NativeTableViewTests
         Assert.AreEqual(1, table.KeptRowCount);
     }
 
+    [UITestMethod]
+    public void Selected_Rows_Removed_One_After_Another_Are_Each_Reported()
+    {
+        var source = CreateSource(6);
+        var table = CreateTable(source);
+        table.Inner.SelectRange(new ItemIndexRange(1, 3));
+        var second = source[2];
+        var first = source[1];
+        var (_, removed) = Changes(table);
+
+        source.RemoveAt(2);
+        source.RemoveAt(1);
+
+        CollectionAssert.AreEqual(new[] { second, first }, removed);
+        Assert.AreEqual(1, table.KeptRowCount);
+    }
+
+    [UITestMethod]
+    public void A_Handler_That_Removes_Another_Selected_Row_Gets_Both()
+    {
+        var source = CreateSource(6);
+        var table = CreateTable(source);
+        table.Inner.SelectRange(new ItemIndexRange(1, 2));
+        var rows = new[] { source[1], source[2] };
+        var removed = new List<object>();
+        table.SelectionChanged += (_, e) =>
+        {
+            removed.AddRange(e.RemovedItems);
+
+            if (removed.Count == 1)
+            {
+                source.RemoveAt(1);
+            }
+        };
+
+        source.RemoveAt(2);
+
+        CollectionAssert.AreEquivalent(rows, removed);
+        Assert.AreEqual(0, table.SelectedItems.Count);
+        Assert.AreEqual(0, table.KeptRowCount);
+    }
+
+    [UITestMethod]
+    public void Beyond_The_Limit_A_Row_That_Leaves_Is_Left_Out_Not_Reported_As_Null()
+    {
+        var source = CreateSource(1_500);
+        var table = CreateTable(source);
+        table.Inner.SelectAll();
+        var (_, removed) = Changes(table);
+
+        source.RemoveAt(0);
+        Assert.AreEqual(0, removed.Count);
+
+        source.Clear();
+        Assert.IsFalse(removed.Any(row => row is null));
+        Assert.AreEqual(0, table.SelectedItems.Count);
+    }
+
     private static (List<object> Added, List<object> Removed) Changes(Native.TableView table)
     {
         var added = new List<object>();

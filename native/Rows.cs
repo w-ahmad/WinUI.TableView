@@ -14,7 +14,7 @@ internal sealed class RowHandle(RowHandleCollection owner, int index)
     // The position in the app's vector, or -1 once the row has left it.
     internal int Index { get; set; } = index;
 
-    // A row that has left the vector is still known to the table while it was selected.
+    // A row that left the vector is still known to the table if it was selected.
     internal object? Item => Index >= 0 ? owner.Source[Index] : owner.Table?.KeptRow(this);
 
     internal TableView? Table => owner.Table;
@@ -24,7 +24,7 @@ internal sealed class RowHandle(RowHandleCollection owner, int index)
 
 internal static class Rows
 {
-    // The most selected rows that are held, and the largest selection change that is copied.
+    // The largest selection whose rows are held, and the largest change that is copied.
     internal const int KeptRowLimit = 1024;
 
     internal static object? Unwrap(object? item) => item is RowHandle handle ? handle.Item : item;
@@ -33,21 +33,50 @@ internal static class Rows
 
     internal static object? Wrap(TableView table, object? row) => table.ToViewItem(row);
 
-    // A small list is copied; a large one hands out each row as it is read, so that nothing is wrapped up front.
+    // A small change is copied; a large one hands out each row as it is read.
     internal static IList<object> Unwrap(TableView table, IList<object> items)
     {
-        var copy = items.Count <= KeptRowLimit;
+        if (items.Count > KeptRowLimit)
+        {
+            return new RowList(table, HasGoneRows(items) ? WithoutGoneRows(items) : items);
+        }
+
         var rows = new List<object>(items.Count);
 
         foreach (var item in items)
         {
-            if (copy ? Unwrap(item) is { } row : (row = item) is not null && !HasLeft(item))
+            if (Unwrap(item) is { } row)
             {
                 rows.Add(row);
             }
         }
 
-        return copy ? rows : new RowList(table, rows.AsReadOnly);
+        return rows;
+    }
+
+    private static bool HasGoneRows(IList<object> items)
+    {
+        foreach (var item in items)
+        {
+            if (item is null || HasLeft(item)) return true;
+        }
+
+        return false;
+    }
+
+    private static IList<object> WithoutGoneRows(IList<object> items)
+    {
+        var rows = new List<object>(items.Count);
+
+        foreach (var item in items)
+        {
+            if (item is not null && !HasLeft(item))
+            {
+                rows.Add(item);
+            }
+        }
+
+        return rows.AsReadOnly();
     }
 }
 
@@ -134,12 +163,22 @@ internal sealed partial class RowHandleCollection : ObservableCollection<object>
 
     private void Shift(int start, int offset)
     {
-        // Every later stand-in is touched on each insertion and removal, so the list is walked as a span.
-        var items = CollectionsMarshal.AsSpan((List<object>)Items);
-
-        for (var index = start; index < items.Length; index++)
+        // Runs for every later row on each insertion and removal.
+        if (Items is List<object> list)
         {
-            ((RowHandle)items[index]).Index += offset;
+            var items = CollectionsMarshal.AsSpan(list);
+
+            for (var index = start; index < items.Length; index++)
+            {
+                ((RowHandle)items[index]).Index += offset;
+            }
+
+            return;
+        }
+
+        for (var index = start; index < Items.Count; index++)
+        {
+            ((RowHandle)Items[index]).Index += offset;
         }
     }
 

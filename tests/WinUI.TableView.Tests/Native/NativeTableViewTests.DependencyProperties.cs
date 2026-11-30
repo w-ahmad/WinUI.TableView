@@ -110,6 +110,27 @@ public partial class NativeTableViewTests
     }
 
     [UITestMethod]
+    public void A_Value_Set_While_The_Property_Follows_The_Table_Reaches_The_Table()
+    {
+        var table = CreateTable(CreateSource(5));
+        var answered = false;
+        table.RegisterPropertyChangedCallback(Native.TableView.SelectedIndexProperty, (_, _) =>
+        {
+            if (!answered && table.SelectedIndex == 3)
+            {
+                answered = true;
+                table.SetValue(Native.TableView.SelectedIndexProperty, 1);
+            }
+        });
+
+        table.Inner.SelectedIndex = 3;
+
+        Assert.IsTrue(answered);
+        Assert.AreEqual(1, table.Inner.SelectedIndex);
+        Assert.AreEqual(1, table.GetValue(Native.TableView.SelectedIndexProperty));
+    }
+
+    [UITestMethod]
     public void A_Two_Way_Binding_Follows_The_Table_And_Drives_It()
     {
         var source = CreateSource(5);

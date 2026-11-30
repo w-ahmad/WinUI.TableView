@@ -100,6 +100,39 @@ public partial class NativeTableViewTests
     }
 
     [UITestMethod]
+    public void A_Description_Can_Be_In_Two_Tables_At_Once()
+    {
+        var first = CreateTable(CreateSource(4));
+        var second = CreateTable(CreateSource(4));
+        var sort = new Native.SortDescription("Shown", Native.SortDirection.Ascending);
+        first.SetValueProvider("Shown", index => index);
+        second.SetValueProvider("Shown", index => -index);
+
+        first.SortDescriptions.Add(sort);
+        second.SortDescriptions.Add(sort);
+
+        CollectionAssert.AreEqual(new[] { 0, 10, 20, 30 }, Values(first));
+        CollectionAssert.AreEqual(new[] { 30, 20, 10, 0 }, Values(second));
+    }
+
+    [UITestMethod]
+    public void A_Description_The_Table_Added_Cannot_Be_Given_A_Function()
+    {
+        var table = CreateTable(CreateSource(3));
+        table.Inner.SortDescriptions.Add(new ColumnSortDescription(Native.ColumnMap.Inner(table.Columns[0]), null, SortDirection.Descending));
+        table.Inner.FilterDescriptions.Add(new FilterDescription("Value", _ => true));
+        var sort = table.SortDescriptions[0];
+        var filter = table.FilterDescriptions[0];
+
+        Assert.IsNull(sort.ValueProvider);
+        Assert.ThrowsExactly<InvalidOperationException>(() => sort.ValueProvider = item => item);
+        Assert.ThrowsExactly<InvalidOperationException>(() => sort.IndexValueProvider = index => index);
+        Assert.ThrowsExactly<InvalidOperationException>(() => filter.Predicate = _ => false);
+        Assert.ThrowsExactly<InvalidOperationException>(() => filter.IndexPredicate = _ => false);
+        CollectionAssert.AreEqual(new[] { 20, 10, 0 }, Values(table));
+    }
+
+    [UITestMethod]
     public void A_Description_Does_Not_Keep_A_Table_It_Left()
     {
         var sort = new Native.SortDescription("Value", Native.SortDirection.Descending);
