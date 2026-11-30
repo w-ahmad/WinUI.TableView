@@ -16,6 +16,8 @@ internal sealed class RowHandle(RowHandleCollection owner, int index)
     // A row that has left the vector is still known to the table while it was selected.
     internal object? Item => Index >= 0 ? owner.Source[Index] : owner.Table?.KeptRow(this);
 
+    internal TableView? Table => owner.Table;
+
     public override string ToString() => Item?.ToString() ?? string.Empty;
 }
 
@@ -63,6 +65,8 @@ internal sealed partial class RowHandleCollection : ObservableCollection<object>
     }
 
     internal IList<object> Source { get; }
+
+    internal TableView? Table { get; init; }
 
     public bool HasMoreItems => _incremental?.HasMoreItems ?? false;
 

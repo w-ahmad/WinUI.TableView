@@ -246,7 +246,7 @@ public sealed partial class TableView : UserControl
 
         _rows?.Detach();
         _itemsSource = source;
-        _rows = source is null ? null : new RowHandleCollection(source);
+        _rows = source is null ? null : new RowHandleCollection(source) { Table = this };
         _table.ItemsSource = _rows;
     }
 

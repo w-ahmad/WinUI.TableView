@@ -249,6 +249,9 @@ namespace winrt::CppSampleApp::implementation
             uint32_t filterIndex = 1;
             report.Check(table.FilterDescriptions().IndexOf(filterByItem, filterIndex) && filterIndex == 0, L"a description is found in its list");
             report.Check(table.Items().Size() == minors, L"filter by row predicate", std::to_wstring(table.Items().Size()));
+            filterByItem.Predicate([](IInspectable const& item) { return item.as<CppSampleApp::Person>().Age() >= 18; });
+            table.RefreshFilter();
+            report.Check(table.Items().Size() == rows - minors, L"a predicate changed after adding is used by the next filter", std::to_wstring(table.Items().Size()));
             table.FilterDescriptions().Clear();
 
             // Grouping.

@@ -78,21 +78,21 @@ internal sealed partial class SortDescriptionList(TableView owner) : MappedList<
 {
     protected override SortDescription ToOuter(Core.SortDescription item) => SortDescription.Wrap(item);
 
-    protected override Core.SortDescription ToInner(SortDescription item) => item.GetInner(owner);
+    protected override Core.SortDescription ToInner(SortDescription item) => item.GetInner();
 }
 
 internal sealed partial class GroupDescriptionList(TableView owner) : MappedList<GroupDescription, Core.GroupDescription>(() => owner.Inner.GroupDescriptions)
 {
     protected override GroupDescription ToOuter(Core.GroupDescription item) => GroupDescription.Wrap(item);
 
-    protected override Core.GroupDescription ToInner(GroupDescription item) => item.GetInner(owner);
+    protected override Core.GroupDescription ToInner(GroupDescription item) => item.GetInner();
 }
 
 internal sealed partial class FilterDescriptionList(TableView owner) : MappedList<FilterDescription, Core.FilterDescription>(() => owner.Inner.FilterDescriptions)
 {
     protected override FilterDescription ToOuter(Core.FilterDescription item) => FilterDescription.Wrap(item);
 
-    protected override Core.FilterDescription ToInner(FilterDescription item) => item.GetInner(owner);
+    protected override Core.FilterDescription ToInner(FilterDescription item) => item.GetInner();
 }
 
 internal sealed partial class ConditionalCellStyleList(Func<IList<Core.TableViewConditionalCellStyle>> inner)

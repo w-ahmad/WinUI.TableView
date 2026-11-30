@@ -80,28 +80,43 @@ public sealed partial class SortDescription
         }
     }
 
-    /// <summary>Gets or sets a function that returns the value of a row to sort by, instead of a property.</summary>
+    /// <summary>
+    /// Gets or sets a function that returns the value of a row to sort by, instead of a property. A change made
+    /// after the description was added to a table is used the next time the table sorts.
+    /// </summary>
     public RowValueProvider? ValueProvider { get; set; }
 
-    /// <summary>Gets or sets a function that returns the value to sort by for a row index; the fastest way to sort many rows.</summary>
+    /// <summary>
+    /// Gets or sets a function that returns the value to sort by for a row index; the fastest way to sort many rows.
+    /// A change made after the description was added to a table is used the next time the table sorts.
+    /// </summary>
     public RowIndexValueProvider? IndexValueProvider { get; set; }
 
-    /// <summary>Gets or sets a function that compares two values, instead of their natural order.</summary>
-    public ValueComparer? Comparer { get; set; }
+    /// <summary>
+    /// Gets or sets a function that compares two values, instead of their natural order. It cannot change after
+    /// the description was added to a table.
+    /// </summary>
+    public ValueComparer? Comparer
+    {
+        get;
+        set => field = Descriptions.Unattached(_inner) ? value : field;
+    }
 
     internal static SortDescription Wrap(Core.SortDescription inner) => _wrappers.GetValue(inner, x => new SortDescription(x));
 
-    internal Core.SortDescription GetInner(TableView owner)
+    internal Core.SortDescription GetInner()
     {
         if (_inner is null)
         {
-            _inner = new Core.SortDescription(_propertyName, (Core.SortDirection)_direction, Descriptions.Comparer(Comparer),
-                Descriptions.ValueDelegate(owner, _propertyName, ValueProvider, IndexValueProvider));
+            Descriptions.RequireValue(_propertyName, ValueProvider, IndexValueProvider);
+            _inner = new Core.SortDescription(_propertyName, (Core.SortDirection)_direction, Descriptions.Comparer(Comparer), ReadValue);
             _wrappers.Add(_inner, this);
         }
 
         return _inner;
     }
+
+    private object? ReadValue(object? item) => Descriptions.ReadValue(item, _propertyName, ValueProvider, IndexValueProvider);
 }
 
 /// <inheritdoc cref="Core.GroupDescription"/>
@@ -170,23 +185,36 @@ public sealed partial class GroupDescription
         }
     }
 
-    /// <summary>Gets or sets a function that returns the value of a row to group by, instead of a property.</summary>
+    /// <summary>
+    /// Gets or sets a function that returns the value of a row to group by, instead of a property. A change made
+    /// after the description was added to a table is used the next time the table groups.
+    /// </summary>
     public RowValueProvider? ValueProvider { get; set; }
 
-    /// <summary>Gets or sets a function that returns the value to group by for a row index.</summary>
+    /// <summary>
+    /// Gets or sets a function that returns the value to group by for a row index. A change made after the
+    /// description was added to a table is used the next time the table groups.
+    /// </summary>
     public RowIndexValueProvider? IndexValueProvider { get; set; }
 
-    /// <summary>Gets or sets a function that compares two group keys, instead of their natural order.</summary>
-    public ValueComparer? Comparer { get; set; }
+    /// <summary>
+    /// Gets or sets a function that compares two group keys, instead of their natural order. It cannot change
+    /// after the description was added to a table.
+    /// </summary>
+    public ValueComparer? Comparer
+    {
+        get;
+        set => field = Descriptions.Unattached(_inner) ? value : field;
+    }
 
     internal static GroupDescription Wrap(Core.GroupDescription inner) => _wrappers.GetValue(inner, x => new GroupDescription(x));
 
-    internal Core.GroupDescription GetInner(TableView owner)
+    internal Core.GroupDescription GetInner()
     {
         if (_inner is null)
         {
-            _inner = new Core.GroupDescription(_propertyName, (Core.SortDirection)_direction, Descriptions.Comparer(Comparer),
-                Descriptions.ValueDelegate(owner, _propertyName, ValueProvider, IndexValueProvider))
+            Descriptions.RequireValue(_propertyName, ValueProvider, IndexValueProvider);
+            _inner = new Core.GroupDescription(_propertyName, (Core.SortDirection)_direction, Descriptions.Comparer(Comparer), ReadValue)
             {
                 SortMode = (Core.GroupSortMode)_sortMode,
             };
@@ -195,6 +223,8 @@ public sealed partial class GroupDescription
 
         return _inner;
     }
+
+    private object? ReadValue(object? item) => Descriptions.ReadValue(item, _propertyName, ValueProvider, IndexValueProvider);
 }
 
 /// <inheritdoc cref="Core.FilterDescription"/>
@@ -222,31 +252,44 @@ public sealed partial class FilterDescription
         set => _propertyName = Descriptions.Unattached(_inner) ? value : _propertyName;
     }
 
-    /// <summary>Gets or sets the function that decides whether a row is shown.</summary>
+    /// <summary>
+    /// Gets or sets the function that decides whether a row is shown. A change made after the description was added
+    /// to a table is used the next time the table filters.
+    /// </summary>
     public RowPredicate? Predicate { get; set; }
 
-    /// <summary>Gets or sets a function that decides by row index whether a row is shown; the fastest way to filter many rows.</summary>
+    /// <summary>
+    /// Gets or sets a function that decides by row index whether a row is shown; the fastest way to filter many
+    /// rows. A change made after the description was added to a table is used the next time the table filters.
+    /// </summary>
     public RowIndexPredicate? IndexPredicate { get; set; }
 
     internal static FilterDescription Wrap(Core.FilterDescription inner) => _wrappers.GetValue(inner, x => new FilterDescription(x));
 
-    internal Core.FilterDescription GetInner(TableView owner)
+    internal Core.FilterDescription GetInner()
     {
         if (_inner is null)
         {
-            // A row that left the vector passes, so that the view looks for it to take it out.
-            Predicate<object?> predicate = (IndexPredicate, Predicate) switch
+            if (IndexPredicate is null && Predicate is null)
             {
-                ({ } byIndex, _) => item => Rows.HasLeft(item) || (item is RowHandle handle && byIndex(handle.Index)),
-                (_, { } byItem) => item => Rows.HasLeft(item) || (Rows.Unwrap(item) is { } row && byItem(row)),
-                _ => throw new InvalidOperationException("A filter needs a Predicate or an IndexPredicate."),
-            };
+                throw new InvalidOperationException("A filter needs a Predicate or an IndexPredicate.");
+            }
 
-            _inner = new Core.FilterDescription(_propertyName, predicate);
+            _inner = new Core.FilterDescription(_propertyName, Passes);
             _wrappers.Add(_inner, this);
         }
 
         return _inner;
+    }
+
+    private bool Passes(object? item)
+    {
+        // A row that left the vector passes, so that the view looks for it to take it out.
+        if (Rows.HasLeft(item)) return true;
+
+        if (IndexPredicate is { } byIndex) return item is RowHandle handle && byIndex(handle.Index);
+
+        return Predicate is not { } byItem || (Rows.Unwrap(item) is { } row && byItem(row));
     }
 }
 
@@ -289,21 +332,28 @@ internal static class Descriptions
 
     internal static IComparer? Comparer(ValueComparer? comparer) => comparer is null ? null : new ComparerAdapter(comparer);
 
-    internal static Func<object?, object?> ValueDelegate(TableView owner, string? propertyName, RowValueProvider? byItem, RowIndexValueProvider? byIndex)
+    internal static void RequireValue(string? propertyName, RowValueProvider? byItem, RowIndexValueProvider? byIndex)
+    {
+        if (byIndex is null && byItem is null && string.IsNullOrEmpty(propertyName))
+        {
+            throw new InvalidOperationException("A description needs a PropertyName, a ValueProvider or an IndexValueProvider.");
+        }
+    }
+
+    // Reads through the table the row is in, so a description holds no table and can move to another.
+    internal static object? ReadValue(object? item, string? propertyName, RowValueProvider? byItem, RowIndexValueProvider? byIndex)
     {
         if (byIndex is not null)
         {
-            return item => item is RowHandle { Index: >= 0 } handle ? byIndex(handle.Index) : null;
+            return item is RowHandle { Index: >= 0 } handle ? byIndex(handle.Index) : null;
         }
 
         if (byItem is not null)
         {
-            return item => Rows.Unwrap(item) is { } row ? byItem(row) : null;
+            return Rows.Unwrap(item) is { } row ? byItem(row) : null;
         }
 
-        return string.IsNullOrEmpty(propertyName)
-            ? throw new InvalidOperationException("A description needs a PropertyName, a ValueProvider or an IndexValueProvider.")
-            : item => item is null ? null : owner.ReadValue(item, propertyName);
+        return item is RowHandle { Table: { } table } && !string.IsNullOrEmpty(propertyName) ? table.ReadValue(item, propertyName) : null;
     }
 
     private sealed class ComparerAdapter(ValueComparer comparer) : IComparer
