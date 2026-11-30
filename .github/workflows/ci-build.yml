@@ -44,9 +44,20 @@ jobs:
                 /p:RequireNativeAssets=true `
                 /p:Version=0.0.${{ github.run_number }}-dev
 
+    # Builds a C++ app and a .NET library against the package, and runs the C++ app's self-test from it.
     - name: Check the package from a C++ and a .NET project
       shell: pwsh
-      run: ./tools/test-native-package.ps1
+      run: ./tools/test-native-package.ps1 -SelfTest
+
+    - name: Upload the package self-test output
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: package-self-test-results
+        path: |
+          artifacts/package-test/CppSampleApp/x64/Release/CppSampleApp/self-test.txt
+          artifacts/package-test/CppSampleApp/x64/Release/CppSampleApp/crash.txt
+        if-no-files-found: ignore
 
     - name: Upload artifacts
       uses: actions/upload-artifact@v4

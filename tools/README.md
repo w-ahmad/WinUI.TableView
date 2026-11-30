@@ -107,13 +107,14 @@ Two gaps in the toolchain are handled for you:
 .\tools\run-cpp-sample.ps1 -SelfTest
 ```
 
-Builds the native part for x64 and `samples/CppSampleApp` against `artifacts\native`, then runs the sample's self-test: the app drives the table from C++ (properties, sorting, filtering, grouping, live changes, selection, copy, paste, events) and writes `self-test.txt` beside the exe. The exit code is the number of failed checks. Without `-SelfTest` the sample is opened.
+Builds the native part for x64 and `samples/CppSampleApp` against `artifacts\native`, then runs the sample's self-test: the app drives the table from C++ (properties, sorting, filtering, grouping, live changes, selection, copy, paste, events) and writes `self-test.txt` beside the exe. The exit code is the number of failed checks; a crash, or a run that is ended by the time limit, counts as one. Without `-SelfTest` the sample is opened.
 
 | Option | Effect |
 | --- | --- |
 | `-Bench` | Run the bench instead of the self-test (see below) and print its results |
 | `-NoBuild` | Use the last build as it is |
-| `-Sandbox` | Run the app in the Windows Sandbox the WinApp CLI manages (`winapp target ... sandbox`) instead of on this machine; a sandbox without the Visual C++ runtime gets it from Visual Studio's redistributable first |
+| `-AppPath <folder>` | Run a build of the app in another folder, without building: `test-native-package.ps1` uses it for the app it builds from the package |
+| `-Sandbox` | Run the app in the Windows Sandbox the WinApp CLI manages (`winapp target ... sandbox`) instead of on this machine; a sandbox without the Visual C++ runtime for the app's platform gets it from Visual Studio's redistributable first |
 | `-Rows <n>` | The number of rows the sample creates (default 1,000) |
 | `-TimeoutMinutes <n>` | End a self-test or bench that is still running after this long (default 20) |
 
@@ -129,7 +130,14 @@ Rewrites `native\Generated` from the library's public surface: a forwarding memb
 .\tools\test-native-package.ps1
 ```
 
-Checks the newest package in `artifacts\NuGet\Release` the way its users meet it: a copy of the C++ sample that gets the control through a `PackageReference` must build and have the native library beside its exe, and a .NET library that references the package must get nothing of the native part.
+Checks the newest package in `artifacts\NuGet\Release` the way its users meet it: the package must hold the native part for x64, x86 and ARM64, a copy of the C++ sample that gets the control through a `PackageReference` must build and have the native library beside its exe, and a .NET library that references the package must get nothing of the native part.
+
+| Option | Effect |
+| --- | --- |
+| `-Package <file>` | The package to check, instead of the newest one |
+| `-SelfTest` | Run the self-test of the C++ app built from the package, as CI does; a failed check, a crash or a run that does not end fails the script |
+| `-Sandbox` | Run that self-test in Windows Sandbox instead of on this machine |
+| `-Platform x86` | Build and run the C++ app for x86 instead of x64. An ARM64 app needs an ARM64 machine to run, so only its build is checked elsewhere |
 
 ## Build the Store package
 

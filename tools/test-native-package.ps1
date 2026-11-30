@@ -5,9 +5,11 @@
 .DESCRIPTION
     Takes the newest package in artifacts\NuGet\Release (or -Package) and, in a scratch folder under artifacts:
 
-    1. Builds a copy of the C++ sample that gets the table view from the package through a PackageReference instead
+    1. Checks that the package holds the native part for x64, x86 and ARM64 beside the .NET library.
+    2. Builds a copy of the C++ sample that gets the table view from the package through a PackageReference instead
        of from the repo's build, and checks that the native library and the control's resources reach its output.
-    2. Restores and builds a .NET class library against the package and checks that nothing of the native part
+       With -SelfTest the app built from the package then runs its self-test.
+    3. Restores and builds a .NET class library against the package and checks that nothing of the native part
        is imported or copied for it.
 
     Pack first: tools\build-native.ps1 -Platforms x64,x86,arm64, then the Build,Pack line from AGENTS.md.
@@ -16,12 +18,22 @@
     The .nupkg to test. The default is the newest one in artifacts\NuGet\Release.
 
 .PARAMETER SelfTest
-    Also run the C++ app's self-test from the package build (it opens a window on this machine).
+    Also run the self-test of the C++ app built from the package, through run-cpp-sample.ps1: a failed check, a
+    crash and a run that does not end all fail this script. It opens a window on this machine unless -Sandbox.
+
+.PARAMETER Sandbox
+    Run the self-test in the Windows Sandbox the WinApp CLI manages instead of on this machine.
+
+.PARAMETER Platform
+    The platform the C++ app is built for: x64 (the default) or x86, which an x64 machine can run too.
 #>
 [CmdletBinding()]
 param(
     [string]$Package,
-    [switch]$SelfTest
+    [switch]$SelfTest,
+    [switch]$Sandbox,
+    [ValidateSet('x64', 'x86')]
+    [string]$Platform = 'x64'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -65,7 +77,21 @@ function Assert([bool]$condition, [string]$what) {
     if ($condition) { Write-Host "PASS $what" } else { Write-Host "FAIL $what"; $script:failures++ }
 }
 
-# 1. A C++ app with a PackageReference.
+# 1. What the package holds.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $Package))
+$entries = @($archive.Entries | ForEach-Object { $_.FullName.Replace('\', '/') })
+$archive.Dispose()
+
+foreach ($name in 'WinUI.TableView.targets', 'WinUI.TableView.Native.winmd', 'WinUI.TableView.Native.manifest', 'WinUI.TableView.pri',
+    'x64/WinUI.TableView.Native.dll', 'x86/WinUI.TableView.Native.dll', 'arm64/WinUI.TableView.Native.dll') {
+    Assert ($entries -contains "build/native/$name") "the package has build/native/$name"
+}
+
+Assert (@($entries | Where-Object { $_ -match '^lib/[^/]+/WinUI\.TableView\.dll$' }).Count -gt 0) 'the package has the .NET library'
+Assert (@($entries | Where-Object { $_ -match '^(lib|runtimes|ref)/.*Native' }).Count -eq 0) 'nothing of the native part is where a .NET project looks'
+
+# 2. A C++ app with a PackageReference.
 $cpp = Join-Path $scratch 'CppSampleApp'
 New-Item -ItemType Directory -Force $cpp | Out-Null
 Get-ChildItem (Join-Path $root 'samples\CppSampleApp') -File | Copy-Item -Destination $cpp
@@ -85,21 +111,25 @@ $msbuild = if (Test-Path $vswhere) { & $vswhere -latest -prerelease -requires Mi
 if (-not $msbuild) { Write-Error 'No Visual Studio MSBuild was found.'; exit 1 }
 
 Write-Host 'Building the C++ app against the package ...'
-& $msbuild $projectPath -restore -p:Configuration=Release -p:Platform=x64 -v:m -nologo -nodeReuse:false | Where-Object { $_ -match 'error|->' }
-Assert ($LASTEXITCODE -eq 0) 'C++ app builds with a PackageReference'
+$msbuildPlatform = if ($Platform -eq 'x86') { 'Win32' } else { $Platform }
+& $msbuild $projectPath -restore -p:Configuration=Release "-p:Platform=$msbuildPlatform" -v:m -nologo -nodeReuse:false | Where-Object { $_ -match 'error|->' }
+Assert ($LASTEXITCODE -eq 0) "C++ app builds for $Platform with a PackageReference"
 
-$out = Join-Path $cpp 'x64\Release\CppSampleApp'
+$exe = Get-ChildItem $cpp -Recurse -Filter 'CppSampleApp.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+$out = if ($exe) { $exe.DirectoryName } else { $cpp }
 Assert (Test-Path (Join-Path $out 'WinUI.TableView.Native.dll')) 'the native library is beside the exe'
 Assert (-not (Test-Path (Join-Path $out 'WinUI.TableView.dll'))) 'no .NET assembly is beside the exe'
 
-if ($SelfTest -and (Test-Path (Join-Path $out 'CppSampleApp.exe'))) {
-    $process = Start-Process (Join-Path $out 'CppSampleApp.exe') -ArgumentList '--self-test' -WorkingDirectory $out -PassThru
-    [void]$process.WaitForExit(600000)
-    $summary = Get-Content (Join-Path $out 'self-test.txt') -ErrorAction SilentlyContinue | Select-Object -Last 1
-    Assert ($summary -match ', 0 failed') "self-test from the package build: $summary"
+if ($SelfTest) {
+    # The exit code is the number of failed checks; a crash or a run that does not end counts as one.
+    $lines = @(& (Join-Path $PSScriptRoot 'run-cpp-sample.ps1') -AppPath $out -SelfTest -Sandbox:$Sandbox -TimeoutMinutes 10 2>&1 | ForEach-Object { "$_" })
+    $selfTestExit = $LASTEXITCODE
+    $lines | Where-Object { $_ -match '^FAIL|TIMEOUT|exception|exit code|still running' } | ForEach-Object { Write-Host "  $_" }
+    $summary = $lines | Where-Object { $_ -match '^self-test:' } | Select-Object -Last 1
+    Assert ($selfTestExit -eq 0 -and $summary -match ', 0 failed') "self-test of the $Platform app built from the package: $summary"
 }
 
-# 2. A .NET library with a PackageReference.
+# 3. A .NET library with a PackageReference.
 $net = Join-Path $scratch 'NetConsumer'
 New-Item -ItemType Directory -Force $net | Out-Null
 Set-Content (Join-Path $net 'NetConsumer.csproj') @"

@@ -44,6 +44,11 @@ jobs:
                 /p:Version=${{ steps.version.outputs.version }} `
                 /p:PackageReleaseNotes="https://w-ahmad.dev/WinUI.TableView/docs/release-notes/v${{ steps.version.outputs.version }}.html"
 
+    # A package that fails its checks is not published.
+    - name: Check the package from a C++ and a .NET project
+      shell: pwsh
+      run: ./tools/test-native-package.ps1 -SelfTest
+
     - name: Upload artifacts
       uses: actions/upload-artifact@v4
       with:
