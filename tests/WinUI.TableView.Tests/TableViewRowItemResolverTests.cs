@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Data;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using WinUI.TableView.Extensions;
@@ -79,6 +80,32 @@ public class TableViewRowItemResolverTests
         Assert.IsNotNull(row);
         Assert.AreSame(items[2], row!.Content);
         Assert.AreEqual(3, row.RowNumber);
+    }
+
+    [UITestMethod]
+    public void A_Stand_In_Whose_Item_Is_Gone_Leaves_A_Filtered_View_When_It_Is_Removed()
+    {
+        var handles = new ObservableCollection<object>(Enumerable.Range(0, 4).Select(index => new Handle { Index = index }));
+        var tableView = new TableView { AutoGenerateColumns = false };
+        tableView.RowItemResolver = item => item is Handle { Index: >= 0 } ? item : null;
+        tableView.ItemsSource = handles;
+        tableView.FilterDescriptions.Add(new FilterDescription(null, item => item is Handle { Index: >= 0 and not 1 }));
+        var shown = (Handle)handles[2];
+        var hidden = (Handle)handles[1];
+
+        Assert.AreEqual(3, tableView.Items.Count);
+
+        // Its item is gone before the view hears of the removal, so the filter can no longer be asked.
+        shown.Index = -1;
+        handles.Remove(shown);
+
+        Assert.AreEqual(2, tableView.Items.Count);
+        Assert.IsFalse(tableView.Items.Contains(shown));
+
+        hidden.Index = -1;
+        handles.Remove(hidden);
+
+        Assert.AreEqual(2, tableView.Items.Count);
     }
 
     private static async Task<TableView> CreateTableViewAsync(Item[] items, bool useResolver)

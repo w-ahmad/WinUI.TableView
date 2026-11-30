@@ -498,7 +498,11 @@ public partial class TableView
     /// <remarks>
     /// Lets the view hold a small stand-in per item while the real object is only fetched for rows on screen.
     /// </remarks>
-    internal Func<object, object?>? RowItemResolver { get; set; }
+    internal Func<object, object?>? RowItemResolver
+    {
+        get => _collectionView.ItemResolver;
+        set => _collectionView.ItemResolver = value;
+    }
 
     /// <summary>
     /// Gets or sets a function that reads the value at a column's <see cref="TableViewColumn.SortMemberPath"/> from an
