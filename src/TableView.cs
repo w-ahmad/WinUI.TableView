@@ -1269,6 +1269,12 @@ public partial class TableView : Control
         base.OnApplyTemplate();
 
         _headerRow = GetTemplateChild("HeaderRow") as TableViewHeaderRow;
+
+        // Detach from the outgoing ScrollViewer so a re-applied template doesn't leave its handlers behind.
+        _scrollViewer?.Loaded -= OnScrollViewerLoaded;
+        _scrollViewer?.ViewChanged -= OnScrollViewerViewChanged;
+        _scrollViewer?.SizeChanged -= OnScrollViewerSizeChanged;
+
         _scrollViewer = GetTemplateChild("ScrollViewer") as ScrollViewer;
         _headerRowDefinition = GetTemplateChild("HeaderRowDefinition") as RowDefinition;
         DragRectangleCanvas = GetTemplateChild("DragRectangleCanvas") as FrameworkElement;
@@ -1375,6 +1381,8 @@ public partial class TableView : Control
         var xScrollBar = _scrollViewer?.FindDescendant<ScrollBar>(sb => sb.Name is "HorizontalScrollBar2");
         var yScrollBar = _scrollViewer?.FindDescendant<ScrollBar>(sb => sb.Name is "VerticalScrollBar");
 
+        // ScrollViewer.Loaded fires on every reload (e.g. a page switch); remove first so handlers don't pile up.
+        scrollPresenter?.PointerWheelChanged -= OnScrollContentPresenterPointerWheelChanged;
         scrollPresenter?.PointerWheelChanged += OnScrollContentPresenterPointerWheelChanged;
 
         if (_scrollViewer is not null)
@@ -1382,7 +1390,8 @@ public partial class TableView : Control
             AttachStickyGroupHeaderHost(_scrollViewer);
         }
 
-        yScrollBar?.ValueChanged += (_, _) => SetValue(VerticalOffsetProperty, yScrollBar.Value);
+        yScrollBar?.ValueChanged -= OnVerticalScrollBarValueChanged;
+        yScrollBar?.ValueChanged += OnVerticalScrollBarValueChanged;
 
         xScrollBar?.SetBinding(RangeBase.ValueProperty, new Binding
         {
@@ -1391,19 +1400,27 @@ public partial class TableView : Control
             Source = this
         });
 
-        xScrollBar?.Scroll += (_, e) =>
-        {
-            IsHorizontalThumbTracking = e.ScrollEventType is ScrollEventType.ThumbTrack;
-
-            if (!IsHorizontalThumbTracking)
-            {
-                UpdateRealizedColumns(flush: true); // the cells wait while the thumb is dragged far
-            }
-        };
+        xScrollBar?.Scroll -= OnHorizontalScrollBarScroll;
+        xScrollBar?.Scroll += OnHorizontalScrollBarScroll;
 
 #if !WINDOWS
         InitializeHorizontalScrollIndicator(xScrollBar);
 #endif
+    }
+
+    private void OnVerticalScrollBarValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        SetValue(VerticalOffsetProperty, e.NewValue);
+    }
+
+    private void OnHorizontalScrollBarScroll(object sender, ScrollEventArgs e)
+    {
+        IsHorizontalThumbTracking = e.ScrollEventType is ScrollEventType.ThumbTrack;
+
+        if (!IsHorizontalThumbTracking)
+        {
+            UpdateRealizedColumns(flush: true); // the cells wait while the thumb is dragged far
+        }
     }
 
     /// <summary>
@@ -3077,17 +3094,19 @@ public partial class TableView : Control
     /// </remarks>
     public async Task<TableViewRow?> ScrollRowIntoView(int index)
     {
+        // A negative visual index is a row inside a collapsed group. Expanding it is the caller's decision, not ours.
+        return await ScrollVisualRowIntoView(GetVisualIndexFromItemIndex(index), alignToTop: false) as TableViewRow;
+    }
+
+    /// <summary>
+    /// Scrolls the row or group header at a visual index into view, to the top of the viewport when
+    /// <paramref name="alignToTop"/> is set and by the shortest distance otherwise.
+    /// </summary>
+    internal async Task<UIElement?> ScrollVisualRowIntoView(int visualIndex, bool alignToTop)
+    {
         // The repeater has no items while the table is unloaded, and cannot realize a row then.
-        if (_scrollViewer is null || !IsRowsHostActive || index < 0 || index >= _collectionView.Count)
+        if (_scrollViewer is null || !IsRowsHostActive || visualIndex < 0 || visualIndex >= (_visualRows?.Count ?? _collectionView.Count))
         {
-            return null;
-        }
-
-        var visualIndex = GetVisualIndexFromItemIndex(index);
-
-        if (visualIndex < 0)
-        {
-            // The row is inside a collapsed group. Expanding it is the caller's decision, not ours.
             return null;
         }
 
@@ -3097,7 +3116,7 @@ public partial class TableView : Control
             ? GetStickyGroupHeaderHeight(header)
             : 0d;
 
-        if (RealizedRows.Get(visualIndex) is TableViewRow realizedRow && RealizedRows.TryGetBounds(visualIndex, out var rowTop, out var rowHeight))
+        if (RealizedRows.Get(visualIndex) is { } realizedRow && RealizedRows.TryGetBounds(visualIndex, out var rowTop, out var rowHeight))
         {
             // The scroll viewer's content starts with the table's padding, above the rows.
             rowTop += Padding.Top;
@@ -3106,7 +3125,7 @@ public partial class TableView : Control
             var viewportHeight = _scrollViewer.ViewportHeight;
             var target = viewportTop;
 
-            if (rowTop - topInset < viewportTop)
+            if (alignToTop || rowTop - topInset < viewportTop)
             {
                 target = rowTop - topInset;
             }
@@ -3126,12 +3145,12 @@ public partial class TableView : Control
         }
 
         var firstVisible = RealizedRows.FindAtOffset(RowsViewportTop, out _);
-        var alignToTop = firstVisible < 0 || visualIndex < firstVisible;
+        alignToTop |= firstVisible < 0 || visualIndex < firstVisible;
 
 #if WINDOWS
         // The repeater realizes the row where the layout estimates it to be and holds it there, realizing nothing
         // around it, until it is brought into view; it has to be laid out before it can be.
-        if (_rowsRepeater.GetOrCreateElement(visualIndex) is not TableViewRow row)
+        if (_rowsRepeater.GetOrCreateElement(visualIndex) is not FrameworkElement row)
         {
             return null;
         }
@@ -3169,7 +3188,7 @@ public partial class TableView : Control
     /// rows suggest the row is, which realizes the rows there, and again from those until the row is realized and
     /// its real position can be scrolled to.
     /// </remarks>
-    private async Task<TableViewRow?> ScrollToUnrealizedRowAsync(int visualIndex, bool alignToTop, double topInset)
+    private async Task<UIElement?> ScrollToUnrealizedRowAsync(int visualIndex, bool alignToTop, double topInset)
     {
         if (_scrollViewer is null || _rowsRepeater is null)
         {
@@ -3178,7 +3197,7 @@ public partial class TableView : Control
 
         for (var attempt = 0; attempt < 10; attempt++)
         {
-            if (RealizedRows.Get(visualIndex) is TableViewRow row && RealizedRows.TryGetBounds(visualIndex, out var rowTop, out var rowHeight))
+            if (RealizedRows.Get(visualIndex) is { } row && RealizedRows.TryGetBounds(visualIndex, out var rowTop, out var rowHeight))
             {
                 rowTop += Padding.Top;
 
@@ -3219,7 +3238,7 @@ public partial class TableView : Control
             await Task.Delay(32);
         }
 
-        return RealizedRows.Get(visualIndex) as TableViewRow;
+        return RealizedRows.Get(visualIndex);
     }
 #endif
 

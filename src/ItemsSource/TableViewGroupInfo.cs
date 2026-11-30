@@ -96,7 +96,7 @@ public partial class TableViewGroupInfo : DependencyObject
     /// <summary>
     /// Gets the zero-based nesting level of this group among the active <see cref="GroupDescription"/> entries.
     /// </summary>
-    internal int Level { get; init; }
+    public int Level { get; internal init; }
 
     /// <summary>
     /// Gets or sets a value indicating whether this group's items (and, for a non-leaf group, every descendant

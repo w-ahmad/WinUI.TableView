@@ -32,7 +32,20 @@ internal partial class CollectionViewGroup : DependencyObject, ICollectionViewGr
     internal TableViewGroupInfo? GroupInfo { get; init; }
 
     /// <summary>
-    /// Gets the items belonging to this group. Empty for a non-leaf (parent) group or a collapsed group.
+    /// Gets a value indicating whether the group is inside a collapsed group, so the table shows no header for it.
+    /// </summary>
+    internal bool IsHidden { get; init; }
+
+    /// <summary>
+    /// Gets the items belonging to this group. Empty for a non-leaf (parent) group, a collapsed group or a hidden one.
     /// </summary>
     public IObservableVector<object?>? GroupItems { get; init; }
+
+    /// <summary>
+    /// Returns the group's key, which is the name a list showing the groups gives its items for screen readers.
+    /// </summary>
+    public override string? ToString()
+    {
+        return GroupInfo?.ToString();
+    }
 }

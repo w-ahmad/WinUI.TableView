@@ -3,6 +3,11 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+#if WINDOWS
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Documents;
+using Microsoft.UI.Xaml.Media;
+#endif
 using Microsoft.UI.Xaml.Shapes;
 using System;
 using Windows.Foundation;
@@ -151,6 +156,72 @@ public partial class TableViewGroupHeaderRow : ContentControl
         // what the table does with a press that reaches it unhandled.
         e.Handled = true;
     }
+
+#if WINDOWS
+    /// <inheritdoc/>
+    /// <remarks>
+    /// In the zoomed-in view of a <see cref="SemanticZoom"/>, tapping a header zooms out to its group.
+    /// </remarks>
+    protected override void OnTapped(TappedRoutedEventArgs e)
+    {
+        base.OnTapped(e);
+
+        if (!e.Handled
+            && TableView?.SemanticZoomOwner is not null
+            && GroupInfo is { } group
+            && !IsInInteractiveElement(e.OriginalSource as DependencyObject))
+        {
+            e.Handled = TableView.ZoomOutToGroup(group);
+        }
+    }
+
+    /// <summary>
+    /// Returns whether an element is, or is inside, a control of the header that takes input itself.
+    /// </summary>
+    internal bool IsInInteractiveElement(DependencyObject? element)
+    {
+        while (element is not null && !ReferenceEquals(element, this))
+        {
+            if (element is ButtonBase or Control { IsTabStop: true }
+                || (element is TextBlock textBlock && HasHyperlink(textBlock.Inlines))
+                || (element is RichTextBlock richTextBlock && HasHyperlink(richTextBlock.Blocks)))
+            {
+                return true;
+            }
+
+            element = VisualTreeHelper.GetParent(element);
+        }
+
+        return false;
+    }
+
+    // A tap on a hyperlink reports the text block holding it as its source.
+    private static bool HasHyperlink(BlockCollection blocks)
+    {
+        foreach (var block in blocks)
+        {
+            if (block is Paragraph paragraph && HasHyperlink(paragraph.Inlines))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool HasHyperlink(InlineCollection inlines)
+    {
+        foreach (var inline in inlines)
+        {
+            if (inline is Hyperlink || (inline is Span span && HasHyperlink(span.Inlines)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+#endif
 
     /// <summary>
     /// Applies <see cref="TableView.HorizontalGridLinesStroke"/> and
