@@ -125,8 +125,9 @@ $netOut = Join-Path $net 'bin\Release\net10.0-windows10.0.19041.0\win-x64'
 Assert (Test-Path (Join-Path $netOut 'WinUI.TableView.dll')) 'the .NET assembly is in the output'
 Assert (-not (Get-ChildItem $netOut -Recurse -Filter 'WinUI.TableView.Native.*')) 'nothing of the native part is in the .NET output'
 
-$imports = Get-Content (Join-Path $net 'obj\NetConsumer.csproj.nuget.g.targets'), (Join-Path $net 'obj\NetConsumer.csproj.nuget.g.props') -ErrorAction SilentlyContinue | Select-String 'winui.tableview'
+$imports = Get-Content (Join-Path $net 'obj\NetConsumer.csproj.nuget.g.targets'), (Join-Path $net 'obj\NetConsumer.csproj.nuget.g.props') -ErrorAction SilentlyContinue | Select-String '<Import\s[^>]*winui\.tableview\\'
 Assert (-not $imports) 'the .NET project imports no build file of the package'
+$imports | ForEach-Object { Write-Host "  $($_.Line.Trim())" }
 
 Write-Host "$failures failed"
 exit $failures
