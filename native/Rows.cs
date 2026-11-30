@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml.Data;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
 
@@ -133,9 +134,10 @@ internal sealed partial class RowHandleCollection : ObservableCollection<object>
 
     private void Shift(int start, int offset)
     {
-        var items = Items;
+        // Every later stand-in is touched on each insertion and removal, so the list is walked as a span.
+        var items = CollectionsMarshal.AsSpan((List<object>)Items);
 
-        for (var index = start; index < items.Count; index++)
+        for (var index = start; index < items.Length; index++)
         {
             ((RowHandle)items[index]).Index += offset;
         }
