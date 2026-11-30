@@ -25,7 +25,9 @@ public sealed partial class TableView : UserControl
 
     private readonly Core.TableView _table = new() { AutoGenerateColumns = false };
     private readonly Dictionary<string, RowIndexValueProvider> _valueProviders = new(StringComparer.Ordinal);
+    private const string NoPath = "WinUI.TableView.Native: no such path";
     private readonly Dictionary<string, BindingProbe> _probes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, BindingProbe> _pathProbes = new(StringComparer.Ordinal);
     private BindingWriter? _writer;
     private RowHandleCollection? _rows;
     private Dictionary<RowHandle, object> _kept = [];
@@ -178,7 +180,7 @@ public sealed partial class TableView : UserControl
 
         (_writer ??= new BindingWriter()).Write(row, path, value);
 
-        return WasWritten(probe.Read(row), value, before)
+        return WasWritten(probe.Read(row), value, before, row, path)
             || (before is null && value is string { Length: > 0 } unparsed && WriteParsed(probe, row, path, unparsed));
     }
 
@@ -208,6 +210,17 @@ public sealed partial class TableView : UserControl
         return probe;
     }
 
+    // A binding hands out its fallback only when it cannot follow the path.
+    private bool HasPath(object row, string path)
+    {
+        if (!_pathProbes.TryGetValue(path, out var probe))
+        {
+            _pathProbes[path] = probe = new BindingProbe(path, NoPath);
+        }
+
+        return probe.Read(row) as string != NoPath;
+    }
+
     private static bool IsParsedHere(Type type)
     {
         return type.IsPrimitive || type.IsEnum || type == typeof(decimal) || type == typeof(DateTimeOffset)
@@ -215,11 +228,12 @@ public sealed partial class TableView : UserControl
     }
 
     // A binding does not say whether it wrote, so the property is read back.
-    private static bool WasWritten(object? now, object? value, object? before)
+    private bool WasWritten(object? now, object? value, object? before, object row, string path)
     {
-        if (Equals(now, value)) return true;
+        // Nothing there: an empty value was taken only if the path leads to a property at all.
+        if (now is null) return value is null or string { Length: 0 } && HasPath(row, path);
 
-        if (now is null) return value is string { Length: 0 };
+        if (Equals(now, value)) return true;
 
         // A setter may adjust the value, so a change counts as written too.
         return !Equals(now, before)
@@ -304,9 +318,9 @@ public sealed partial class TableView : UserControl
     {
         private readonly ContentControl _probe = new();
 
-        internal BindingProbe(string path)
+        internal BindingProbe(string path, object? fallback = null)
         {
-            _probe.SetBinding(ContentControl.ContentProperty, new Binding { Path = new PropertyPath(path), Mode = BindingMode.OneTime });
+            _probe.SetBinding(ContentControl.ContentProperty, new Binding { Path = new PropertyPath(path), Mode = BindingMode.OneTime, FallbackValue = fallback });
         }
 
         internal object? Read(object item)

@@ -59,9 +59,14 @@ public partial class NativeTableViewTests
         var row = (Row)source[0];
 
         Assert.IsFalse(Paste(table, nameof(Row.Name), row, "Renamed"));
+        Assert.IsFalse(Paste(table, nameof(Row.Name), row, string.Empty));
         Assert.AreEqual("Row0", row.Name);
-        Assert.IsFalse(Paste(table, "Missing", row, "1"));
         Assert.IsFalse(Paste(table, nameof(Row.Parity), row, "Odd"));
+
+        Assert.IsFalse(Paste(table, "Missing", row, "1"));
+        Assert.IsFalse(Paste(table, "Missing", row, string.Empty));
+        Assert.IsFalse(Paste(table, "Missing.Deeper", row, string.Empty));
+        Assert.IsFalse(Paste(table, nameof(Row.Name) + ".Missing", row, string.Empty));
     }
 
     [UITestMethod]
@@ -82,6 +87,11 @@ public partial class NativeTableViewTests
         // Whether empty text clears it is the binding's call; the result has to say what happened.
         var cleared = Paste(table, nameof(Row.Maybe), row, string.Empty);
         Assert.AreEqual(row.Maybe is null, cleared);
+
+        // Empty text into a nullable that holds nothing leaves it as it is, which is what was asked.
+        row.Maybe = null;
+        Assert.IsTrue(Paste(table, nameof(Row.Maybe), row, string.Empty));
+        Assert.IsNull(row.Maybe);
     }
 
     [UITestMethod]

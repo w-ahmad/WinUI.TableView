@@ -349,6 +349,15 @@ namespace winrt::CppSampleApp::implementation
             pasted = table.Columns().GetAt(3).SetClipboardContent(fourth, box_value(wasActive ? L"False" : L"True"));
             report.Check(pasted && fourth.IsActive() != wasActive, L"a pasted flag reaches the C++ row");
             fourth.IsActive(wasActive);
+
+            // A path that leads nowhere takes nothing, not even empty text.
+            tv::TableViewTextColumn nowhere;
+            Data::Binding nowhereBinding;
+            nowhereBinding.Path(PropertyPath{ L"NoSuchProperty" });
+            nowhere.Binding(nowhereBinding);
+            table.Columns().Append(nowhere);
+            report.Check(!nowhere.SetClipboardContent(fourth, box_value(L"")) && !nowhere.SetClipboardContent(fourth, box_value(L"1")), L"a paste into a path that does not exist is refused");
+            table.Columns().RemoveAtEnd();
             people.GetAt(3).as<CppSampleApp::Person>().Age(21);
 
             // Columns from code.
