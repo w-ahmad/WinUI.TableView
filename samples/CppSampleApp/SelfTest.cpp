@@ -199,6 +199,16 @@ namespace winrt::CppSampleApp::implementation
             report.Check(table.RowHeight() == 44, L"number dependency property reaches the table");
             table.SetValue(tv::TableView::CornerButtonModeProperty(), box_value(tv::TableViewCornerButtonMode::SelectAll));
             report.Check(table.CornerButtonMode() == tv::TableViewCornerButtonMode::SelectAll, L"enum dependency property reaches the table");
+            report.Check(unbox_value_or<bool>(table.GetValue(tv::TableView::CanFilterColumnsProperty()), false), L"boolean dependency property starts at the table's default");
+            report.Check(unbox_value_or<double>(table.GetValue(tv::TableView::MinColumnWidthProperty()), 0) == 60, L"dependency property reads a value set in XAML");
+            report.Check(table.GetValue(tv::TableView::ColumnResizeModeProperty()).try_as<tv::TableViewColumnResizeMode>() == table.ColumnResizeMode(), L"enum dependency property starts at the table's default");
+            table.ClearValue(tv::TableView::CornerButtonModeProperty());
+            report.Check(table.CornerButtonMode() == tv::TableViewCornerButtonMode::Options, L"clearing a dependency property restores the table's default");
+            table.SetValue(tv::TableView::SelectedIndexProperty(), box_value(1));
+            report.Check(NameOf(table.GetValue(tv::TableView::SelectedItemProperty())) == NameOf(people.GetAt(1)), L"a dependency property change updates the ones that follow it");
+            table.SetValue(tv::TableView::SelectedIndexProperty(), box_value(static_cast<int32_t>(rows + 5)));
+            report.Check(unbox_value_or<int32_t>(table.GetValue(tv::TableView::SelectedIndexProperty()), 0) == table.SelectedIndex(), L"a rejected dependency property value does not stay");
+            table.SelectedIndex(-1);
             table.RowHeight(36);
 
             // Sorting.

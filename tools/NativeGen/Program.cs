@@ -324,14 +324,17 @@ internal sealed class Generator(Assembly library)
             if (!hasProperty) continue;
 
             var read = mapped.IsValueType
-                ? $"if (newValue is {mapped.Type} value) _table.{name} = {mapped.ToInner("value")};"
-                : $"var value = ({mapped.Type})newValue;\n            _table.{name} = {mapped.ToInner("value")};";
+                ? $"else if (newValue is {mapped.Type} value) _table.{name} = {mapped.ToInner("value")};"
+                : $"else _table.{name} = {mapped.ToInner($"(({mapped.Type})newValue)")};";
+            var initial = mapped.ToOuter($"DefaultOf<{InnerName(property.PropertyType)}>(Core.TableView.{name}Property)");
 
+            // The default is the library's, and the table has the last word on a value it rejects or changes.
             text.Append($"    /// <summary>Identifies the <see cref=\"{name}\"/> dependency property.</summary>\n");
             text.Append($"    public static global::Microsoft.UI.Xaml.DependencyProperty {name}Property {{ get; }} = global::Microsoft.UI.Xaml.DependencyProperty.Register(\n");
-            text.Append($"        nameof({name}), typeof({mapped.Type}), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).On{name}Changed(e.NewValue)));\n\n");
-            text.Append($"    private void On{name}Changed(object newValue)\n    {{\n        if (_syncing) return;\n\n        _forwarding = true;\n\n");
-            text.Append($"        try\n        {{\n            {read}\n        }}\n        finally\n        {{\n            _forwarding = false;\n        }}\n    }}\n\n");
+            text.Append($"        nameof({name}), typeof({mapped.Type}), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata({initial}, (d, e) => ((TableView)d).On{name}Changed(e.NewValue)));\n\n");
+            text.Append($"    private void On{name}Changed(object newValue)\n    {{\n        if (_syncing == {name}Property) return;\n\n");
+            text.Append($"        if (IsCleared({name}Property, newValue)) _table.ClearValue(Core.TableView.{name}Property);\n        {read}\n\n");
+            text.Append($"        Sync({name}Property, {mapped.ToOuter("_table." + name)});\n    }}\n\n");
             sync.Append($"        _table.RegisterPropertyChangedCallback(Core.TableView.{name}Property, (_, _) => Sync({name}Property, {mapped.ToOuter("_table." + name)}));\n");
         }
 
@@ -613,6 +616,17 @@ internal sealed class Generator(Assembly library)
         return type.IsGenericType && type.GetGenericTypeDefinition().FullName == "System.Collections.Generic.IReadOnlyList`1"
             ? new(foreign, x => $"new global::System.Collections.Generic.List<{Foreign(type.GetGenericArguments()[0])}>({x})", x => x, false)
             : Mapped.Same(foreign, type.IsValueType && nullable is null);
+    }
+
+    // The C# name of a library property's type as the component's code refers to it.
+    private string InnerName(Type type)
+    {
+        if (type.IsGenericType && type.GetGenericTypeDefinition().FullName == "System.Nullable`1")
+        {
+            return InnerName(type.GetGenericArguments()[0]) + "?";
+        }
+
+        return type.Assembly == library ? "Core." + type.Name : Foreign(type) ?? "object";
     }
 
     private string? ElementBase(Type type)

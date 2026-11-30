@@ -16,22 +16,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="CanCopy"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty CanCopyProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(CanCopy), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnCanCopyChanged(e.NewValue)));
+        nameof(CanCopy), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.CanCopyProperty), (d, e) => ((TableView)d).OnCanCopyChanged(e.NewValue)));
 
     private void OnCanCopyChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == CanCopyProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(CanCopyProperty, newValue)) _table.ClearValue(Core.TableView.CanCopyProperty);
+        else if (newValue is bool value) _table.CanCopy = value;
 
-        try
-        {
-            if (newValue is bool value) _table.CanCopy = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(CanCopyProperty, _table.CanCopy);
     }
 
     /// <inheritdoc cref="Core.TableView.CanPaste"/>
@@ -43,22 +37,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="CanPaste"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty CanPasteProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(CanPaste), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnCanPasteChanged(e.NewValue)));
+        nameof(CanPaste), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.CanPasteProperty), (d, e) => ((TableView)d).OnCanPasteChanged(e.NewValue)));
 
     private void OnCanPasteChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == CanPasteProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(CanPasteProperty, newValue)) _table.ClearValue(Core.TableView.CanPasteProperty);
+        else if (newValue is bool value) _table.CanPaste = value;
 
-        try
-        {
-            if (newValue is bool value) _table.CanPaste = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(CanPasteProperty, _table.CanPaste);
     }
 
     /// <inheritdoc cref="Core.TableView.UseRightClickForColumnFilter"/>
@@ -70,22 +58,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="UseRightClickForColumnFilter"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty UseRightClickForColumnFilterProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(UseRightClickForColumnFilter), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnUseRightClickForColumnFilterChanged(e.NewValue)));
+        nameof(UseRightClickForColumnFilter), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.UseRightClickForColumnFilterProperty), (d, e) => ((TableView)d).OnUseRightClickForColumnFilterChanged(e.NewValue)));
 
     private void OnUseRightClickForColumnFilterChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == UseRightClickForColumnFilterProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(UseRightClickForColumnFilterProperty, newValue)) _table.ClearValue(Core.TableView.UseRightClickForColumnFilterProperty);
+        else if (newValue is bool value) _table.UseRightClickForColumnFilter = value;
 
-        try
-        {
-            if (newValue is bool value) _table.UseRightClickForColumnFilter = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(UseRightClickForColumnFilterProperty, _table.UseRightClickForColumnFilter);
     }
 
     /// <inheritdoc cref="Core.TableView.CurrentCellSlot"/>
@@ -97,23 +79,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="CurrentCellSlot"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty CurrentCellSlotProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(CurrentCellSlot), typeof(TableViewCellSlot?), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnCurrentCellSlotChanged(e.NewValue)));
+        nameof(CurrentCellSlot), typeof(TableViewCellSlot?), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(Converters.ToOuter(DefaultOf<Core.TableViewCellSlot?>(Core.TableView.CurrentCellSlotProperty)), (d, e) => ((TableView)d).OnCurrentCellSlotChanged(e.NewValue)));
 
     private void OnCurrentCellSlotChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == CurrentCellSlotProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(CurrentCellSlotProperty, newValue)) _table.ClearValue(Core.TableView.CurrentCellSlotProperty);
+        else _table.CurrentCellSlot = Converters.ToInner(((TableViewCellSlot?)newValue));
 
-        try
-        {
-            var value = (TableViewCellSlot?)newValue;
-            _table.CurrentCellSlot = Converters.ToInner(value);
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(CurrentCellSlotProperty, Converters.ToOuter(_table.CurrentCellSlot));
     }
 
     /// <inheritdoc cref="Core.TableView.ShowFilterItemsCount"/>
@@ -125,22 +100,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="ShowFilterItemsCount"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty ShowFilterItemsCountProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(ShowFilterItemsCount), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnShowFilterItemsCountChanged(e.NewValue)));
+        nameof(ShowFilterItemsCount), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.ShowFilterItemsCountProperty), (d, e) => ((TableView)d).OnShowFilterItemsCountChanged(e.NewValue)));
 
     private void OnShowFilterItemsCountChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == ShowFilterItemsCountProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(ShowFilterItemsCountProperty, newValue)) _table.ClearValue(Core.TableView.ShowFilterItemsCountProperty);
+        else if (newValue is bool value) _table.ShowFilterItemsCount = value;
 
-        try
-        {
-            if (newValue is bool value) _table.ShowFilterItemsCount = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(ShowFilterItemsCountProperty, _table.ShowFilterItemsCount);
     }
 
     /// <inheritdoc cref="Core.TableView.ShowDragRectangle"/>
@@ -152,22 +121,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="ShowDragRectangle"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty ShowDragRectangleProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(ShowDragRectangle), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnShowDragRectangleChanged(e.NewValue)));
+        nameof(ShowDragRectangle), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.ShowDragRectangleProperty), (d, e) => ((TableView)d).OnShowDragRectangleChanged(e.NewValue)));
 
     private void OnShowDragRectangleChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == ShowDragRectangleProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(ShowDragRectangleProperty, newValue)) _table.ClearValue(Core.TableView.ShowDragRectangleProperty);
+        else if (newValue is bool value) _table.ShowDragRectangle = value;
 
-        try
-        {
-            if (newValue is bool value) _table.ShowDragRectangle = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(ShowDragRectangleProperty, _table.ShowDragRectangle);
     }
 
     /// <inheritdoc cref="Core.TableView.ForceRowOrCellSelectionOnContextRequested"/>
@@ -179,22 +142,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="ForceRowOrCellSelectionOnContextRequested"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty ForceRowOrCellSelectionOnContextRequestedProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(ForceRowOrCellSelectionOnContextRequested), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnForceRowOrCellSelectionOnContextRequestedChanged(e.NewValue)));
+        nameof(ForceRowOrCellSelectionOnContextRequested), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.ForceRowOrCellSelectionOnContextRequestedProperty), (d, e) => ((TableView)d).OnForceRowOrCellSelectionOnContextRequestedChanged(e.NewValue)));
 
     private void OnForceRowOrCellSelectionOnContextRequestedChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == ForceRowOrCellSelectionOnContextRequestedProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(ForceRowOrCellSelectionOnContextRequestedProperty, newValue)) _table.ClearValue(Core.TableView.ForceRowOrCellSelectionOnContextRequestedProperty);
+        else if (newValue is bool value) _table.ForceRowOrCellSelectionOnContextRequested = value;
 
-        try
-        {
-            if (newValue is bool value) _table.ForceRowOrCellSelectionOnContextRequested = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(ForceRowOrCellSelectionOnContextRequestedProperty, _table.ForceRowOrCellSelectionOnContextRequested);
     }
 
     /// <inheritdoc cref="Core.TableView.IsFiltered"/>
@@ -212,22 +169,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="HeaderRowHeight"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty HeaderRowHeightProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(HeaderRowHeight), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnHeaderRowHeightChanged(e.NewValue)));
+        nameof(HeaderRowHeight), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.HeaderRowHeightProperty), (d, e) => ((TableView)d).OnHeaderRowHeightChanged(e.NewValue)));
 
     private void OnHeaderRowHeightChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == HeaderRowHeightProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(HeaderRowHeightProperty, newValue)) _table.ClearValue(Core.TableView.HeaderRowHeightProperty);
+        else if (newValue is double value) _table.HeaderRowHeight = value;
 
-        try
-        {
-            if (newValue is double value) _table.HeaderRowHeight = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(HeaderRowHeightProperty, _table.HeaderRowHeight);
     }
 
     /// <inheritdoc cref="Core.TableView.HeaderRowMaxHeight"/>
@@ -239,22 +190,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="HeaderRowMaxHeight"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty HeaderRowMaxHeightProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(HeaderRowMaxHeight), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnHeaderRowMaxHeightChanged(e.NewValue)));
+        nameof(HeaderRowMaxHeight), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.HeaderRowMaxHeightProperty), (d, e) => ((TableView)d).OnHeaderRowMaxHeightChanged(e.NewValue)));
 
     private void OnHeaderRowMaxHeightChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == HeaderRowMaxHeightProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(HeaderRowMaxHeightProperty, newValue)) _table.ClearValue(Core.TableView.HeaderRowMaxHeightProperty);
+        else if (newValue is double value) _table.HeaderRowMaxHeight = value;
 
-        try
-        {
-            if (newValue is double value) _table.HeaderRowMaxHeight = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(HeaderRowMaxHeightProperty, _table.HeaderRowMaxHeight);
     }
 
     /// <inheritdoc cref="Core.TableView.HeaderRowMinHeight"/>
@@ -266,22 +211,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="HeaderRowMinHeight"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty HeaderRowMinHeightProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(HeaderRowMinHeight), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnHeaderRowMinHeightChanged(e.NewValue)));
+        nameof(HeaderRowMinHeight), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.HeaderRowMinHeightProperty), (d, e) => ((TableView)d).OnHeaderRowMinHeightChanged(e.NewValue)));
 
     private void OnHeaderRowMinHeightChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == HeaderRowMinHeightProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(HeaderRowMinHeightProperty, newValue)) _table.ClearValue(Core.TableView.HeaderRowMinHeightProperty);
+        else if (newValue is double value) _table.HeaderRowMinHeight = value;
 
-        try
-        {
-            if (newValue is double value) _table.HeaderRowMinHeight = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(HeaderRowMinHeightProperty, _table.HeaderRowMinHeight);
     }
 
     /// <inheritdoc cref="Core.TableView.RowHeight"/>
@@ -293,22 +232,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="RowHeight"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty RowHeightProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(RowHeight), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnRowHeightChanged(e.NewValue)));
+        nameof(RowHeight), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.RowHeightProperty), (d, e) => ((TableView)d).OnRowHeightChanged(e.NewValue)));
 
     private void OnRowHeightChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == RowHeightProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(RowHeightProperty, newValue)) _table.ClearValue(Core.TableView.RowHeightProperty);
+        else if (newValue is double value) _table.RowHeight = value;
 
-        try
-        {
-            if (newValue is double value) _table.RowHeight = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(RowHeightProperty, _table.RowHeight);
     }
 
     /// <inheritdoc cref="Core.TableView.RowMaxHeight"/>
@@ -320,22 +253,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="RowMaxHeight"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty RowMaxHeightProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(RowMaxHeight), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnRowMaxHeightChanged(e.NewValue)));
+        nameof(RowMaxHeight), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.RowMaxHeightProperty), (d, e) => ((TableView)d).OnRowMaxHeightChanged(e.NewValue)));
 
     private void OnRowMaxHeightChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == RowMaxHeightProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(RowMaxHeightProperty, newValue)) _table.ClearValue(Core.TableView.RowMaxHeightProperty);
+        else if (newValue is double value) _table.RowMaxHeight = value;
 
-        try
-        {
-            if (newValue is double value) _table.RowMaxHeight = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(RowMaxHeightProperty, _table.RowMaxHeight);
     }
 
     /// <inheritdoc cref="Core.TableView.RowMinHeight"/>
@@ -347,22 +274,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="RowMinHeight"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty RowMinHeightProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(RowMinHeight), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnRowMinHeightChanged(e.NewValue)));
+        nameof(RowMinHeight), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.RowMinHeightProperty), (d, e) => ((TableView)d).OnRowMinHeightChanged(e.NewValue)));
 
     private void OnRowMinHeightChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == RowMinHeightProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(RowMinHeightProperty, newValue)) _table.ClearValue(Core.TableView.RowMinHeightProperty);
+        else if (newValue is double value) _table.RowMinHeight = value;
 
-        try
-        {
-            if (newValue is double value) _table.RowMinHeight = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(RowMinHeightProperty, _table.RowMinHeight);
     }
 
     /// <inheritdoc cref="Core.TableView.SelectionMode"/>
@@ -374,22 +295,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="SelectionMode"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty SelectionModeProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(SelectionMode), typeof(global::Microsoft.UI.Xaml.Controls.ListViewSelectionMode), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnSelectionModeChanged(e.NewValue)));
+        nameof(SelectionMode), typeof(global::Microsoft.UI.Xaml.Controls.ListViewSelectionMode), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.Controls.ListViewSelectionMode>(Core.TableView.SelectionModeProperty), (d, e) => ((TableView)d).OnSelectionModeChanged(e.NewValue)));
 
     private void OnSelectionModeChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == SelectionModeProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(SelectionModeProperty, newValue)) _table.ClearValue(Core.TableView.SelectionModeProperty);
+        else if (newValue is global::Microsoft.UI.Xaml.Controls.ListViewSelectionMode value) _table.SelectionMode = value;
 
-        try
-        {
-            if (newValue is global::Microsoft.UI.Xaml.Controls.ListViewSelectionMode value) _table.SelectionMode = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(SelectionModeProperty, _table.SelectionMode);
     }
 
     /// <inheritdoc cref="Core.TableView.ShowExportOptions"/>
@@ -401,22 +316,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="ShowExportOptions"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty ShowExportOptionsProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(ShowExportOptions), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnShowExportOptionsChanged(e.NewValue)));
+        nameof(ShowExportOptions), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.ShowExportOptionsProperty), (d, e) => ((TableView)d).OnShowExportOptionsChanged(e.NewValue)));
 
     private void OnShowExportOptionsChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == ShowExportOptionsProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(ShowExportOptionsProperty, newValue)) _table.ClearValue(Core.TableView.ShowExportOptionsProperty);
+        else if (newValue is bool value) _table.ShowExportOptions = value;
 
-        try
-        {
-            if (newValue is bool value) _table.ShowExportOptions = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(ShowExportOptionsProperty, _table.ShowExportOptions);
     }
 
     /// <inheritdoc cref="Core.TableView.IsReadOnly"/>
@@ -428,22 +337,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="IsReadOnly"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty IsReadOnlyProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(IsReadOnly), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnIsReadOnlyChanged(e.NewValue)));
+        nameof(IsReadOnly), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.IsReadOnlyProperty), (d, e) => ((TableView)d).OnIsReadOnlyChanged(e.NewValue)));
 
     private void OnIsReadOnlyChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == IsReadOnlyProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(IsReadOnlyProperty, newValue)) _table.ClearValue(Core.TableView.IsReadOnlyProperty);
+        else if (newValue is bool value) _table.IsReadOnly = value;
 
-        try
-        {
-            if (newValue is bool value) _table.IsReadOnly = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(IsReadOnlyProperty, _table.IsReadOnly);
     }
 
     /// <inheritdoc cref="Core.TableView.CornerButtonMode"/>
@@ -455,22 +358,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="CornerButtonMode"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty CornerButtonModeProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(CornerButtonMode), typeof(TableViewCornerButtonMode), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnCornerButtonModeChanged(e.NewValue)));
+        nameof(CornerButtonMode), typeof(TableViewCornerButtonMode), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata((TableViewCornerButtonMode)DefaultOf<Core.TableViewCornerButtonMode>(Core.TableView.CornerButtonModeProperty), (d, e) => ((TableView)d).OnCornerButtonModeChanged(e.NewValue)));
 
     private void OnCornerButtonModeChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == CornerButtonModeProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(CornerButtonModeProperty, newValue)) _table.ClearValue(Core.TableView.CornerButtonModeProperty);
+        else if (newValue is TableViewCornerButtonMode value) _table.CornerButtonMode = (Core.TableViewCornerButtonMode)value;
 
-        try
-        {
-            if (newValue is TableViewCornerButtonMode value) _table.CornerButtonMode = (Core.TableViewCornerButtonMode)value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(CornerButtonModeProperty, (TableViewCornerButtonMode)_table.CornerButtonMode);
     }
 
     /// <inheritdoc cref="Core.TableView.IsGrouped"/>
@@ -488,22 +385,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="CanGroupColumns"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty CanGroupColumnsProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(CanGroupColumns), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnCanGroupColumnsChanged(e.NewValue)));
+        nameof(CanGroupColumns), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.CanGroupColumnsProperty), (d, e) => ((TableView)d).OnCanGroupColumnsChanged(e.NewValue)));
 
     private void OnCanGroupColumnsChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == CanGroupColumnsProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(CanGroupColumnsProperty, newValue)) _table.ClearValue(Core.TableView.CanGroupColumnsProperty);
+        else if (newValue is bool value) _table.CanGroupColumns = value;
 
-        try
-        {
-            if (newValue is bool value) _table.CanGroupColumns = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(CanGroupColumnsProperty, _table.CanGroupColumns);
     }
 
     /// <inheritdoc cref="Core.TableView.AreStickyGroupHeadersEnabled"/>
@@ -515,22 +406,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="AreStickyGroupHeadersEnabled"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty AreStickyGroupHeadersEnabledProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(AreStickyGroupHeadersEnabled), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnAreStickyGroupHeadersEnabledChanged(e.NewValue)));
+        nameof(AreStickyGroupHeadersEnabled), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.AreStickyGroupHeadersEnabledProperty), (d, e) => ((TableView)d).OnAreStickyGroupHeadersEnabledChanged(e.NewValue)));
 
     private void OnAreStickyGroupHeadersEnabledChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == AreStickyGroupHeadersEnabledProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(AreStickyGroupHeadersEnabledProperty, newValue)) _table.ClearValue(Core.TableView.AreStickyGroupHeadersEnabledProperty);
+        else if (newValue is bool value) _table.AreStickyGroupHeadersEnabled = value;
 
-        try
-        {
-            if (newValue is bool value) _table.AreStickyGroupHeadersEnabled = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(AreStickyGroupHeadersEnabledProperty, _table.AreStickyGroupHeadersEnabled);
     }
 
     /// <inheritdoc cref="Core.TableView.DefaultGroupStyle"/>
@@ -542,23 +427,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="DefaultGroupStyle"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty DefaultGroupStyleProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(DefaultGroupStyle), typeof(global::Microsoft.UI.Xaml.Controls.GroupStyle), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnDefaultGroupStyleChanged(e.NewValue)));
+        nameof(DefaultGroupStyle), typeof(global::Microsoft.UI.Xaml.Controls.GroupStyle), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.Controls.GroupStyle>(Core.TableView.DefaultGroupStyleProperty), (d, e) => ((TableView)d).OnDefaultGroupStyleChanged(e.NewValue)));
 
     private void OnDefaultGroupStyleChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == DefaultGroupStyleProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(DefaultGroupStyleProperty, newValue)) _table.ClearValue(Core.TableView.DefaultGroupStyleProperty);
+        else _table.DefaultGroupStyle = ((global::Microsoft.UI.Xaml.Controls.GroupStyle)newValue);
 
-        try
-        {
-            var value = (global::Microsoft.UI.Xaml.Controls.GroupStyle)newValue;
-            _table.DefaultGroupStyle = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(DefaultGroupStyleProperty, _table.DefaultGroupStyle);
     }
 
     /// <inheritdoc cref="Core.TableView.DefaultGroupState"/>
@@ -570,22 +448,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="DefaultGroupState"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty DefaultGroupStateProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(DefaultGroupState), typeof(TableViewGroupState), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnDefaultGroupStateChanged(e.NewValue)));
+        nameof(DefaultGroupState), typeof(TableViewGroupState), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata((TableViewGroupState)DefaultOf<Core.TableViewGroupState>(Core.TableView.DefaultGroupStateProperty), (d, e) => ((TableView)d).OnDefaultGroupStateChanged(e.NewValue)));
 
     private void OnDefaultGroupStateChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == DefaultGroupStateProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(DefaultGroupStateProperty, newValue)) _table.ClearValue(Core.TableView.DefaultGroupStateProperty);
+        else if (newValue is TableViewGroupState value) _table.DefaultGroupState = (Core.TableViewGroupState)value;
 
-        try
-        {
-            if (newValue is TableViewGroupState value) _table.DefaultGroupState = (Core.TableViewGroupState)value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(DefaultGroupStateProperty, (TableViewGroupState)_table.DefaultGroupState);
     }
 
     /// <inheritdoc cref="Core.TableView.ShowGroupExpandCollapseButton"/>
@@ -597,22 +469,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="ShowGroupExpandCollapseButton"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty ShowGroupExpandCollapseButtonProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(ShowGroupExpandCollapseButton), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnShowGroupExpandCollapseButtonChanged(e.NewValue)));
+        nameof(ShowGroupExpandCollapseButton), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.ShowGroupExpandCollapseButtonProperty), (d, e) => ((TableView)d).OnShowGroupExpandCollapseButtonChanged(e.NewValue)));
 
     private void OnShowGroupExpandCollapseButtonChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == ShowGroupExpandCollapseButtonProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(ShowGroupExpandCollapseButtonProperty, newValue)) _table.ClearValue(Core.TableView.ShowGroupExpandCollapseButtonProperty);
+        else if (newValue is bool value) _table.ShowGroupExpandCollapseButton = value;
 
-        try
-        {
-            if (newValue is bool value) _table.ShowGroupExpandCollapseButton = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(ShowGroupExpandCollapseButtonProperty, _table.ShowGroupExpandCollapseButton);
     }
 
     /// <inheritdoc cref="Core.TableView.CanResizeColumns"/>
@@ -624,22 +490,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="CanResizeColumns"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty CanResizeColumnsProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(CanResizeColumns), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnCanResizeColumnsChanged(e.NewValue)));
+        nameof(CanResizeColumns), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.CanResizeColumnsProperty), (d, e) => ((TableView)d).OnCanResizeColumnsChanged(e.NewValue)));
 
     private void OnCanResizeColumnsChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == CanResizeColumnsProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(CanResizeColumnsProperty, newValue)) _table.ClearValue(Core.TableView.CanResizeColumnsProperty);
+        else if (newValue is bool value) _table.CanResizeColumns = value;
 
-        try
-        {
-            if (newValue is bool value) _table.CanResizeColumns = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(CanResizeColumnsProperty, _table.CanResizeColumns);
     }
 
     /// <inheritdoc cref="Core.TableView.CanSortColumns"/>
@@ -651,22 +511,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="CanSortColumns"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty CanSortColumnsProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(CanSortColumns), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnCanSortColumnsChanged(e.NewValue)));
+        nameof(CanSortColumns), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.CanSortColumnsProperty), (d, e) => ((TableView)d).OnCanSortColumnsChanged(e.NewValue)));
 
     private void OnCanSortColumnsChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == CanSortColumnsProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(CanSortColumnsProperty, newValue)) _table.ClearValue(Core.TableView.CanSortColumnsProperty);
+        else if (newValue is bool value) _table.CanSortColumns = value;
 
-        try
-        {
-            if (newValue is bool value) _table.CanSortColumns = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(CanSortColumnsProperty, _table.CanSortColumns);
     }
 
     /// <inheritdoc cref="Core.TableView.CanFilterColumns"/>
@@ -678,22 +532,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="CanFilterColumns"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty CanFilterColumnsProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(CanFilterColumns), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnCanFilterColumnsChanged(e.NewValue)));
+        nameof(CanFilterColumns), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.CanFilterColumnsProperty), (d, e) => ((TableView)d).OnCanFilterColumnsChanged(e.NewValue)));
 
     private void OnCanFilterColumnsChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == CanFilterColumnsProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(CanFilterColumnsProperty, newValue)) _table.ClearValue(Core.TableView.CanFilterColumnsProperty);
+        else if (newValue is bool value) _table.CanFilterColumns = value;
 
-        try
-        {
-            if (newValue is bool value) _table.CanFilterColumns = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(CanFilterColumnsProperty, _table.CanFilterColumns);
     }
 
     /// <inheritdoc cref="Core.TableView.ShowSortableColumnIcon"/>
@@ -705,22 +553,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="ShowSortableColumnIcon"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty ShowSortableColumnIconProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(ShowSortableColumnIcon), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnShowSortableColumnIconChanged(e.NewValue)));
+        nameof(ShowSortableColumnIcon), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.ShowSortableColumnIconProperty), (d, e) => ((TableView)d).OnShowSortableColumnIconChanged(e.NewValue)));
 
     private void OnShowSortableColumnIconChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == ShowSortableColumnIconProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(ShowSortableColumnIconProperty, newValue)) _table.ClearValue(Core.TableView.ShowSortableColumnIconProperty);
+        else if (newValue is bool value) _table.ShowSortableColumnIcon = value;
 
-        try
-        {
-            if (newValue is bool value) _table.ShowSortableColumnIcon = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(ShowSortableColumnIconProperty, _table.ShowSortableColumnIcon);
     }
 
     /// <inheritdoc cref="Core.TableView.MinColumnWidth"/>
@@ -732,22 +574,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="MinColumnWidth"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty MinColumnWidthProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(MinColumnWidth), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnMinColumnWidthChanged(e.NewValue)));
+        nameof(MinColumnWidth), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.MinColumnWidthProperty), (d, e) => ((TableView)d).OnMinColumnWidthChanged(e.NewValue)));
 
     private void OnMinColumnWidthChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == MinColumnWidthProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(MinColumnWidthProperty, newValue)) _table.ClearValue(Core.TableView.MinColumnWidthProperty);
+        else if (newValue is double value) _table.MinColumnWidth = value;
 
-        try
-        {
-            if (newValue is double value) _table.MinColumnWidth = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(MinColumnWidthProperty, _table.MinColumnWidth);
     }
 
     /// <inheritdoc cref="Core.TableView.MaxColumnWidth"/>
@@ -759,22 +595,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="MaxColumnWidth"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty MaxColumnWidthProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(MaxColumnWidth), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnMaxColumnWidthChanged(e.NewValue)));
+        nameof(MaxColumnWidth), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.MaxColumnWidthProperty), (d, e) => ((TableView)d).OnMaxColumnWidthChanged(e.NewValue)));
 
     private void OnMaxColumnWidthChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == MaxColumnWidthProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(MaxColumnWidthProperty, newValue)) _table.ClearValue(Core.TableView.MaxColumnWidthProperty);
+        else if (newValue is double value) _table.MaxColumnWidth = value;
 
-        try
-        {
-            if (newValue is double value) _table.MaxColumnWidth = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(MaxColumnWidthProperty, _table.MaxColumnWidth);
     }
 
     /// <inheritdoc cref="Core.TableView.SelectionUnit"/>
@@ -786,22 +616,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="SelectionUnit"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty SelectionUnitProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(SelectionUnit), typeof(TableViewSelectionUnit), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnSelectionUnitChanged(e.NewValue)));
+        nameof(SelectionUnit), typeof(TableViewSelectionUnit), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata((TableViewSelectionUnit)DefaultOf<Core.TableViewSelectionUnit>(Core.TableView.SelectionUnitProperty), (d, e) => ((TableView)d).OnSelectionUnitChanged(e.NewValue)));
 
     private void OnSelectionUnitChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == SelectionUnitProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(SelectionUnitProperty, newValue)) _table.ClearValue(Core.TableView.SelectionUnitProperty);
+        else if (newValue is TableViewSelectionUnit value) _table.SelectionUnit = (Core.TableViewSelectionUnit)value;
 
-        try
-        {
-            if (newValue is TableViewSelectionUnit value) _table.SelectionUnit = (Core.TableViewSelectionUnit)value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(SelectionUnitProperty, (TableViewSelectionUnit)_table.SelectionUnit);
     }
 
     /// <inheritdoc cref="Core.TableView.HeaderGridLinesVisibility"/>
@@ -813,22 +637,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="HeaderGridLinesVisibility"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty HeaderGridLinesVisibilityProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(HeaderGridLinesVisibility), typeof(TableViewGridLinesVisibility), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnHeaderGridLinesVisibilityChanged(e.NewValue)));
+        nameof(HeaderGridLinesVisibility), typeof(TableViewGridLinesVisibility), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata((TableViewGridLinesVisibility)DefaultOf<Core.TableViewGridLinesVisibility>(Core.TableView.HeaderGridLinesVisibilityProperty), (d, e) => ((TableView)d).OnHeaderGridLinesVisibilityChanged(e.NewValue)));
 
     private void OnHeaderGridLinesVisibilityChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == HeaderGridLinesVisibilityProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(HeaderGridLinesVisibilityProperty, newValue)) _table.ClearValue(Core.TableView.HeaderGridLinesVisibilityProperty);
+        else if (newValue is TableViewGridLinesVisibility value) _table.HeaderGridLinesVisibility = (Core.TableViewGridLinesVisibility)value;
 
-        try
-        {
-            if (newValue is TableViewGridLinesVisibility value) _table.HeaderGridLinesVisibility = (Core.TableViewGridLinesVisibility)value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(HeaderGridLinesVisibilityProperty, (TableViewGridLinesVisibility)_table.HeaderGridLinesVisibility);
     }
 
     /// <inheritdoc cref="Core.TableView.GridLinesVisibility"/>
@@ -840,22 +658,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="GridLinesVisibility"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty GridLinesVisibilityProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(GridLinesVisibility), typeof(TableViewGridLinesVisibility), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnGridLinesVisibilityChanged(e.NewValue)));
+        nameof(GridLinesVisibility), typeof(TableViewGridLinesVisibility), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata((TableViewGridLinesVisibility)DefaultOf<Core.TableViewGridLinesVisibility>(Core.TableView.GridLinesVisibilityProperty), (d, e) => ((TableView)d).OnGridLinesVisibilityChanged(e.NewValue)));
 
     private void OnGridLinesVisibilityChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == GridLinesVisibilityProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(GridLinesVisibilityProperty, newValue)) _table.ClearValue(Core.TableView.GridLinesVisibilityProperty);
+        else if (newValue is TableViewGridLinesVisibility value) _table.GridLinesVisibility = (Core.TableViewGridLinesVisibility)value;
 
-        try
-        {
-            if (newValue is TableViewGridLinesVisibility value) _table.GridLinesVisibility = (Core.TableViewGridLinesVisibility)value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(GridLinesVisibilityProperty, (TableViewGridLinesVisibility)_table.GridLinesVisibility);
     }
 
     /// <inheritdoc cref="Core.TableView.VerticalGridLinesStrokeThickness"/>
@@ -867,22 +679,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="VerticalGridLinesStrokeThickness"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty VerticalGridLinesStrokeThicknessProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(VerticalGridLinesStrokeThickness), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnVerticalGridLinesStrokeThicknessChanged(e.NewValue)));
+        nameof(VerticalGridLinesStrokeThickness), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.VerticalGridLinesStrokeThicknessProperty), (d, e) => ((TableView)d).OnVerticalGridLinesStrokeThicknessChanged(e.NewValue)));
 
     private void OnVerticalGridLinesStrokeThicknessChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == VerticalGridLinesStrokeThicknessProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(VerticalGridLinesStrokeThicknessProperty, newValue)) _table.ClearValue(Core.TableView.VerticalGridLinesStrokeThicknessProperty);
+        else if (newValue is double value) _table.VerticalGridLinesStrokeThickness = value;
 
-        try
-        {
-            if (newValue is double value) _table.VerticalGridLinesStrokeThickness = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(VerticalGridLinesStrokeThicknessProperty, _table.VerticalGridLinesStrokeThickness);
     }
 
     /// <inheritdoc cref="Core.TableView.HorizontalGridLinesStrokeThickness"/>
@@ -894,22 +700,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="HorizontalGridLinesStrokeThickness"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty HorizontalGridLinesStrokeThicknessProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(HorizontalGridLinesStrokeThickness), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnHorizontalGridLinesStrokeThicknessChanged(e.NewValue)));
+        nameof(HorizontalGridLinesStrokeThickness), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.HorizontalGridLinesStrokeThicknessProperty), (d, e) => ((TableView)d).OnHorizontalGridLinesStrokeThicknessChanged(e.NewValue)));
 
     private void OnHorizontalGridLinesStrokeThicknessChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == HorizontalGridLinesStrokeThicknessProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(HorizontalGridLinesStrokeThicknessProperty, newValue)) _table.ClearValue(Core.TableView.HorizontalGridLinesStrokeThicknessProperty);
+        else if (newValue is double value) _table.HorizontalGridLinesStrokeThickness = value;
 
-        try
-        {
-            if (newValue is double value) _table.HorizontalGridLinesStrokeThickness = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(HorizontalGridLinesStrokeThicknessProperty, _table.HorizontalGridLinesStrokeThickness);
     }
 
     /// <inheritdoc cref="Core.TableView.VerticalGridLinesStroke"/>
@@ -921,23 +721,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="VerticalGridLinesStroke"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty VerticalGridLinesStrokeProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(VerticalGridLinesStroke), typeof(global::Microsoft.UI.Xaml.Media.Brush), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnVerticalGridLinesStrokeChanged(e.NewValue)));
+        nameof(VerticalGridLinesStroke), typeof(global::Microsoft.UI.Xaml.Media.Brush), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.Media.Brush>(Core.TableView.VerticalGridLinesStrokeProperty), (d, e) => ((TableView)d).OnVerticalGridLinesStrokeChanged(e.NewValue)));
 
     private void OnVerticalGridLinesStrokeChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == VerticalGridLinesStrokeProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(VerticalGridLinesStrokeProperty, newValue)) _table.ClearValue(Core.TableView.VerticalGridLinesStrokeProperty);
+        else _table.VerticalGridLinesStroke = ((global::Microsoft.UI.Xaml.Media.Brush)newValue);
 
-        try
-        {
-            var value = (global::Microsoft.UI.Xaml.Media.Brush)newValue;
-            _table.VerticalGridLinesStroke = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(VerticalGridLinesStrokeProperty, _table.VerticalGridLinesStroke);
     }
 
     /// <inheritdoc cref="Core.TableView.HorizontalGridLinesStroke"/>
@@ -949,23 +742,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="HorizontalGridLinesStroke"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty HorizontalGridLinesStrokeProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(HorizontalGridLinesStroke), typeof(global::Microsoft.UI.Xaml.Media.Brush), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnHorizontalGridLinesStrokeChanged(e.NewValue)));
+        nameof(HorizontalGridLinesStroke), typeof(global::Microsoft.UI.Xaml.Media.Brush), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.Media.Brush>(Core.TableView.HorizontalGridLinesStrokeProperty), (d, e) => ((TableView)d).OnHorizontalGridLinesStrokeChanged(e.NewValue)));
 
     private void OnHorizontalGridLinesStrokeChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == HorizontalGridLinesStrokeProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(HorizontalGridLinesStrokeProperty, newValue)) _table.ClearValue(Core.TableView.HorizontalGridLinesStrokeProperty);
+        else _table.HorizontalGridLinesStroke = ((global::Microsoft.UI.Xaml.Media.Brush)newValue);
 
-        try
-        {
-            var value = (global::Microsoft.UI.Xaml.Media.Brush)newValue;
-            _table.HorizontalGridLinesStroke = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(HorizontalGridLinesStrokeProperty, _table.HorizontalGridLinesStroke);
     }
 
     /// <inheritdoc cref="Core.TableView.AlternateRowBackground"/>
@@ -977,23 +763,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="AlternateRowBackground"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty AlternateRowBackgroundProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(AlternateRowBackground), typeof(global::Microsoft.UI.Xaml.Media.Brush), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnAlternateRowBackgroundChanged(e.NewValue)));
+        nameof(AlternateRowBackground), typeof(global::Microsoft.UI.Xaml.Media.Brush), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.Media.Brush>(Core.TableView.AlternateRowBackgroundProperty), (d, e) => ((TableView)d).OnAlternateRowBackgroundChanged(e.NewValue)));
 
     private void OnAlternateRowBackgroundChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == AlternateRowBackgroundProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(AlternateRowBackgroundProperty, newValue)) _table.ClearValue(Core.TableView.AlternateRowBackgroundProperty);
+        else _table.AlternateRowBackground = ((global::Microsoft.UI.Xaml.Media.Brush)newValue);
 
-        try
-        {
-            var value = (global::Microsoft.UI.Xaml.Media.Brush)newValue;
-            _table.AlternateRowBackground = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(AlternateRowBackgroundProperty, _table.AlternateRowBackground);
     }
 
     /// <inheritdoc cref="Core.TableView.AlternateRowForeground"/>
@@ -1005,23 +784,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="AlternateRowForeground"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty AlternateRowForegroundProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(AlternateRowForeground), typeof(global::Microsoft.UI.Xaml.Media.Brush), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnAlternateRowForegroundChanged(e.NewValue)));
+        nameof(AlternateRowForeground), typeof(global::Microsoft.UI.Xaml.Media.Brush), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.Media.Brush>(Core.TableView.AlternateRowForegroundProperty), (d, e) => ((TableView)d).OnAlternateRowForegroundChanged(e.NewValue)));
 
     private void OnAlternateRowForegroundChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == AlternateRowForegroundProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(AlternateRowForegroundProperty, newValue)) _table.ClearValue(Core.TableView.AlternateRowForegroundProperty);
+        else _table.AlternateRowForeground = ((global::Microsoft.UI.Xaml.Media.Brush)newValue);
 
-        try
-        {
-            var value = (global::Microsoft.UI.Xaml.Media.Brush)newValue;
-            _table.AlternateRowForeground = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(AlternateRowForegroundProperty, _table.AlternateRowForeground);
     }
 
     /// <inheritdoc cref="Core.TableView.RowContextFlyout"/>
@@ -1033,23 +805,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="RowContextFlyout"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty RowContextFlyoutProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(RowContextFlyout), typeof(global::Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnRowContextFlyoutChanged(e.NewValue)));
+        nameof(RowContextFlyout), typeof(global::Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase>(Core.TableView.RowContextFlyoutProperty), (d, e) => ((TableView)d).OnRowContextFlyoutChanged(e.NewValue)));
 
     private void OnRowContextFlyoutChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == RowContextFlyoutProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(RowContextFlyoutProperty, newValue)) _table.ClearValue(Core.TableView.RowContextFlyoutProperty);
+        else _table.RowContextFlyout = ((global::Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase)newValue);
 
-        try
-        {
-            var value = (global::Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase)newValue;
-            _table.RowContextFlyout = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(RowContextFlyoutProperty, _table.RowContextFlyout);
     }
 
     /// <inheritdoc cref="Core.TableView.CellContextFlyout"/>
@@ -1061,23 +826,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="CellContextFlyout"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty CellContextFlyoutProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(CellContextFlyout), typeof(global::Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnCellContextFlyoutChanged(e.NewValue)));
+        nameof(CellContextFlyout), typeof(global::Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase>(Core.TableView.CellContextFlyoutProperty), (d, e) => ((TableView)d).OnCellContextFlyoutChanged(e.NewValue)));
 
     private void OnCellContextFlyoutChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == CellContextFlyoutProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(CellContextFlyoutProperty, newValue)) _table.ClearValue(Core.TableView.CellContextFlyoutProperty);
+        else _table.CellContextFlyout = ((global::Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase)newValue);
 
-        try
-        {
-            var value = (global::Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase)newValue;
-            _table.CellContextFlyout = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(CellContextFlyoutProperty, _table.CellContextFlyout);
     }
 
     /// <inheritdoc cref="Core.TableView.ColumnHeaderStyle"/>
@@ -1089,23 +847,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="ColumnHeaderStyle"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty ColumnHeaderStyleProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(ColumnHeaderStyle), typeof(global::Microsoft.UI.Xaml.Style), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnColumnHeaderStyleChanged(e.NewValue)));
+        nameof(ColumnHeaderStyle), typeof(global::Microsoft.UI.Xaml.Style), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.Style>(Core.TableView.ColumnHeaderStyleProperty), (d, e) => ((TableView)d).OnColumnHeaderStyleChanged(e.NewValue)));
 
     private void OnColumnHeaderStyleChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == ColumnHeaderStyleProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(ColumnHeaderStyleProperty, newValue)) _table.ClearValue(Core.TableView.ColumnHeaderStyleProperty);
+        else _table.ColumnHeaderStyle = ((global::Microsoft.UI.Xaml.Style)newValue);
 
-        try
-        {
-            var value = (global::Microsoft.UI.Xaml.Style)newValue;
-            _table.ColumnHeaderStyle = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(ColumnHeaderStyleProperty, _table.ColumnHeaderStyle);
     }
 
     /// <inheritdoc cref="Core.TableView.CellStyle"/>
@@ -1117,23 +868,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="CellStyle"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty CellStyleProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(CellStyle), typeof(global::Microsoft.UI.Xaml.Style), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnCellStyleChanged(e.NewValue)));
+        nameof(CellStyle), typeof(global::Microsoft.UI.Xaml.Style), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.Style>(Core.TableView.CellStyleProperty), (d, e) => ((TableView)d).OnCellStyleChanged(e.NewValue)));
 
     private void OnCellStyleChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == CellStyleProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(CellStyleProperty, newValue)) _table.ClearValue(Core.TableView.CellStyleProperty);
+        else _table.CellStyle = ((global::Microsoft.UI.Xaml.Style)newValue);
 
-        try
-        {
-            var value = (global::Microsoft.UI.Xaml.Style)newValue;
-            _table.CellStyle = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(CellStyleProperty, _table.CellStyle);
     }
 
     /// <inheritdoc cref="Core.TableView.VerticalOffset"/>
@@ -1154,22 +898,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="RowHeaderWidth"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty RowHeaderWidthProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(RowHeaderWidth), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnRowHeaderWidthChanged(e.NewValue)));
+        nameof(RowHeaderWidth), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.RowHeaderWidthProperty), (d, e) => ((TableView)d).OnRowHeaderWidthChanged(e.NewValue)));
 
     private void OnRowHeaderWidthChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == RowHeaderWidthProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(RowHeaderWidthProperty, newValue)) _table.ClearValue(Core.TableView.RowHeaderWidthProperty);
+        else if (newValue is double value) _table.RowHeaderWidth = value;
 
-        try
-        {
-            if (newValue is double value) _table.RowHeaderWidth = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(RowHeaderWidthProperty, _table.RowHeaderWidth);
     }
 
     /// <inheritdoc cref="Core.TableView.RowHeaderMinWidth"/>
@@ -1181,22 +919,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="RowHeaderMinWidth"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty RowHeaderMinWidthProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(RowHeaderMinWidth), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnRowHeaderMinWidthChanged(e.NewValue)));
+        nameof(RowHeaderMinWidth), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.RowHeaderMinWidthProperty), (d, e) => ((TableView)d).OnRowHeaderMinWidthChanged(e.NewValue)));
 
     private void OnRowHeaderMinWidthChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == RowHeaderMinWidthProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(RowHeaderMinWidthProperty, newValue)) _table.ClearValue(Core.TableView.RowHeaderMinWidthProperty);
+        else if (newValue is double value) _table.RowHeaderMinWidth = value;
 
-        try
-        {
-            if (newValue is double value) _table.RowHeaderMinWidth = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(RowHeaderMinWidthProperty, _table.RowHeaderMinWidth);
     }
 
     /// <inheritdoc cref="Core.TableView.RowHeaderMaxWidth"/>
@@ -1208,22 +940,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="RowHeaderMaxWidth"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty RowHeaderMaxWidthProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(RowHeaderMaxWidth), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnRowHeaderMaxWidthChanged(e.NewValue)));
+        nameof(RowHeaderMaxWidth), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.RowHeaderMaxWidthProperty), (d, e) => ((TableView)d).OnRowHeaderMaxWidthChanged(e.NewValue)));
 
     private void OnRowHeaderMaxWidthChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == RowHeaderMaxWidthProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(RowHeaderMaxWidthProperty, newValue)) _table.ClearValue(Core.TableView.RowHeaderMaxWidthProperty);
+        else if (newValue is double value) _table.RowHeaderMaxWidth = value;
 
-        try
-        {
-            if (newValue is double value) _table.RowHeaderMaxWidth = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(RowHeaderMaxWidthProperty, _table.RowHeaderMaxWidth);
     }
 
     /// <inheritdoc cref="Core.TableView.HeadersVisibility"/>
@@ -1235,22 +961,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="HeadersVisibility"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty HeadersVisibilityProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(HeadersVisibility), typeof(TableViewHeadersVisibility), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnHeadersVisibilityChanged(e.NewValue)));
+        nameof(HeadersVisibility), typeof(TableViewHeadersVisibility), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata((TableViewHeadersVisibility)DefaultOf<Core.TableViewHeadersVisibility>(Core.TableView.HeadersVisibilityProperty), (d, e) => ((TableView)d).OnHeadersVisibilityChanged(e.NewValue)));
 
     private void OnHeadersVisibilityChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == HeadersVisibilityProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(HeadersVisibilityProperty, newValue)) _table.ClearValue(Core.TableView.HeadersVisibilityProperty);
+        else if (newValue is TableViewHeadersVisibility value) _table.HeadersVisibility = (Core.TableViewHeadersVisibility)value;
 
-        try
-        {
-            if (newValue is TableViewHeadersVisibility value) _table.HeadersVisibility = (Core.TableViewHeadersVisibility)value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(HeadersVisibilityProperty, (TableViewHeadersVisibility)_table.HeadersVisibility);
     }
 
     /// <inheritdoc cref="Core.TableView.ShowRowNumbers"/>
@@ -1262,22 +982,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="ShowRowNumbers"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty ShowRowNumbersProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(ShowRowNumbers), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnShowRowNumbersChanged(e.NewValue)));
+        nameof(ShowRowNumbers), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.ShowRowNumbersProperty), (d, e) => ((TableView)d).OnShowRowNumbersChanged(e.NewValue)));
 
     private void OnShowRowNumbersChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == ShowRowNumbersProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(ShowRowNumbersProperty, newValue)) _table.ClearValue(Core.TableView.ShowRowNumbersProperty);
+        else if (newValue is bool value) _table.ShowRowNumbers = value;
 
-        try
-        {
-            if (newValue is bool value) _table.ShowRowNumbers = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(ShowRowNumbersProperty, _table.ShowRowNumbers);
     }
 
     /// <inheritdoc cref="Core.TableView.RowNumberColumnWidth"/>
@@ -1292,23 +1006,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="RowHeaderTemplate"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty RowHeaderTemplateProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(RowHeaderTemplate), typeof(global::Microsoft.UI.Xaml.DataTemplate), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnRowHeaderTemplateChanged(e.NewValue)));
+        nameof(RowHeaderTemplate), typeof(global::Microsoft.UI.Xaml.DataTemplate), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.DataTemplate>(Core.TableView.RowHeaderTemplateProperty), (d, e) => ((TableView)d).OnRowHeaderTemplateChanged(e.NewValue)));
 
     private void OnRowHeaderTemplateChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == RowHeaderTemplateProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(RowHeaderTemplateProperty, newValue)) _table.ClearValue(Core.TableView.RowHeaderTemplateProperty);
+        else _table.RowHeaderTemplate = ((global::Microsoft.UI.Xaml.DataTemplate)newValue);
 
-        try
-        {
-            var value = (global::Microsoft.UI.Xaml.DataTemplate)newValue;
-            _table.RowHeaderTemplate = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(RowHeaderTemplateProperty, _table.RowHeaderTemplate);
     }
 
     /// <inheritdoc cref="Core.TableView.RowHeaderTemplateSelector"/>
@@ -1320,23 +1027,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="RowHeaderTemplateSelector"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty RowHeaderTemplateSelectorProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(RowHeaderTemplateSelector), typeof(global::Microsoft.UI.Xaml.Controls.DataTemplateSelector), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnRowHeaderTemplateSelectorChanged(e.NewValue)));
+        nameof(RowHeaderTemplateSelector), typeof(global::Microsoft.UI.Xaml.Controls.DataTemplateSelector), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.Controls.DataTemplateSelector>(Core.TableView.RowHeaderTemplateSelectorProperty), (d, e) => ((TableView)d).OnRowHeaderTemplateSelectorChanged(e.NewValue)));
 
     private void OnRowHeaderTemplateSelectorChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == RowHeaderTemplateSelectorProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(RowHeaderTemplateSelectorProperty, newValue)) _table.ClearValue(Core.TableView.RowHeaderTemplateSelectorProperty);
+        else _table.RowHeaderTemplateSelector = ((global::Microsoft.UI.Xaml.Controls.DataTemplateSelector)newValue);
 
-        try
-        {
-            var value = (global::Microsoft.UI.Xaml.Controls.DataTemplateSelector)newValue;
-            _table.RowHeaderTemplateSelector = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(RowHeaderTemplateSelectorProperty, _table.RowHeaderTemplateSelector);
     }
 
     /// <inheritdoc cref="Core.TableView.ColumnAutoWidthMode"/>
@@ -1348,22 +1048,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="ColumnAutoWidthMode"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty ColumnAutoWidthModeProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(ColumnAutoWidthMode), typeof(TableViewColumnAutoWidthMode), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnColumnAutoWidthModeChanged(e.NewValue)));
+        nameof(ColumnAutoWidthMode), typeof(TableViewColumnAutoWidthMode), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata((TableViewColumnAutoWidthMode)DefaultOf<Core.TableViewColumnAutoWidthMode>(Core.TableView.ColumnAutoWidthModeProperty), (d, e) => ((TableView)d).OnColumnAutoWidthModeChanged(e.NewValue)));
 
     private void OnColumnAutoWidthModeChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == ColumnAutoWidthModeProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(ColumnAutoWidthModeProperty, newValue)) _table.ClearValue(Core.TableView.ColumnAutoWidthModeProperty);
+        else if (newValue is TableViewColumnAutoWidthMode value) _table.ColumnAutoWidthMode = (Core.TableViewColumnAutoWidthMode)value;
 
-        try
-        {
-            if (newValue is TableViewColumnAutoWidthMode value) _table.ColumnAutoWidthMode = (Core.TableViewColumnAutoWidthMode)value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(ColumnAutoWidthModeProperty, (TableViewColumnAutoWidthMode)_table.ColumnAutoWidthMode);
     }
 
     /// <inheritdoc cref="Core.TableView.ColumnResizeMode"/>
@@ -1375,22 +1069,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="ColumnResizeMode"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty ColumnResizeModeProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(ColumnResizeMode), typeof(TableViewColumnResizeMode), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnColumnResizeModeChanged(e.NewValue)));
+        nameof(ColumnResizeMode), typeof(TableViewColumnResizeMode), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata((TableViewColumnResizeMode)DefaultOf<Core.TableViewColumnResizeMode>(Core.TableView.ColumnResizeModeProperty), (d, e) => ((TableView)d).OnColumnResizeModeChanged(e.NewValue)));
 
     private void OnColumnResizeModeChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == ColumnResizeModeProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(ColumnResizeModeProperty, newValue)) _table.ClearValue(Core.TableView.ColumnResizeModeProperty);
+        else if (newValue is TableViewColumnResizeMode value) _table.ColumnResizeMode = (Core.TableViewColumnResizeMode)value;
 
-        try
-        {
-            if (newValue is TableViewColumnResizeMode value) _table.ColumnResizeMode = (Core.TableViewColumnResizeMode)value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(ColumnResizeModeProperty, (TableViewColumnResizeMode)_table.ColumnResizeMode);
     }
 
     /// <inheritdoc cref="Core.TableView.FrozenColumnCount"/>
@@ -1402,22 +1090,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="FrozenColumnCount"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty FrozenColumnCountProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(FrozenColumnCount), typeof(int), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnFrozenColumnCountChanged(e.NewValue)));
+        nameof(FrozenColumnCount), typeof(int), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<int>(Core.TableView.FrozenColumnCountProperty), (d, e) => ((TableView)d).OnFrozenColumnCountChanged(e.NewValue)));
 
     private void OnFrozenColumnCountChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == FrozenColumnCountProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(FrozenColumnCountProperty, newValue)) _table.ClearValue(Core.TableView.FrozenColumnCountProperty);
+        else if (newValue is int value) _table.FrozenColumnCount = value;
 
-        try
-        {
-            if (newValue is int value) _table.FrozenColumnCount = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(FrozenColumnCountProperty, _table.FrozenColumnCount);
     }
 
     /// <inheritdoc cref="Core.TableView.RowDetailsVisibilityMode"/>
@@ -1429,22 +1111,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="RowDetailsVisibilityMode"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty RowDetailsVisibilityModeProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(RowDetailsVisibilityMode), typeof(TableViewRowDetailsVisibilityMode), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnRowDetailsVisibilityModeChanged(e.NewValue)));
+        nameof(RowDetailsVisibilityMode), typeof(TableViewRowDetailsVisibilityMode), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata((TableViewRowDetailsVisibilityMode)DefaultOf<Core.TableViewRowDetailsVisibilityMode>(Core.TableView.RowDetailsVisibilityModeProperty), (d, e) => ((TableView)d).OnRowDetailsVisibilityModeChanged(e.NewValue)));
 
     private void OnRowDetailsVisibilityModeChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == RowDetailsVisibilityModeProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(RowDetailsVisibilityModeProperty, newValue)) _table.ClearValue(Core.TableView.RowDetailsVisibilityModeProperty);
+        else if (newValue is TableViewRowDetailsVisibilityMode value) _table.RowDetailsVisibilityMode = (Core.TableViewRowDetailsVisibilityMode)value;
 
-        try
-        {
-            if (newValue is TableViewRowDetailsVisibilityMode value) _table.RowDetailsVisibilityMode = (Core.TableViewRowDetailsVisibilityMode)value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(RowDetailsVisibilityModeProperty, (TableViewRowDetailsVisibilityMode)_table.RowDetailsVisibilityMode);
     }
 
     /// <inheritdoc cref="Core.TableView.RowDetailsTemplate"/>
@@ -1456,23 +1132,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="RowDetailsTemplate"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty RowDetailsTemplateProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(RowDetailsTemplate), typeof(global::Microsoft.UI.Xaml.DataTemplate), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnRowDetailsTemplateChanged(e.NewValue)));
+        nameof(RowDetailsTemplate), typeof(global::Microsoft.UI.Xaml.DataTemplate), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.DataTemplate>(Core.TableView.RowDetailsTemplateProperty), (d, e) => ((TableView)d).OnRowDetailsTemplateChanged(e.NewValue)));
 
     private void OnRowDetailsTemplateChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == RowDetailsTemplateProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(RowDetailsTemplateProperty, newValue)) _table.ClearValue(Core.TableView.RowDetailsTemplateProperty);
+        else _table.RowDetailsTemplate = ((global::Microsoft.UI.Xaml.DataTemplate)newValue);
 
-        try
-        {
-            var value = (global::Microsoft.UI.Xaml.DataTemplate)newValue;
-            _table.RowDetailsTemplate = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(RowDetailsTemplateProperty, _table.RowDetailsTemplate);
     }
 
     /// <inheritdoc cref="Core.TableView.RowDetailsTemplateSelector"/>
@@ -1484,23 +1153,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="RowDetailsTemplateSelector"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty RowDetailsTemplateSelectorProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(RowDetailsTemplateSelector), typeof(global::Microsoft.UI.Xaml.Controls.DataTemplateSelector), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnRowDetailsTemplateSelectorChanged(e.NewValue)));
+        nameof(RowDetailsTemplateSelector), typeof(global::Microsoft.UI.Xaml.Controls.DataTemplateSelector), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.Controls.DataTemplateSelector>(Core.TableView.RowDetailsTemplateSelectorProperty), (d, e) => ((TableView)d).OnRowDetailsTemplateSelectorChanged(e.NewValue)));
 
     private void OnRowDetailsTemplateSelectorChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == RowDetailsTemplateSelectorProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(RowDetailsTemplateSelectorProperty, newValue)) _table.ClearValue(Core.TableView.RowDetailsTemplateSelectorProperty);
+        else _table.RowDetailsTemplateSelector = ((global::Microsoft.UI.Xaml.Controls.DataTemplateSelector)newValue);
 
-        try
-        {
-            var value = (global::Microsoft.UI.Xaml.Controls.DataTemplateSelector)newValue;
-            _table.RowDetailsTemplateSelector = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(RowDetailsTemplateSelectorProperty, _table.RowDetailsTemplateSelector);
     }
 
     /// <inheritdoc cref="Core.TableView.AreRowDetailsFrozen"/>
@@ -1512,22 +1174,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="AreRowDetailsFrozen"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty AreRowDetailsFrozenProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(AreRowDetailsFrozen), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnAreRowDetailsFrozenChanged(e.NewValue)));
+        nameof(AreRowDetailsFrozen), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.AreRowDetailsFrozenProperty), (d, e) => ((TableView)d).OnAreRowDetailsFrozenChanged(e.NewValue)));
 
     private void OnAreRowDetailsFrozenChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == AreRowDetailsFrozenProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(AreRowDetailsFrozenProperty, newValue)) _table.ClearValue(Core.TableView.AreRowDetailsFrozenProperty);
+        else if (newValue is bool value) _table.AreRowDetailsFrozen = value;
 
-        try
-        {
-            if (newValue is bool value) _table.AreRowDetailsFrozen = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(AreRowDetailsFrozenProperty, _table.AreRowDetailsFrozen);
     }
 
     /// <inheritdoc cref="Core.TableView.CellsHorizontalOffset"/>
@@ -1542,22 +1198,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="CanReorderColumns"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty CanReorderColumnsProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(CanReorderColumns), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnCanReorderColumnsChanged(e.NewValue)));
+        nameof(CanReorderColumns), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.CanReorderColumnsProperty), (d, e) => ((TableView)d).OnCanReorderColumnsChanged(e.NewValue)));
 
     private void OnCanReorderColumnsChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == CanReorderColumnsProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(CanReorderColumnsProperty, newValue)) _table.ClearValue(Core.TableView.CanReorderColumnsProperty);
+        else if (newValue is bool value) _table.CanReorderColumns = value;
 
-        try
-        {
-            if (newValue is bool value) _table.CanReorderColumns = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(CanReorderColumnsProperty, _table.CanReorderColumns);
     }
 
     /// <inheritdoc cref="Core.TableView.IncrementalLoadingTrigger"/>
@@ -1569,22 +1219,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="IncrementalLoadingTrigger"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty IncrementalLoadingTriggerProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(IncrementalLoadingTrigger), typeof(global::Microsoft.UI.Xaml.Controls.IncrementalLoadingTrigger), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnIncrementalLoadingTriggerChanged(e.NewValue)));
+        nameof(IncrementalLoadingTrigger), typeof(global::Microsoft.UI.Xaml.Controls.IncrementalLoadingTrigger), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.Controls.IncrementalLoadingTrigger>(Core.TableView.IncrementalLoadingTriggerProperty), (d, e) => ((TableView)d).OnIncrementalLoadingTriggerChanged(e.NewValue)));
 
     private void OnIncrementalLoadingTriggerChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == IncrementalLoadingTriggerProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(IncrementalLoadingTriggerProperty, newValue)) _table.ClearValue(Core.TableView.IncrementalLoadingTriggerProperty);
+        else if (newValue is global::Microsoft.UI.Xaml.Controls.IncrementalLoadingTrigger value) _table.IncrementalLoadingTrigger = value;
 
-        try
-        {
-            if (newValue is global::Microsoft.UI.Xaml.Controls.IncrementalLoadingTrigger value) _table.IncrementalLoadingTrigger = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(IncrementalLoadingTriggerProperty, _table.IncrementalLoadingTrigger);
     }
 
     /// <inheritdoc cref="Core.TableView.IncrementalLoadingThreshold"/>
@@ -1596,22 +1240,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="IncrementalLoadingThreshold"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty IncrementalLoadingThresholdProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(IncrementalLoadingThreshold), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnIncrementalLoadingThresholdChanged(e.NewValue)));
+        nameof(IncrementalLoadingThreshold), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.IncrementalLoadingThresholdProperty), (d, e) => ((TableView)d).OnIncrementalLoadingThresholdChanged(e.NewValue)));
 
     private void OnIncrementalLoadingThresholdChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == IncrementalLoadingThresholdProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(IncrementalLoadingThresholdProperty, newValue)) _table.ClearValue(Core.TableView.IncrementalLoadingThresholdProperty);
+        else if (newValue is double value) _table.IncrementalLoadingThreshold = value;
 
-        try
-        {
-            if (newValue is double value) _table.IncrementalLoadingThreshold = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(IncrementalLoadingThresholdProperty, _table.IncrementalLoadingThreshold);
     }
 
     /// <inheritdoc cref="Core.TableView.DataFetchSize"/>
@@ -1623,22 +1261,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="DataFetchSize"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty DataFetchSizeProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(DataFetchSize), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnDataFetchSizeChanged(e.NewValue)));
+        nameof(DataFetchSize), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.DataFetchSizeProperty), (d, e) => ((TableView)d).OnDataFetchSizeChanged(e.NewValue)));
 
     private void OnDataFetchSizeChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == DataFetchSizeProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(DataFetchSizeProperty, newValue)) _table.ClearValue(Core.TableView.DataFetchSizeProperty);
+        else if (newValue is double value) _table.DataFetchSize = value;
 
-        try
-        {
-            if (newValue is double value) _table.DataFetchSize = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(DataFetchSizeProperty, _table.DataFetchSize);
     }
 
     /// <inheritdoc cref="Core.TableView.SelectedItem"/>
@@ -1650,23 +1282,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="SelectedItem"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty SelectedItemProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(SelectedItem), typeof(object), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnSelectedItemChanged(e.NewValue)));
+        nameof(SelectedItem), typeof(object), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(Rows.Unwrap(DefaultOf<object>(Core.TableView.SelectedItemProperty)), (d, e) => ((TableView)d).OnSelectedItemChanged(e.NewValue)));
 
     private void OnSelectedItemChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == SelectedItemProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(SelectedItemProperty, newValue)) _table.ClearValue(Core.TableView.SelectedItemProperty);
+        else _table.SelectedItem = Rows.Wrap(this, ((object)newValue));
 
-        try
-        {
-            var value = (object)newValue;
-            _table.SelectedItem = Rows.Wrap(this, value);
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(SelectedItemProperty, Rows.Unwrap(_table.SelectedItem));
     }
 
     /// <inheritdoc cref="Core.TableView.SelectedIndex"/>
@@ -1678,22 +1303,16 @@ partial class TableView
 
     /// <summary>Identifies the <see cref="SelectedIndex"/> dependency property.</summary>
     public static global::Microsoft.UI.Xaml.DependencyProperty SelectedIndexProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
-        nameof(SelectedIndex), typeof(int), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(null, (d, e) => ((TableView)d).OnSelectedIndexChanged(e.NewValue)));
+        nameof(SelectedIndex), typeof(int), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<int>(Core.TableView.SelectedIndexProperty), (d, e) => ((TableView)d).OnSelectedIndexChanged(e.NewValue)));
 
     private void OnSelectedIndexChanged(object newValue)
     {
-        if (_syncing) return;
+        if (_syncing == SelectedIndexProperty) return;
 
-        _forwarding = true;
+        if (IsCleared(SelectedIndexProperty, newValue)) _table.ClearValue(Core.TableView.SelectedIndexProperty);
+        else if (newValue is int value) _table.SelectedIndex = value;
 
-        try
-        {
-            if (newValue is int value) _table.SelectedIndex = value;
-        }
-        finally
-        {
-            _forwarding = false;
-        }
+        Sync(SelectedIndexProperty, _table.SelectedIndex);
     }
 
     /// <inheritdoc cref="Core.TableView.SelectedRanges"/>

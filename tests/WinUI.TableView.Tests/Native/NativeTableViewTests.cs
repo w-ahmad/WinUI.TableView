@@ -15,7 +15,7 @@ namespace WinUI.TableView.Tests;
 /// Covers the component C++ apps use (native\): its row stand-ins, and that its wrapper reads and writes the table.
 /// </summary>
 [TestClass]
-public class NativeTableViewTests
+public partial class NativeTableViewTests
 {
     [TestMethod]
     public void Stand_Ins_Follow_Inserted_Rows()

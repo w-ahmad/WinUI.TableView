@@ -29,8 +29,7 @@ public sealed partial class TableView : UserControl
     private RowHandleCollection? _rows;
     private IObservableVector<object>? _itemsSource;
     private IObservableVector<object>? _typedItemsSource;
-    private bool _syncing;
-    private bool _forwarding;
+    private DependencyProperty? _syncing;
 
     /// <summary>Initializes a new instance of the <see cref="TableView"/> class.</summary>
     public TableView()
@@ -182,11 +181,13 @@ public sealed partial class TableView : UserControl
         _table.ItemsSource = _rows;
     }
 
+    // Brings a dependency property of the component in line with the table's value.
     private void Sync(DependencyProperty property, object? value)
     {
-        if (_forwarding) return;
+        if (Equals(GetValue(property), value)) return;
 
-        _syncing = true;
+        var outer = _syncing;
+        _syncing = property;
 
         try
         {
@@ -194,9 +195,17 @@ public sealed partial class TableView : UserControl
         }
         finally
         {
-            _syncing = false;
+            _syncing = outer;
         }
     }
+
+    // Cleared, as opposed to set by a style: there is no local value and the value is the default again.
+    private bool IsCleared(DependencyProperty property, object? value)
+    {
+        return ReadLocalValue(property) == DependencyProperty.UnsetValue && Equals(value, property.GetMetadata(typeof(TableView)).DefaultValue);
+    }
+
+    private static T? DefaultOf<T>(DependencyProperty property) => property.GetMetadata(typeof(Core.TableView)).DefaultValue is T value ? value : default;
 
     // Reads a property path of a row the way a cell does, for rows that have no .NET properties.
     private sealed class BindingProbe
