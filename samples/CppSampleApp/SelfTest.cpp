@@ -269,6 +269,19 @@ namespace winrt::CppSampleApp::implementation
             people.RemoveAt(0);
             report.Check(table.Items().Size() == rows && NameOf(table.Items().GetAt(0)) == L"P0000000", L"row removed from the vector");
 
+            // Rows come and go while a filter and a sort by index are active.
+            table.FilterDescriptions().Append(filterByIndex);
+            table.SortDescriptions().Append(byIndex);
+            people.InsertAt(0, make<Person>(L"Minor", 5, L"Design", true));
+            people.InsertAt(0, make<Person>(L"Adult", 50, L"Design", true));
+            report.Check(table.Items().Size() == minors + 1, L"rows inserted under an index filter and sort", std::to_wstring(table.Items().Size()));
+            people.RemoveAt(1);
+            people.RemoveAt(0);
+            report.Check(table.Items().Size() == minors, L"rows removed under an index filter and sort", std::to_wstring(table.Items().Size()));
+            table.SortDescriptions().Clear();
+            table.FilterDescriptions().Clear();
+            report.Check(table.Items().Size() == rows && NameOf(table.Items().GetAt(0)) == L"P0000000", L"view restored after the index filter and sort");
+
             // Selection.
             int selectionEvents = 0;
             std::wstring added;

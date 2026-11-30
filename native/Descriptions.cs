@@ -234,10 +234,11 @@ public sealed partial class FilterDescription
     {
         if (_inner is null)
         {
+            // A row that left the vector passes, so that the view looks for it to take it out.
             Predicate<object?> predicate = (IndexPredicate, Predicate) switch
             {
-                ({ } byIndex, _) => item => item is RowHandle handle && byIndex(handle.Index),
-                (_, { } byItem) => item => Rows.Unwrap(item) is { } row && byItem(row),
+                ({ } byIndex, _) => item => Rows.HasLeft(item) || (item is RowHandle handle && byIndex(handle.Index)),
+                (_, { } byItem) => item => Rows.HasLeft(item) || (Rows.Unwrap(item) is { } row && byItem(row)),
                 _ => throw new InvalidOperationException("A filter needs a Predicate or an IndexPredicate."),
             };
 
@@ -292,7 +293,7 @@ internal static class Descriptions
     {
         if (byIndex is not null)
         {
-            return item => item is RowHandle handle ? byIndex(handle.Index) : null;
+            return item => item is RowHandle { Index: >= 0 } handle ? byIndex(handle.Index) : null;
         }
 
         if (byItem is not null)

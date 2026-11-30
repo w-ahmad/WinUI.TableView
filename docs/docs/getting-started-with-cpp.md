@@ -132,6 +132,8 @@ minors.IndexPredicate([people](int32_t index) { return people.GetAt(index).as<My
 table.SetValueProvider(L"Age", [people](int32_t index) { return winrt::box_value(people.GetAt(index).as<MyApp::Person>().Age()); });
 ```
 
+The index only says which row is meant: the function is called with the row's index as it is at that moment, and should answer for that row. The table keeps following the vector without sorting or filtering again, so an inserted or removed row costs the same as with any other description. An answer that depends on the position itself, such as "every other row", is not asked again for the rows an insertion or removal moved; call `RefreshFilter`, `RefreshSorting` or `RefreshView` after such a change. A function is never called for a row that has left the vector.
+
 Measured with the sample app in a Windows Sandbox virtual machine:
 
 | Rows | Sort by `Age` through the binding | Sort by `Age` with an index value provider |

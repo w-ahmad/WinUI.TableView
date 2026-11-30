@@ -142,7 +142,7 @@ public sealed partial class TableView : UserControl
     {
         if (item is RowHandle handle)
         {
-            if (_valueProviders.TryGetValue(path, out var provider))
+            if (handle.Index >= 0 && _valueProviders.TryGetValue(path, out var provider))
             {
                 return provider(handle.Index);
             }

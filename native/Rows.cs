@@ -22,6 +22,8 @@ internal static class Rows
 {
     internal static object? Unwrap(object? item) => item is RowHandle handle ? handle.Item : item;
 
+    internal static bool HasLeft(object? item) => item is RowHandle { Index: < 0 };
+
     internal static object? Wrap(TableView table, object? row) => table.ToViewItem(row);
 
     internal static IList<object> Unwrap(IList<object> items)
