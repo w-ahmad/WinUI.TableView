@@ -158,6 +158,7 @@ The table keeps one small stand-in object per row and wraps a row itself only wh
 | `VerticalOffset`, `HorizontalOffset`, `CellsHorizontalOffset`, `RowHeaderActualWidth`, `RowNumberColumnWidth` are dependency properties | Plain read-only properties; they cannot be the source of a binding |
 | `SortDescription`, `GroupDescription` and `FilterDescription` take their functions in the constructor | `ValueProvider`, `IndexValueProvider`, `Comparer`, `Predicate` and `IndexPredicate` are properties. `PropertyName` cannot change once the description is in a table |
 | `TableViewConditionalCellStyle.Predicate` takes a `TableViewConditionalCellStyleContext` | It takes the column and the row |
+| `SelectionChanged` lists a selected row that left the source in `RemovedItems` | The same while at most 1,024 rows are selected: the table holds those rows to name them. With a larger selection a row that leaves the vector is not listed |
 | `IsReadOnlyChanged`, `CurrentCellChanged` carry the old and new value | They carry no arguments; read the property |
 | `ScrollRowIntoView` and `ScrollCellIntoView` return a `Task` | They return an `IAsyncOperation`; `co_await` it |
 | Default arguments, as in `GetAllContent(true)` | Every argument is passed: `GetAllContent(true, L'\t')` |

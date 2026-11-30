@@ -13,32 +13,38 @@ internal sealed class RowHandle(RowHandleCollection owner, int index)
     // The position in the app's vector, or -1 once the row has left it.
     internal int Index { get; set; } = index;
 
-    internal object? Item => Index >= 0 ? owner.Source[Index] : null;
+    // A row that has left the vector is still known to the table while it was selected.
+    internal object? Item => Index >= 0 ? owner.Source[Index] : owner.Table?.KeptRow(this);
 
     public override string ToString() => Item?.ToString() ?? string.Empty;
 }
 
 internal static class Rows
 {
+    // The most selected rows that are held, and the largest selection change that is copied.
+    internal const int KeptRowLimit = 1024;
+
     internal static object? Unwrap(object? item) => item is RowHandle handle ? handle.Item : item;
 
     internal static bool HasLeft(object? item) => item is RowHandle { Index: < 0 };
 
     internal static object? Wrap(TableView table, object? row) => table.ToViewItem(row);
 
-    internal static IList<object> Unwrap(IList<object> items)
+    // A small list is copied; a large one hands out each row as it is read, so that nothing is wrapped up front.
+    internal static IList<object> Unwrap(TableView table, IList<object> items)
     {
+        var copy = items.Count <= KeptRowLimit;
         var rows = new List<object>(items.Count);
 
         foreach (var item in items)
         {
-            if (Unwrap(item) is { } row)
+            if (copy ? Unwrap(item) is { } row : (row = item) is not null && !HasLeft(item))
             {
                 rows.Add(row);
             }
         }
 
-        return rows;
+        return copy ? rows : new RowList(table, rows.AsReadOnly);
     }
 }
 

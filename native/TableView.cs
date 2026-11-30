@@ -27,6 +27,8 @@ public sealed partial class TableView : UserControl
     private readonly Dictionary<string, BindingProbe> _probes = new(StringComparer.Ordinal);
     private BindingWriter? _writer;
     private RowHandleCollection? _rows;
+    private Dictionary<RowHandle, object> _kept = [];
+    private Dictionary<RowHandle, object> _keptBefore = [];
     private IObservableVector<object>? _itemsSource;
     private IObservableVector<object>? _typedItemsSource;
     private DependencyProperty? _syncing;
@@ -52,7 +54,7 @@ public sealed partial class TableView : UserControl
         Items = new RowList(this, () => _table.Items);
         SelectedItems = new RowList(this, () => _table.SelectedItems);
 
-        _table.SelectionChanged += (_, e) => SelectionChanged?.Invoke(this, new SelectionChangedEventArgs(Rows.Unwrap(e.RemovedItems), Rows.Unwrap(e.AddedItems)));
+        _table.SelectionChanged += (_, e) => OnSelectionChanged(e);
         _table.IsReadOnlyChanged += (_, _) => IsReadOnlyChanged?.Invoke(this, null);
         _table.CurrentCellChanged += (_, _) => CurrentCellChanged?.Invoke(this, null);
         InitializeForwarding();
@@ -170,6 +172,40 @@ public sealed partial class TableView : UserControl
         (_writer ??= new BindingWriter()).Write(row, path, value);
         return true;
     }
+
+    private void OnSelectionChanged(SelectionChangedEventArgs e)
+    {
+        // Read before the rows that were deselected are let go.
+        var removed = Rows.Unwrap(this, e.RemovedItems);
+        var added = Rows.Unwrap(this, e.AddedItems);
+
+        KeepSelectedRows();
+        SelectionChanged?.Invoke(this, new SelectionChangedEventArgs(removed, added));
+    }
+
+    // Holds the rows of a small selection: one that leaves the vector can then still be named in SelectionChanged.
+    private void KeepSelectedRows()
+    {
+        var selected = _table.SelectedItems;
+        (_kept, _keptBefore) = (_keptBefore, _kept);
+
+        if (selected.Count <= Rows.KeptRowLimit)
+        {
+            foreach (var item in selected)
+            {
+                if (item is RowHandle { Index: >= 0 } handle && (_keptBefore.TryGetValue(handle, out var row) || (row = handle.Item) is not null))
+                {
+                    _kept[handle] = row;
+                }
+            }
+        }
+
+        _keptBefore.Clear();
+    }
+
+    internal object? KeptRow(RowHandle handle) => _kept.GetValueOrDefault(handle);
+
+    internal int KeptRowCount => _kept.Count;
 
     private void OnItemsSourceChanged(object? newValue)
     {

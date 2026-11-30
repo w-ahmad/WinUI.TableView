@@ -301,6 +301,25 @@ namespace winrt::CppSampleApp::implementation
             report.Check(table.SelectedItems().Size() == 0, L"deselect all");
             table.SelectionChanged(selectionToken);
 
+            // A selected row that leaves the vector is still named, and a large change reports every row.
+            std::wstring removedName;
+            std::wstring lastAdded;
+            uint32_t addedCount = 0;
+            auto changeToken = table.SelectionChanged([&](IInspectable const&, SelectionChangedEventArgs const& e)
+            {
+                if (e.RemovedItems().Size() > 0) removedName = NameOf(e.RemovedItems().GetAt(0));
+                addedCount = e.AddedItems().Size();
+                if (addedCount > 0) lastAdded = NameOf(e.AddedItems().GetAt(addedCount - 1));
+            });
+            people.InsertAt(0, make<Person>(L"Leaving", 5, L"Design", true));
+            table.SelectedIndex(0);
+            people.RemoveAt(0);
+            report.Check(removedName == L"Leaving" && table.SelectedItems().Size() == 0, L"a selected row that leaves the vector is reported as removed", removedName);
+            table.SelectAll();
+            report.Check(addedCount == rows && lastAdded == NameOf(people.GetAt(rows - 1)), L"select all reports every row", std::to_wstring(addedCount));
+            table.DeselectAll();
+            table.SelectionChanged(changeToken);
+
             // Copy, with values read through a binding and then through C++ providers.
             auto copyMs = Milliseconds([&] { table.GetAllContent(true, L'\t'); });
             auto content = table.GetAllContent(true, L'\t');
