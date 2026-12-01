@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
+using System.Globalization;
 using System.Threading.Tasks;
 using WinUI.TableView.AutomationPeers;
 
@@ -482,6 +483,28 @@ public class TableViewAutomationPeerTests
         }
 
         StringAssert.Contains(TableViewLocalizedStrings.FormatRowNumber(3), "3");
+    }
+
+    [UITestMethod]
+    public void FormatRowNumber_FallsBackToTheBuiltInValue_WhenTheFormatIsMalformed()
+    {
+        // An application can override RowNumber with its own resource. A translation without a valid {0}
+        // must not throw inside a UI Automation call; the built-in value is used instead.
+        var original = TableViewLocalizedStrings.RowNumber;
+        var builtIn = string.Format(CultureInfo.CurrentCulture, original, 3);
+
+        foreach (var malformed in new[] { "Row {1}", "Row {", "Row {0" })
+        {
+            try
+            {
+                TableViewLocalizedStrings.RowNumber = malformed;
+                Assert.AreEqual(builtIn, TableViewLocalizedStrings.FormatRowNumber(3), malformed);
+            }
+            finally
+            {
+                TableViewLocalizedStrings.RowNumber = original;
+            }
+        }
     }
 
     [UITestMethod]

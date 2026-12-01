@@ -118,8 +118,51 @@ internal partial class TableViewLocalizedStrings
     /// <summary>
     /// Formats the UI Automation name of a row from its one-based number, e.g. "Row 3".
     /// </summary>
+    /// <remarks>
+    /// An application can override <see cref="RowNumber"/> with its own resource, and a translation
+    /// without a valid <c>{0}</c> (e.g. <c>"Row {1}"</c> or a stray <c>{</c>) must not make a UI
+    /// Automation call throw. Such a format falls back to the library's built-in value.
+    /// </remarks>
     public static string FormatRowNumber(int oneBasedRowNumber)
     {
-        return string.Format(CultureInfo.CurrentCulture, RowNumber, oneBasedRowNumber);
+        return TryFormat(RowNumber, oneBasedRowNumber)
+            ?? TryFormat(GetBuiltInValue(nameof(RowNumber)), oneBasedRowNumber)
+            ?? $"Row {oneBasedRowNumber.ToString(CultureInfo.CurrentCulture)}";
+    }
+
+    private static string? TryFormat(string? format, int oneBasedRowNumber)
+    {
+        if (string.IsNullOrEmpty(format))
+        {
+            return null;
+        }
+
+        try
+        {
+            return string.Format(CultureInfo.CurrentCulture, format, oneBasedRowNumber);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The library's own value for <paramref name="name"/>, skipping any override in the application's resources.
+    /// </summary>
+    private static string? GetBuiltInValue(string name)
+    {
+        try
+        {
+#if WINDOWS
+            return _resourceManager.MainResourceMap.TryGetValue($"{WinUI_TableView}/{WinUI_TableView}/{name}")?.ValueAsString;
+#else
+            return _defaultResourceLoader.GetString(name);
+#endif
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 }
