@@ -11,8 +11,11 @@ namespace WinUI.TableView;
 /// <para>The library ships its strings in <c>WinUI.TableView.resw</c> for a fixed set of languages. An
 /// application that supports a language the library does not, or that wants its own wording (for
 /// example the UI Automation control types and row names a screen reader announces), sets
-/// <see cref="StringResolver"/>. It is asked for a key on every read, so an application that changes
-/// language while running is followed.</para>
+/// <see cref="StringResolver"/>. It is asked for a key each time the TableView reads that string. Most
+/// strings are read once, when the UI that shows them is created (header and flyout menu labels, the
+/// filter flyout's search placeholder and <c>(Select All)</c>), so after a language change UI created
+/// from then on uses the new strings, while a table that is already built keeps the text it read.
+/// UI Automation names and control types are read on each request.</para>
 /// <para>The keys are the resource names in <c>WinUI.TableView.resw</c> (see <see cref="Keys"/>). The
 /// resolver returns <see langword="null"/> or an empty string to keep the library's own value. A
 /// resolver that throws is treated as returning <see langword="null"/>: these strings are read inside
