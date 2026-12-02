@@ -89,6 +89,16 @@ public partial class TableViewRow : ContentControl
     internal int VisualIndex { get; set; } = -1;
 
     /// <summary>
+    /// Gets or sets the item of the view this row stands for. It differs from <see cref="ContentControl.Content"/>
+    /// only when the table resolves its items to other objects for display.
+    /// </summary>
+    internal object? ViewItem
+    {
+        get => field ?? Content;
+        set;
+    }
+
+    /// <summary>
     /// Gets the row's 1-based number as shown in the UI. When <see cref="TableView.ShowRowNumbers"/> is
     /// enabled, this is the row's real, stable position among all rows - unaffected by other rows being
     /// hidden by a collapsed group - rather than <see cref="Index"/>, which excludes them.

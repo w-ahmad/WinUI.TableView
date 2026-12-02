@@ -1145,11 +1145,20 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
     }
 
     /// <summary>
+    /// Gets or sets the function that maps an item of the view to the object it stands for, or
+    /// <see langword="null"/> once that object is gone. See <see cref="TableView.RowItemResolver"/>.
+    /// </summary>
+    internal Func<object, object?>? ItemResolver { get; set; }
+
+    /// <summary>
     /// Handles the removal of an item from the collection.
     /// </summary>
     private void HandleItemRemoved(int oldStartingIndex, object? oldItem)
     {
-        if (FilterDescriptions != null && !FilterDescriptions.All(x => x.Predicate(oldItem)))
+        // An item that can no longer be read cannot be asked whether it was shown; it is looked up instead.
+        var canAsk = oldItem is null || ItemResolver is not { } resolver || resolver(oldItem) is not null;
+
+        if (canAsk && FilterDescriptions != null && !FilterDescriptions.All(x => x.Predicate(oldItem)))
         {
             return;
         }

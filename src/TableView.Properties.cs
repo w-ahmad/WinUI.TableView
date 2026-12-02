@@ -492,6 +492,25 @@ public partial class TableView
     internal bool IsDragSelecting { get; private set; }
 
     /// <summary>
+    /// Gets or sets a function that maps an item of the view to the object its row shows and passes to
+    /// columns, templates and events. Set it before the items source; realized rows are not refreshed.
+    /// </summary>
+    /// <remarks>
+    /// Lets the view hold a small stand-in per item while the real object is only fetched for rows on screen.
+    /// </remarks>
+    internal Func<object, object?>? RowItemResolver
+    {
+        get => _collectionView.ItemResolver;
+        set => _collectionView.ItemResolver = value;
+    }
+
+    /// <summary>
+    /// Gets or sets a function that reads the value at a column's <see cref="TableViewColumn.SortMemberPath"/> from an
+    /// item of the view, for items that cannot be read by name, such as stand-ins.
+    /// </summary>
+    internal Func<object, string, object?>? SortMemberValueReader { get; set; }
+
+    /// <summary>
     /// Gets the visibility states of details pane for each item.
     /// </summary>
     internal ConditionalWeakTable<object, TValue<bool>> DetailsPaneStates { get; } = [];

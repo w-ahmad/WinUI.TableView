@@ -487,7 +487,7 @@ public partial class TableViewRowPresenter : Control
     private async void OnDetailsToggleButtonTapped(object sender, TappedRoutedEventArgs e)
     {
         var isVisible = _detailsToggleButton!.IsChecked ?? false;
-        ToggleDetailsPane(TableViewRow?.Content, isVisible);
+        ToggleDetailsPane(TableViewRow?.ViewItem, isVisible);
 
         if (isVisible && TableViewRow is not null)
         {
@@ -1144,7 +1144,7 @@ public partial class TableViewRowPresenter : Control
                 _detailsToggleButton.IsChecked = visible;
             }
 
-            ToggleDetailsPane(TableViewRow?.Content, visible);
+            ToggleDetailsPane(TableViewRow?.ViewItem, visible);
 
             if (visible && TableViewRow is not null)
             {

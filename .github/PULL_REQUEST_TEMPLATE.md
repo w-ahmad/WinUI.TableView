@@ -22,6 +22,7 @@ Closes #
 - [ ] Tested with **Uno Platform** target
 - [ ] Unit / integration tests added or updated
 - [ ] Documentation updated to reflect changes
+- [ ] If the public API changed, I ran `tools/generate-native.ps1` and committed `native/Generated`
 - [ ] Code follows the project's coding conventions
 
 ## Screenshots / Recordings

@@ -9,6 +9,10 @@ Scripts that build the sample app for each target the way users get it and open 
 | [`publish-and-open-winui.ps1`](publish-and-open-winui.ps1) | WinUI (Windows App SDK) | Native AOT publish, opened |
 | [`build-store-package.ps1`](build-store-package.ps1) | WinUI (Microsoft Store) | A `.msixupload` bundle of the sample against a released NuGet package |
 | [`record-aot-profile.cjs`](record-aot-profile.cjs) | WebAssembly | A fresh `Platforms/WebAssembly/aot.profile` for the Uno sample |
+| [`build-native.ps1`](build-native.ps1) | C++ apps | The native part of the package (`native/`), published with Native AOT and laid out in `artifacts\native` as it ships under `build\native` |
+| [`run-cpp-sample.ps1`](run-cpp-sample.ps1) | C++ apps | The C++ sample (`samples/CppSampleApp`) built against `artifacts\native` and opened; `-SelfTest` to run its checks, `-Bench` to time it, `-Sandbox` to run it in Windows Sandbox |
+| [`generate-native.ps1`](generate-native.ps1) | C++ apps | The forwarding code in `native\Generated`, rewritten from the library's public surface; `-Check` fails when it is out of date |
+| [`test-native-package.ps1`](test-native-package.ps1) | NuGet package | A packed package checked from a C++ project and from a .NET project |
 
 The scripts find the repository from their own location, so they work from any folder. Everything they produce goes under `artifacts/`, which git ignores. The target framework comes from `NetVersion` in `Directory.Build.props`, so nothing needs editing when it changes.
 
@@ -83,6 +87,57 @@ $env:TABLEVIEW_FRAME_LOG = "$env:TEMP\tableview-frames.csv"
 ```
 
 Both "publish and open" scripts first close a copy of the app already running from their output folder, because its files are locked while it runs. Security software that scans launched programs can keep the `.exe` open for a few minutes after the app has closed; the scripts then say what they are waiting for and carry on once it is released (or give up after five minutes; `-Out` publishes to a fresh folder instead). After opening the app they wait for its window and report an error if it exits during startup.
+
+## The native part, for C++ apps
+
+C++ apps use the control through `native/WinUI.TableView.Native.csproj`, a C# WinRT component around it. It is published with Native AOT into one native library per platform and packed into the NuGet package under `build\native`. These need Visual Studio with the **Desktop development with C++** workload; the C++ sample also needs its WinUI components.
+
+```powershell
+.\tools\build-native.ps1 -Platforms x64,x86,arm64
+```
+
+Publishes the component and lays it out in `artifacts\native` exactly as it ships: the `.targets` file C++ projects import, the component's `.winmd`, the manifest with its class entries for unpackaged apps, the control's `.pri`, and a library per platform. Without `-Platforms` it builds x64 only. `-Configuration Debug` builds it unoptimized, so the library's C# code can be stepped through from a C++ app's native debugger; build Release again before packing. The component is compiled with `OptimizationPreference=Size`, which makes the library smaller with no measurable change in the sample's sorting, filtering, copying and scrolling timings. A pack of `src/WinUI.TableView.csproj` picks the folder up; pass `/p:RequireNativeAssets=true` to the pack, as CI does, to fail when a platform is missing.
+
+Two gaps in the toolchain are handled for you:
+
+- CsWinRT 2.2 records the structs WinUI projects by hand (`GridLength`, which is the type of a column's `Width`) under the wrong assembly, and the C++ XAML compiler then fails with `WMC9999`. `tools\NativeGen fix-winmd` points the reference at `Microsoft.UI.Xaml` and checks the result.
+- The class entries for unpackaged apps are written from the component's public classes, so a new class cannot be forgotten.
+
+```powershell
+.\tools\run-cpp-sample.ps1 -SelfTest
+```
+
+Builds the native part for x64 and `samples/CppSampleApp` against `artifacts\native`, then runs the sample's self-test: the app drives the table from C++ (properties, sorting, filtering, grouping, live changes, selection, copy, paste, events) and writes `self-test.txt` beside the exe. The exit code is the number of failed checks; a crash, or a run that is ended by the time limit, counts as one. Without `-SelfTest` the sample is opened.
+
+| Option | Effect |
+| --- | --- |
+| `-Bench` | Run the bench instead of the self-test (see below) and print its results |
+| `-NoBuild` | Use the last build as it is |
+| `-AppPath <folder>` | Run a build of the app in another folder, without building: `test-native-package.ps1` uses it for the app it builds from the package |
+| `-Sandbox` | Run the app in the Windows Sandbox the WinApp CLI manages (`winapp target ... sandbox`) instead of on this machine; a sandbox without the Visual C++ runtime for the app's platform gets it from Visual Studio's redistributable first |
+| `-Rows <n>` | The number of rows the sample creates (default 1,000) |
+| `-TimeoutMinutes <n>` | End a self-test or bench that is still running after this long (default 20) |
+
+The bench (`-Bench`, or `--bench` on the sample itself) times the operations that touch every row (sorting and filtering by index, sorting by a property, selecting every row), inserts and removals under a sort by index (five passes, before and after Select All) and a thousand pastes, scrolls the table by 120 and 1,200 pixels a frame for 600 frames each and reports the frame intervals, and reports the working set.
+
+```powershell
+.\tools\generate-native.ps1
+```
+
+Rewrites `native\Generated` from the library's public surface: a forwarding member in the component for each public member of the table, the columns and the event arguments. Run it after changing that surface and commit the result; CI runs it with `-Check`. A member the generator has no rule for fails the run. Give it a rule, write the member by hand in `native\`, or list it in `Surface.NotForwarded` in `tools\NativeGen\Program.cs` with the reason, and repeat that reason in `docs/docs/getting-started-with-cpp.md`.
+
+```powershell
+.\tools\test-native-package.ps1
+```
+
+Checks the newest package in `artifacts\NuGet\Release` the way its users meet it: the package must hold the native part for x64, x86 and ARM64, a copy of the C++ sample that gets the control through a `PackageReference` must build and have the native library beside its exe, and a .NET library that references the package must get nothing of the native part.
+
+| Option | Effect |
+| --- | --- |
+| `-Package <file>` | The package to check, instead of the newest one |
+| `-SelfTest` | Run the self-test of the C++ app built from the package, as CI does; a failed check, a crash or a run that does not end fails the script |
+| `-Sandbox` | Run that self-test in Windows Sandbox instead of on this machine |
+| `-Platform x86` | Build and run the C++ app for x86 instead of x64. An ARM64 app needs an ARM64 machine to run, so the script builds none; it only checks that the package holds the ARM64 library |
 
 ## Build the Store package
 

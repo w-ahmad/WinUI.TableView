@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="CppSampleApp.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:CppSampleApp"
+    xmlns:tv="using:WinUI.TableView.Native"
+    Title="WinUI.TableView in a C++ app">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+    <Grid Loaded="OnLoaded">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="320" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Every menu item carries its command in Tag; OnCommand runs it. -->
+        <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8" Margin="12,8">
+            <DropDownButton Content="Rows">
+                <DropDownButton.Flyout>
+                    <MenuFlyout>
+                        <MenuFlyoutItem Text="Add a row at the top" Tag="add-row" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Remove the selected rows" Tag="remove-selected" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Change the selected rows from code" Tag="change-selected" Click="OnCommand" />
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem Text="Load 1,000 rows" Tag="load-1000" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Load 100,000 rows" Tag="load-100000" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Load 1,000,000 rows" Tag="load-1000000" Click="OnCommand" />
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem Text="Scroll to the last row" Tag="scroll-last" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Scroll to the first row" Tag="scroll-first" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Scroll to the last cell of row 50" Tag="scroll-cell" Click="OnCommand" />
+                    </MenuFlyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
+            <DropDownButton Content="Sort">
+                <DropDownButton.Flyout>
+                    <MenuFlyout>
+                        <MenuFlyoutItem Text="By age, oldest first" Tag="sort-age" Click="OnCommand" />
+                        <MenuFlyoutItem Text="By department, then age" Tag="sort-department-age" Click="OnCommand" />
+                        <MenuFlyoutItem Text="By age with an index value provider" Tag="sort-age-index" Click="OnCommand" />
+                        <MenuFlyoutItem Text="By name with a custom comparer (reversed)" Tag="sort-name-comparer" Click="OnCommand" />
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem Text="Refresh sorting" Tag="refresh-sorting" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Clear sorting" Tag="clear-sorting" Click="OnCommand" />
+                    </MenuFlyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
+            <DropDownButton Content="Filter">
+                <DropDownButton.Flyout>
+                    <MenuFlyout>
+                        <MenuFlyoutItem Text="Adults only (row predicate)" Tag="filter-adults" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Active only (index predicate)" Tag="filter-active" Click="OnCommand" />
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem Text="Refresh filter" Tag="refresh-filter" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Clear filters" Tag="clear-filters" Click="OnCommand" />
+                    </MenuFlyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
+            <DropDownButton Content="Group">
+                <DropDownButton.Flyout>
+                    <MenuFlyout>
+                        <MenuFlyoutItem Text="By department" Tag="group-department" Click="OnCommand" />
+                        <MenuFlyoutItem Text="By department, then active" Tag="group-department-active" Click="OnCommand" />
+                        <MenuFlyoutItem Text="By age decade (value provider)" Tag="group-decade" Click="OnCommand" />
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem Text="Ungroup" Tag="ungroup" Click="OnCommand" />
+                    </MenuFlyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
+            <DropDownButton Content="Selection">
+                <DropDownButton.Flyout>
+                    <MenuFlyout>
+                        <MenuFlyoutItem Text="Select all" Tag="select-all" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Deselect all" Tag="deselect-all" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Select rows 3 to 6" Tag="select-rows" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Select a 3 by 3 block of cells" Tag="select-cells" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Make row 2, column 2 the current cell" Tag="current-cell" Click="OnCommand" />
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem Text="Log the selected content" Tag="log-selected" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Time copying all content" Tag="time-copy-all" Click="OnCommand" />
+                    </MenuFlyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
+            <DropDownButton Content="Columns">
+                <DropDownButton.Flyout>
+                    <MenuFlyout>
+                        <MenuFlyoutItem Text="Add a column from code" Tag="add-column" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Remove the last added column" Tag="remove-column" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Show or hide Email" Tag="toggle-email" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Make Name read-only or editable" Tag="toggle-name-readonly" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Move Salary to the front" Tag="move-salary" Click="OnCommand" />
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem Text="Refresh the view" Tag="refresh-view" Click="OnCommand" />
+                    </MenuFlyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
+            <TextBox x:Name="SearchBox" Width="200" PlaceholderText="Filter by name" TextChanged="OnSearchChanged" />
+        </StackPanel>
+
+        <tv:TableView x:Name="Table"
+                      Grid.Row="1"
+                      Margin="12,0,0,0"
+                      ItemsSource="{x:Bind People}"
+                      CornerButtonMode="Options"
+                      ShowExportOptions="True"
+                      MinColumnWidth="60"
+                      SelectionChanged="OnSelectionChanged">
+            <tv:TableView.RowDetailsTemplate>
+                <DataTemplate x:DataType="local:Person">
+                    <StackPanel Margin="48,8,12,12" Spacing="4">
+                        <TextBlock Text="{x:Bind Email}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <TextBlock Text="{x:Bind Notes, Mode=OneWay}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DataTemplate>
+            </tv:TableView.RowDetailsTemplate>
+            <tv:TableView.Columns>
+                <tv:TableViewTextColumn x:Name="NameColumn" Header="Name" Width="140" Binding="{Binding Name, Mode=TwoWay}" />
+                <tv:TableViewNumberColumn Header="Age" Binding="{Binding Age, Mode=TwoWay}" />
+                <tv:TableViewComboBoxColumn x:Name="DepartmentColumn" Header="Department" Binding="{Binding Department, Mode=TwoWay}" />
+                <tv:TableViewCheckBoxColumn Header="Active" Binding="{Binding IsActive, Mode=TwoWay}" />
+                <tv:TableViewTemplateColumn x:Name="EmailColumn" Header="Email" Width="220" SortMemberPath="Email" IsReadOnly="True">
+                    <tv:TableViewTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:Person">
+                            <TextBlock Text="{x:Bind Email}"
+                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="12,0" />
+                        </DataTemplate>
+                    </tv:TableViewTemplateColumn.CellTemplate>
+                </tv:TableViewTemplateColumn>
+                <tv:TableViewCheckBoxColumn Header="Remote" Binding="{Binding IsRemote, Mode=TwoWay}" />
+                <tv:TableViewDateColumn Header="Joined" Binding="{Binding Joined, Mode=TwoWay}" />
+                <tv:TableViewTimeColumn Header="Shift start" Binding="{Binding ShiftStart, Mode=TwoWay}" MinuteIncrement="15" />
+                <tv:TableViewNumberColumn x:Name="SalaryColumn" Header="Salary" Binding="{Binding Salary, Mode=TwoWay}" />
+                <tv:TableViewHyperlinkColumn Header="Website" Binding="{Binding Website}" CanFilter="False" />
+                <tv:TableViewTemplateColumn Header="Notes" Width="240" SortMemberPath="Notes">
+                    <tv:TableViewTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:Person">
+                            <TextBlock Text="{x:Bind Notes, Mode=OneWay}"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center"
+                                       Margin="12,0" />
+                        </DataTemplate>
+                    </tv:TableViewTemplateColumn.CellTemplate>
+                    <tv:TableViewTemplateColumn.EditingTemplate>
+                        <DataTemplate x:DataType="local:Person">
+                            <TextBox Text="{x:Bind Notes, Mode=TwoWay}" />
+                        </DataTemplate>
+                    </tv:TableViewTemplateColumn.EditingTemplate>
+                </tv:TableViewTemplateColumn>
+            </tv:TableView.Columns>
+        </tv:TableView>
+
+        <Grid Grid.Row="1" Grid.Column="1" Margin="12,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="220" />
+            </Grid.RowDefinitions>
+            <ScrollViewer>
+                <!-- Filled from code: one control per table property. -->
+                <StackPanel x:Name="OptionsPanel" Spacing="4" Margin="0,0,16,0" />
+            </ScrollViewer>
+            <TextBlock Grid.Row="1" Text="Events" Margin="0,8,0,4" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <ListView x:Name="EventLog" Grid.Row="2" SelectionMode="None">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="MinHeight" Value="24" />
+                        <Setter Property="Padding" Value="4,0" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+            </ListView>
+        </Grid>
+
+        <TextBlock x:Name="Status" Grid.Row="2" Grid.ColumnSpan="2" Margin="12,6" />
+    </Grid>
+</Window>

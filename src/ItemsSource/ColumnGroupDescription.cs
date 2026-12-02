@@ -24,10 +24,10 @@ internal class ColumnGroupDescription : GroupDescription
     /// <inheritdoc/>
     public override object? GetPropertyValue(object? item)
     {
-        // Use reflection-based property access when SortMemberPath is explicitly provided; otherwise, fall back to column cell content.
-        if (!string.IsNullOrEmpty(Column.SortMemberPath))
+        // With a SortMemberPath, read it through the table's reader or by name; otherwise use the cell content.
+        if (Column.SortMemberPath is { Length: > 0 } path)
         {
-            return base.GetPropertyValue(item);
+            return item is not null && Column.TableView?.SortMemberValueReader is { } reader ? reader(item, path) : base.GetPropertyValue(item);
         }
         return Column.GetCellContent(item);
     }
