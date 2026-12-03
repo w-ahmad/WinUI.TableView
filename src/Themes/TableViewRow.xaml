@@ -205,7 +205,20 @@
                                     </VisualTransition>
                                 </VisualStateGroup.Transitions>
 
-                                <VisualState x:Name="SelectionIndicatorHidden" />
+                                <VisualState x:Name="SelectionIndicatorHidden">
+                                    <!--  Not left empty: a transition cut off by an unload leaves its values behind, and going to a state
+                                          that was already current changes nothing.  -->
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="SelectionIndicator"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         Duration="0"
+                                                         To="0" />
+                                        <DoubleAnimation Storyboard.TargetName="SelectionIndicatorScale"
+                                                         Storyboard.TargetProperty="ScaleY"
+                                                         Duration="0"
+                                                         To="0" />
+                                    </Storyboard>
+                                </VisualState>
 
                                 <VisualState x:Name="SelectionIndicatorShown">
                                     <Storyboard>

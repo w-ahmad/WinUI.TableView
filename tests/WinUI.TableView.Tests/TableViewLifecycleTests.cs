@@ -394,6 +394,49 @@ public class TableViewLifecycleTests
         }
     }
 
+    // A cached page unloads its table right after a selection, dropping the items. The selection indicator's grow-in
+    // transition is cut off by that, and what it left on the container must not show on the item it is reused for.
+    [UITestMethod]
+    public async Task TableView_UnloadedMidSelectionTransition_ShowsOneSelectionIndicator()
+    {
+        var tableView = CreateTableView(CreateItems());
+        tableView.SelectionMode = ListViewSelectionMode.Single;
+        var window = UnitTestApp.Current.MainWindow;
+
+        await window.LoadTestContentAsync(tableView);
+        await WaitForRenderedFramesAsync(10);
+
+        try
+        {
+            for (var round = 0; round < 3; round++)
+            {
+                tableView.SelectedIndex = 2 + round;
+                tableView.CurrentCellSlot = new TableViewCellSlot(2 + round, 0);
+                tableView.UpdateLayout();
+                (tableView.ContainerFromIndex(2 + round) as TableViewRow)?.Cells.FirstOrDefault()?.Focus(FocusState.Programmatic);
+
+                await window.UnloadTestContentAsync(tableView);
+                tableView.ItemsSource = null;
+                await window.LoadTestContentAsync(tableView);
+                tableView.ItemsSource = CreateItems();
+                await WaitForRenderedFramesAsync(3);
+
+                tableView.SelectedIndex = 6 + round;
+                await Task.Delay(600); // longer than the transition
+                await WaitForRenderedFramesAsync(5);
+
+                var rows = tableView.FindDescendants().OfType<TableViewRow>().Where(row => row.Index >= 0 && row.ActualHeight > 0).ToList();
+                var shown = rows.Where(row => row.FindDescendant<Border>(b => b.Name is "SelectionIndicator") is { Opacity: > 0, RenderTransform: ScaleTransform { ScaleY: > 0 } }).Select(row => row.Index).ToList();
+
+                CollectionAssert.AreEqual(new[] { 6 + round }, shown, $"Round {round}: only the selected row may show its selection indicator");
+            }
+        }
+        finally
+        {
+            await window.UnloadTestContentAsync(tableView);
+        }
+    }
+
     private static ObservableCollection<LifecycleTestItem> CreateItems()
     {
         return new(Enumerable.Range(0, 10).Select(i => new LifecycleTestItem { Name = $"Item {i}" }));
