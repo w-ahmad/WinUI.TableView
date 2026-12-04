@@ -116,7 +116,8 @@ Uses `AutomationProperties.Name` if set on the `TableViewRowHeader`, otherwise d
 | Key | Action |
 |---|---|
 | Arrow keys | Move the current cell or row |
-| **Tab** / **Shift+Tab** | Move to the next / previous cell |
+| **Tab** / **Shift+Tab** | Move to the next / previous cell; move focus out of the table from the last / first cell |
+| **Ctrl+Tab** / **Ctrl+Shift+Tab** | Move focus to the control after / before the table |
 | **Enter** | Move to the next row cell, or commit an edit |
 | **Space** | Select or deselect the current cell or row |
 | **F2** | Begin editing the current cell |
@@ -127,6 +128,10 @@ Uses `AutomationProperties.Name` if set on the `TableViewRowHeader`, otherwise d
 | **Ctrl+A** | Select all |
 | **Ctrl+Shift+A** | Deselect all |
 | **Ctrl+C** | Copy to clipboard |
+
+**Tab** steps through cells only when there are cells to step through: the table is editable and `SelectionUnit` is not `Row`, or a cell is being edited. Otherwise, for example in a read-only table or one that selects whole rows, **Tab** and **Shift+Tab** move focus straight to the next or previous control, so keyboard focus is never held inside the table.
+
+This relies on the default `TabNavigation="Once"`. `Local` behaves the same way. Setting `TabNavigation="Cycle"` on the `TableView` keeps focus inside the table: **Tab** on the last cell moves to the first cell, **Shift+Tab** on the first cell moves to the last, so **Tab** alone never leaves it. **Ctrl+Tab** and **Ctrl+Shift+Tab** still move focus to the control after or before the table.
 
 ## Screen reader behavior
 

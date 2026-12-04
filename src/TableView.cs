@@ -1076,7 +1076,11 @@ public partial class TableView : Control
         }
 
         // Handle navigation keys
-        else if (e.Key is VirtualKey.Tab or VirtualKey.Enter)
+        else if (e.Key is VirtualKey.Tab)
+        {
+            e.Handled = HandleTabKey(e, currentCell, shiftKey, ctrlKey);
+        }
+        else if (e.Key is VirtualKey.Enter)
         {
             var isEditing = IsEditing;
 
@@ -1084,7 +1088,7 @@ public partial class TableView : Control
 
             do
             {
-                newSlot = GetNextSlot(newSlot, shiftKey, e.Key is VirtualKey.Enter);
+                newSlot = GetNextSlot(newSlot, shiftKey);
 
             } while (isEditing && Columns[newSlot.Column].IsReadOnly);
 
@@ -1154,6 +1158,128 @@ public partial class TableView : Control
 
             e.Handled = true;
         }
+    }
+
+    /// <summary>
+    /// Moves to the next or previous cell on Tab. Returns <see langword="false"/> when the key is left to move
+    /// focus out of the table: with Ctrl, without cells to step through, and past the first or last cell
+    /// unless <see cref="Control.TabNavigation"/> is <see cref="KeyboardNavigationMode.Cycle"/>.
+    /// </summary>
+    private bool HandleTabKey(KeyRoutedEventArgs e, TableViewCell? currentCell, bool shiftKey, bool ctrlKey)
+    {
+        var isEditing = IsEditing;
+        var newSlot = default(TableViewCellSlot);
+        var hasNext = !ctrlKey
+            && CurrentCellSlot is { } slot
+            && slot.IsValid(this)
+            && (isEditing || (!IsReadOnly && SelectionUnit is not TableViewSelectionUnit.Row))
+            && TryGetNextTabSlot(slot, shiftKey, isEditing, TabNavigation is KeyboardNavigationMode.Cycle, out newSlot);
+
+        if (isEditing && currentCell is not null)
+        {
+            var editingElement = currentCell.Content as UIElement;
+
+            if (!hasNext)
+            {
+                // Focus leaves from the cell, not from the editing element that is about to be removed.
+                currentCell.Focus(FocusState.Programmatic);
+            }
+
+            if (!EndCellEditing(TableViewEditAction.Commit, currentCell))
+            {
+                editingElement?.Focus(FocusState.Programmatic);
+                return true;
+            }
+
+            if (!hasNext || CurrentCellSlot == newSlot || GetOrRealizeCellFromSlot(newSlot) is not { } nextCell || !nextCell.BeginCellEditing(e))
+            {
+                SetIsEditing(false);
+            }
+        }
+
+        if (hasNext)
+        {
+            MakeSelection(newSlot, false);
+            return true;
+        }
+
+        // XAML moves focus on Tab when the key is left unhandled, but not on Ctrl+Tab.
+        if (!ctrlKey || XamlRoot?.Content is not { } root)
+        {
+            return false;
+        }
+
+        // A Cycle scope would keep the move inside the table.
+        var tabNavigation = ReadLocalValue(TabNavigationProperty);
+        var isCycle = TabNavigation is KeyboardNavigationMode.Cycle;
+
+        if (isCycle)
+        {
+            TabNavigation = KeyboardNavigationMode.Once;
+        }
+
+        try
+        {
+            return FocusManager.TryMoveFocus(
+                shiftKey ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next,
+                new FindNextElementOptions { SearchRoot = root });
+        }
+        finally
+        {
+            if (isCycle)
+            {
+                if (tabNavigation == DependencyProperty.UnsetValue)
+                {
+                    ClearValue(TabNavigationProperty);
+                }
+                else
+                {
+                    SetValue(TabNavigationProperty, tabNavigation);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets the cell a Tab away from <paramref name="slot"/>. Past the first or last cell there is none,
+    /// unless <paramref name="wrap"/> carries on from the other end of the table.
+    /// </summary>
+    internal bool TryGetNextTabSlot(TableViewCellSlot slot, bool backwards, bool editableOnly, bool wrap, out TableViewCellSlot nextSlot)
+    {
+        var rows = Items.Count;
+        var columns = Columns.VisibleColumns;
+        var row = slot.Row;
+        var column = slot.Column;
+
+        do
+        {
+            column += backwards ? -1 : 1;
+
+            if (column < 0)
+            {
+                column = columns.Count - 1;
+                row--;
+            }
+            else if (column >= columns.Count)
+            {
+                column = 0;
+                row++;
+            }
+
+            if (wrap && rows > 0)
+            {
+                row = (row + rows) % rows;
+            }
+
+            if (row < 0 || row >= rows || columns.Count is 0)
+            {
+                nextSlot = default;
+                return false;
+            }
+        } while (editableOnly && columns[column].IsReadOnly && (row != slot.Row || column != slot.Column));
+
+        nextSlot = new TableViewCellSlot(row, column);
+        return true;
     }
 
     /// <summary>
@@ -1616,9 +1742,9 @@ public partial class TableView : Control
     }
 
     /// <summary>
-    /// Gets the next cell slot based on the current slot and input keys.
+    /// Gets the cell slot an Enter away from the current slot, wrapping to the next or previous column.
     /// </summary>
-    private TableViewCellSlot GetNextSlot(TableViewCellSlot? currentSlot, bool isShiftKeyDown, bool isEnterKey)
+    private TableViewCellSlot GetNextSlot(TableViewCellSlot? currentSlot, bool isShiftKeyDown)
     {
         var rows = Items.Count;
         var columns = Columns.VisibleColumns.Count;
@@ -1631,7 +1757,7 @@ public partial class TableView : Control
         {
             nextRow = nextColumn = 0;
         }
-        else if (isEnterKey)
+        else
         {
             nextRow += isShiftKeyDown ? -1 : 1;
             if (nextRow < 0)
@@ -1643,20 +1769,6 @@ public partial class TableView : Control
             {
                 nextRow = 0;
                 nextColumn = (nextColumn + 1) % columns;
-            }
-        }
-        else
-        {
-            nextColumn += isShiftKeyDown ? -1 : 1;
-            if (nextColumn < 0)
-            {
-                nextColumn = columns - 1;
-                nextRow = (nextRow - 1 + rows) % rows;
-            }
-            else if (nextColumn >= columns)
-            {
-                nextColumn = 0;
-                nextRow = (nextRow + 1) % rows;
             }
         }
 
@@ -2461,10 +2573,16 @@ public partial class TableView : Control
         }
         else
         {
+            var hadFocus = IsFocusWithin();
+
             DispatcherQueue.TryEnqueue(async () =>
             {
                 var row = await ScrollRowIntoView(slot.Row);
-                row?.Focus(FocusState.Programmatic);
+
+                if (!hadFocus || IsFocusWithin())
+                {
+                    row?.Focus(FocusState.Programmatic);
+                }
             });
         }
     }
@@ -2596,6 +2714,8 @@ public partial class TableView : Control
             return;
         }
 
+        var hadFocus = IsFocusWithin();
+
         // This runs from CurrentCellSlot's DependencyProperty changed callback, which fires synchronously
         // as part of CurrentCellSlot's own SetValue call. Without yielding first, everything below - down
         // through ScrollCellIntoView's native ScrollIntoView call - executes re-entrantly on that same
@@ -2616,9 +2736,36 @@ public partial class TableView : Control
         if (newSlot.HasValue)
         {
             var cell = await ScrollCellIntoView(newSlot.Value);
-            cell?.ApplyCurrentCellState();
-            cell?.Focus(FocusState.Programmatic);
+
+            // Focus that was moved out of the table in the meantime is not taken back.
+            var skipFocus = hadFocus && !IsFocusWithin();
+            cell?.ApplyCurrentCellState(skipFocus);
+
+            if (!skipFocus)
+            {
+                cell?.Focus(FocusState.Programmatic);
+            }
         }
+    }
+
+    /// <summary>
+    /// Gets whether keyboard focus is on the table or an element inside it.
+    /// </summary>
+    private bool IsFocusWithin()
+    {
+        var element = XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) as DependencyObject : null;
+
+        while (element is not null)
+        {
+            if (ReferenceEquals(element, this))
+            {
+                return true;
+            }
+
+            element = VisualTreeHelper.GetParent(element);
+        }
+
+        return false;
     }
 
     /// <summary>
