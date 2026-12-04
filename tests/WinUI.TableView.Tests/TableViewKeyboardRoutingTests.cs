@@ -153,6 +153,84 @@ public class TableViewKeyboardRoutingTests
     }
 
     [UITestMethod]
+    public async Task Tab_InAnEditableRowSelectionTable_LeavesTheTable()
+    {
+        var (tableView, _, after) = await CreateTableViewBetweenButtonsAsync(tableView => tableView.SelectionUnit = TableViewSelectionUnit.Row);
+        await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
+
+        await PressAsync(tableView, VirtualKey.Tab);
+
+        Assert.AreSame(after, GetFocus(tableView), $"focus is on {DescribeFocus(tableView)}");
+    }
+
+    [UITestMethod]
+    public async Task Tab_InAReadOnlyCellSelectionTable_LeavesTheTable()
+    {
+        var (tableView, before, after) = await CreateTableViewBetweenButtonsAsync(tableView =>
+        {
+            tableView.IsReadOnly = true;
+            tableView.SelectionUnit = TableViewSelectionUnit.Cell;
+        });
+        await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
+
+        await PressAsync(tableView, VirtualKey.Tab);
+        Assert.AreSame(after, GetFocus(tableView), $"Tab: focus is on {DescribeFocus(tableView)}");
+
+        RequireFocus(tableView.GetCellFromSlot(new TableViewCellSlot(1, 0))!.Focus(FocusState.Programmatic));
+
+        await PressAsync(tableView, VirtualKey.Tab, VirtualKey.Shift);
+        Assert.AreSame(before, GetFocus(tableView), $"Shift+Tab: focus is on {DescribeFocus(tableView)}");
+    }
+
+    [UITestMethod]
+    public async Task Tab_FromAControlOutsideTheCurrentCell_LeavesTheTable()
+    {
+        var (tableView, _, after) = await CreateTableViewBetweenButtonsAsync(tableView => tableView.Columns.Add(TableViewTabNavigationTests.CreateTemplateColumn()));
+        tableView.CurrentCellSlot = new TableViewCellSlot(0, 0);
+        await SettleAsync(tableView);
+
+        var textBox = tableView.Rows.First(row => row.Index == 2).FindDescendants().OfType<TextBox>().First();
+        RequireFocus(textBox.Focus(FocusState.Programmatic));
+
+        await PressAsync(tableView, VirtualKey.Tab);
+
+        Assert.AreSame(after, GetFocus(tableView), $"focus is on {DescribeFocus(tableView)}");
+        Assert.AreEqual(new TableViewCellSlot(0, 0), tableView.CurrentCellSlot);
+    }
+
+    [UITestMethod]
+    public async Task Enter_MovesDownTheColumnAndWrapsToTheNextColumn()
+    {
+        var (tableView, _, _) = await CreateTableViewBetweenButtonsAsync();
+        await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
+
+        await PressAsync(tableView, VirtualKey.Enter);
+        Assert.AreEqual(new TableViewCellSlot(2, 0), tableView.CurrentCellSlot);
+
+        await PressAsync(tableView, VirtualKey.Enter);
+        Assert.AreEqual(new TableViewCellSlot(0, 1), tableView.CurrentCellSlot);
+
+        await PressAsync(tableView, VirtualKey.Enter, VirtualKey.Shift);
+        Assert.AreEqual(new TableViewCellSlot(2, 0), tableView.CurrentCellSlot);
+        Assert.IsTrue(IsFocusWithin(tableView), $"focus is on {DescribeFocus(tableView)}");
+    }
+
+    [UITestMethod]
+    public async Task Tab_WhileEditingBeforeATemplateColumnWithoutAnEditor_CommitsAndLeavesTheTable()
+    {
+        var (tableView, _, after) = await CreateTableViewBetweenButtonsAsync(tableView => tableView.Columns.Add(TableViewTabNavigationTests.CreateTemplateColumn()));
+        await FocusCellAsync(tableView, new TableViewCellSlot(2, 1));
+        await PressAsync(tableView, VirtualKey.F2);
+        Assert.IsTrue(tableView.IsEditing);
+
+        await PressAsync(tableView, VirtualKey.Tab);
+
+        Assert.IsFalse(tableView.IsEditing);
+        Assert.AreSame(after, GetFocus(tableView), $"focus is on {DescribeFocus(tableView)}");
+        Assert.AreEqual(new TableViewCellSlot(2, 1), tableView.CurrentCellSlot);
+    }
+
+    [UITestMethod]
     public async Task Tab_WhileEditing_MovesTheEditToTheNextCell()
     {
         var (tableView, _, _) = await CreateTableViewBetweenButtonsAsync();
@@ -418,40 +496,10 @@ public class TableViewKeyboardRoutingTests
 
     private async Task<(TableView TableView, Button Before, Button After)> CreateTableViewBetweenButtonsAsync(Action<TableView>? configure = null)
     {
-        var tableView = new TableView
-        {
-            Width = 600,
-            Height = 300,
-            RowHeight = 40,
-            AutoGenerateColumns = false,
-            SelectionMode = ListViewSelectionMode.Extended,
-            ItemsSource = new ObservableCollection<HostItem>(Enumerable.Range(0, 3).Select(i => new HostItem { Id = i, Name = $"Item {i}" }))
-        };
+        var result = await TableViewTabNavigationTests.CreateBetweenButtonsAsync(configure);
+        _tableView = result.TableView;
 
-        foreach (var property in new[] { nameof(HostItem.Name), nameof(HostItem.Category) })
-        {
-            tableView.Columns.Add(new TableViewTextColumn
-            {
-                Header = property,
-                Width = new GridLength(150),
-                Binding = new Binding { Path = new PropertyPath(property) }
-            });
-        }
-
-        configure?.Invoke(tableView);
-
-        var before = new Button { Content = "Before" };
-        var after = new Button { Content = "After" };
-        var panel = new StackPanel();
-        panel.Children.Add(before);
-        panel.Children.Add(tableView);
-        panel.Children.Add(after);
-
-        _tableView = tableView;
-        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(panel);
-        await WaitForLayoutAsync(tableView);
-
-        return (tableView, before, after);
+        return result;
     }
 
     private delegate bool EnumWindowsCallback(IntPtr window, IntPtr parameter);

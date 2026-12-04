@@ -285,6 +285,11 @@ public abstract partial class TableViewColumn : DependencyObject
     }
 
     /// <summary>
+    /// Gets whether the column's cells cannot be edited: it is read-only, or a template column without an editing template.
+    /// </summary>
+    internal bool IsEffectivelyReadOnly => this is TableViewTemplateColumn { EditingTemplate: null, EditingTemplateSelector: null } or { IsReadOnly: true };
+
+    /// <summary>
     /// Gets or sets the style that is used when rendering the column header.
     /// </summary>
     public Style? HeaderStyle
