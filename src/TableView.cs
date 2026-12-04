@@ -439,7 +439,13 @@ public partial class TableView : Control
 
 #if WINDOWS
         // A key pressed inside the rows was dealt with as it passed the row host (see OnRowsHostKeyDown).
-        if (_keySourceLeftRowsHost || IsInRowsHost(e.OriginalSource as DependencyObject)) return;
+        if (_keySourceLeftRowsHost)
+        {
+            _keySourceLeftRowsHost = false;
+            return;
+        }
+
+        if (IsInRowsHost(e.OriginalSource as DependencyObject)) return;
 #endif
 
         ProcessKeyDown(e);
@@ -474,6 +480,8 @@ public partial class TableView : Control
             if (!e.Handled && !IsInRowsHost(e.OriginalSource as DependencyObject))
             {
                 _keySourceLeftRowsHost = true;
+
+                // In case the key is handled on its way up and never reaches OnKeyDown.
                 DispatcherQueue.TryEnqueue(() => _keySourceLeftRowsHost = false);
             }
         }
@@ -1229,14 +1237,6 @@ public partial class TableView : Control
     internal bool TryMoveFocusOutOfTable(bool backwards)
     {
 #if !WINDOWS
-        return FindFocusableOutsideTable(backwards) is UIElement target && target.Focus(FocusState.Keyboard);
-    }
-
-    /// <summary>
-    /// Finds the nearest focusable element after or before the table in the visual tree.
-    /// </summary>
-    private DependencyObject? FindFocusableOutsideTable(bool backwards)
-    {
         DependencyObject child = this;
 
         while (VisualTreeHelper.GetParent(child) is { } parent)
@@ -1257,16 +1257,31 @@ public partial class TableView : Control
                     ? FocusManager.FindLastFocusableElement(sibling) ?? (isTabStop ? sibling : null)
                     : isTabStop ? sibling : FocusManager.FindFirstFocusableElement(sibling);
 
-                if (target is not null)
+                if (target is UIElement element && element.Focus(FocusState.Keyboard))
                 {
-                    return target;
+                    return true;
                 }
             }
 
             child = parent;
         }
 
-        return null;
+        // Nothing follows the table: carry on from the other end of the window, as XAML does.
+        var edge = XamlRoot?.Content is not { } root ? null
+            : backwards ? FocusManager.FindLastFocusableElement(root) : FocusManager.FindFirstFocusableElement(root);
+
+        for (var ancestor = edge; ancestor is not null; ancestor = VisualTreeHelper.GetParent(ancestor))
+        {
+            if (ReferenceEquals(ancestor, this))
+            {
+                return true;
+            }
+        }
+
+        (edge as UIElement)?.Focus(FocusState.Keyboard);
+
+        // Handled even when focus stays: Uno's own Tab would walk the row headers and cells.
+        return true;
     }
 #else
         if (XamlRoot?.Content is not { } root)

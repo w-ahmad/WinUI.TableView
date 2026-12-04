@@ -16,17 +16,6 @@ namespace WinUI.TableView.Tests;
 [TestClass]
 public class TableViewTabNavigationTests
 {
-    private TableView? _tableView;
-
-    [TestCleanup]
-    public async Task CleanupAsync()
-    {
-        if (_tableView is not null)
-        {
-            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(_tableView);
-        }
-    }
-
     [UITestMethod]
     public void NextTabSlot_StepsThroughTheRowThenIntoTheNextRow()
     {
@@ -101,7 +90,8 @@ public class TableViewTabNavigationTests
     [UITestMethod]
     public async Task FocusMovedOutByACurrentCellChangedHandler_IsNotTakenBack()
     {
-        var (tableView, _, after) = await LoadBetweenButtonsAsync();
+        await using var host = await LoadBetweenButtonsAsync();
+        var (tableView, _, after) = host;
         await FocusCellAsync(tableView, new TableViewCellSlot(0, 0));
         tableView.CurrentCellChanged += (_, _) => after.Focus(FocusState.Programmatic);
 
@@ -115,12 +105,13 @@ public class TableViewTabNavigationTests
     [UITestMethod]
     public async Task FocusMovedOutByASelectionChangedHandler_IsNotTakenBack()
     {
-        var (tableView, _, after) = await LoadBetweenButtonsAsync(tableView =>
+        await using var host = await LoadBetweenButtonsAsync(tableView =>
         {
             tableView.IsReadOnly = true;
             tableView.SelectionMode = ListViewSelectionMode.Single;
             tableView.SelectionUnit = TableViewSelectionUnit.Row;
         });
+        var (tableView, _, after) = host;
 
         tableView.SelectedIndex = 0;
         await SettleAsync(tableView);
@@ -137,7 +128,8 @@ public class TableViewTabNavigationTests
     [UITestMethod]
     public async Task FocusMovedOutWhileACellTakesFocus_IsNotTakenBack()
     {
-        var (tableView, _, after) = await LoadBetweenButtonsAsync(tableView => tableView.Columns.Add(CreateTemplateColumn()));
+        await using var host = await LoadBetweenButtonsAsync(tableView => tableView.Columns.Add(CreateTemplateColumn()));
+        var (tableView, _, after) = host;
         await FocusCellAsync(tableView, new TableViewCellSlot(0, 2));
 
         tableView.GetCellFromSlot(new TableViewCellSlot(0, 2))!.ApplyCurrentCellState();
@@ -150,7 +142,8 @@ public class TableViewTabNavigationTests
     [UITestMethod]
     public async Task MoveFocusOutOfTable_GoesToTheControlAfterOrBeforeTheTable()
     {
-        var (tableView, before, after) = await LoadBetweenButtonsAsync();
+        await using var host = await LoadBetweenButtonsAsync();
+        var (tableView, before, after) = host;
         await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
 
         Assert.IsTrue(tableView.TryMoveFocusOutOfTable(backwards: false));
@@ -163,9 +156,36 @@ public class TableViewTabNavigationTests
     }
 
     [UITestMethod]
+    public async Task MoveFocusOutOfTable_WithNothingAfterTheTable_CarriesOnFromTheFirstControl()
+    {
+        await using var host = await LoadBetweenButtonsAsync(withAfter: false);
+        var (tableView, before, _) = host;
+        await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
+
+        Assert.IsTrue(tableView.TryMoveFocusOutOfTable(backwards: false));
+        Assert.AreSame(before, FocusManager.GetFocusedElement(tableView.XamlRoot), Describe(tableView));
+    }
+
+    [UITestMethod]
+    public async Task FocusMovedToAnotherCellWhileACellTakesFocus_IsNotTakenBack()
+    {
+        await using var host = await LoadBetweenButtonsAsync(tableView => tableView.Columns.Add(CreateTemplateColumn()));
+        var (tableView, _, _) = host;
+        await FocusCellAsync(tableView, new TableViewCellSlot(0, 2));
+        var other = tableView.GetCellFromSlot(new TableViewCellSlot(1, 0))!;
+
+        tableView.GetCellFromSlot(new TableViewCellSlot(0, 2))!.ApplyCurrentCellState();
+        RequireFocus(other.Focus(FocusState.Programmatic));
+        await SettleAsync(tableView);
+
+        Assert.AreSame(other, FocusManager.GetFocusedElement(tableView.XamlRoot), Describe(tableView));
+    }
+
+    [UITestMethod]
     public async Task MoveFocusOutOfTable_LeavesACycleTableAndKeepsItsTabNavigation()
     {
-        var (tableView, before, after) = await LoadBetweenButtonsAsync(tableView => tableView.TabNavigation = KeyboardNavigationMode.Cycle);
+        await using var host = await LoadBetweenButtonsAsync(tableView => tableView.TabNavigation = KeyboardNavigationMode.Cycle);
+        var (tableView, before, after) = host;
         await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
 
         Assert.IsTrue(tableView.TryMoveFocusOutOfTable(backwards: false));
@@ -178,18 +198,31 @@ public class TableViewTabNavigationTests
         Assert.AreSame(before, FocusManager.GetFocusedElement(tableView.XamlRoot));
     }
 
-    private async Task<(TableView TableView, Button Before, Button After)> LoadBetweenButtonsAsync(Action<TableView>? configure = null)
+    private static async Task<LoadedTable> LoadBetweenButtonsAsync(Action<TableView>? configure = null, bool withAfter = true)
     {
-        var result = await CreateBetweenButtonsAsync(configure);
-        _tableView = result.TableView;
+        var (tableView, before, after) = await CreateBetweenButtonsAsync(configure, withAfter);
 
-        return result;
+        return new LoadedTable(tableView, before, after);
+    }
+
+    // The Uno runner has no test cleanup, so each test unloads what it loaded.
+    private sealed class LoadedTable(TableView tableView, Button before, Button after) : IAsyncDisposable
+    {
+        public void Deconstruct(out TableView table, out Button beforeButton, out Button afterButton)
+        {
+            (table, beforeButton, afterButton) = (tableView, before, after);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
     }
 
     /// <summary>
     /// Loads a three-row table with a button before and after it.
     /// </summary>
-    internal static async Task<(TableView TableView, Button Before, Button After)> CreateBetweenButtonsAsync(Action<TableView>? configure = null)
+    internal static async Task<(TableView TableView, Button Before, Button After)> CreateBetweenButtonsAsync(Action<TableView>? configure = null, bool withAfter = true)
     {
         var tableView = new TableView
         {
@@ -209,7 +242,11 @@ public class TableViewTabNavigationTests
         var panel = new StackPanel();
         panel.Children.Add(before);
         panel.Children.Add(tableView);
-        panel.Children.Add(after);
+
+        if (withAfter)
+        {
+            panel.Children.Add(after);
+        }
 
         await UnitTestApp.Current.MainWindow.LoadTestContentAsync(panel);
         await WaitForLayoutAsync(tableView);

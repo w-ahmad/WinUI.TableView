@@ -821,8 +821,8 @@ public partial class TableViewCell : ContentControl
 
             await Task.Delay(20);
 
-            // Focus that was moved out of the table in the meantime is not taken back.
-            if ((!focused || TableView?.IsFocusWithin() is true) && Content is UIElement { IsHitTestVisible: true } element)
+            // Focus that was moved elsewhere in the meantime is not taken back.
+            if (IsCurrent && (!focused || TableView?.IsFocusWithin(this) is true) && Content is UIElement { IsHitTestVisible: true } element)
             {
                 element.Focus(FocusState.Pointer);
             }
