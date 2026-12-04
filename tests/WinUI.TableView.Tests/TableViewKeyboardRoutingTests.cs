@@ -81,6 +81,224 @@ public class TableViewKeyboardRoutingTests
         Assert.AreEqual(new TableViewCellSlot(1, 0), tableView.CurrentCellSlot);
     }
 
+    [UITestMethod]
+    public async Task Tab_OnAMiddleCell_MovesToTheNextCell()
+    {
+        var (tableView, _, _) = await CreateTableViewBetweenButtonsAsync();
+        await FocusCellAsync(tableView, new TableViewCellSlot(0, 0));
+
+        await PressAsync(tableView, VirtualKey.Tab);
+
+        Assert.AreEqual(new TableViewCellSlot(0, 1), tableView.CurrentCellSlot);
+        Assert.IsTrue(IsFocusWithin(tableView), $"focus is on {DescribeFocus(tableView)}");
+    }
+
+    [UITestMethod]
+    public async Task Tab_OnTheLastCell_LeavesTheTable()
+    {
+        var (tableView, _, after) = await CreateTableViewBetweenButtonsAsync();
+        await FocusCellAsync(tableView, new TableViewCellSlot(2, 1));
+
+        await PressAsync(tableView, VirtualKey.Tab);
+
+        Assert.AreSame(after, GetFocus(tableView), $"focus is on {DescribeFocus(tableView)}");
+    }
+
+    [UITestMethod]
+    public async Task ShiftTab_OnTheFirstCell_LeavesTheTable()
+    {
+        var (tableView, before, _) = await CreateTableViewBetweenButtonsAsync();
+        await FocusCellAsync(tableView, new TableViewCellSlot(0, 0));
+
+        await PressAsync(tableView, VirtualKey.Tab, VirtualKey.Shift);
+
+        Assert.AreSame(before, GetFocus(tableView), $"focus is on {DescribeFocus(tableView)}");
+    }
+
+    [UITestMethod]
+    public async Task CtrlTab_OnAMiddleCell_LeavesTheTable()
+    {
+        var (tableView, _, _) = await CreateTableViewBetweenButtonsAsync();
+        await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
+
+        await PressAsync(tableView, VirtualKey.Tab, VirtualKey.Control);
+
+        Assert.IsFalse(IsFocusWithin(tableView), $"focus is on {DescribeFocus(tableView)}");
+        Assert.AreEqual(new TableViewCellSlot(1, 0), tableView.CurrentCellSlot);
+    }
+
+    [UITestMethod]
+    public async Task Tab_InAReadOnlyRowSelectionTable_LeavesTheTable()
+    {
+        var (tableView, before, after) = await CreateTableViewBetweenButtonsAsync(tableView =>
+        {
+            tableView.IsReadOnly = true;
+            tableView.SelectionMode = ListViewSelectionMode.Single;
+            tableView.SelectionUnit = TableViewSelectionUnit.Row;
+        });
+
+        tableView.SelectedIndex = 1;
+        await SettleAsync(tableView);
+        RequireFocus(tableView.GetCellFromSlot(new TableViewCellSlot(1, 0))!.Focus(FocusState.Programmatic));
+
+        await PressAsync(tableView, VirtualKey.Tab);
+        Assert.AreSame(after, GetFocus(tableView), $"focus is on {DescribeFocus(tableView)}");
+        Assert.AreEqual(1, tableView.SelectedIndex);
+
+        RequireFocus(tableView.GetCellFromSlot(new TableViewCellSlot(1, 0))!.Focus(FocusState.Programmatic));
+
+        await PressAsync(tableView, VirtualKey.Tab, VirtualKey.Shift);
+        Assert.AreSame(before, GetFocus(tableView), $"focus is on {DescribeFocus(tableView)}");
+        Assert.AreEqual(1, tableView.SelectedIndex);
+    }
+
+    [UITestMethod]
+    public async Task Tab_WhileEditing_MovesTheEditToTheNextCell()
+    {
+        var (tableView, _, _) = await CreateTableViewBetweenButtonsAsync();
+        await FocusCellAsync(tableView, new TableViewCellSlot(0, 0));
+        await PressAsync(tableView, VirtualKey.F2);
+        Assert.IsTrue(tableView.IsEditing);
+
+        await PressAsync(tableView, VirtualKey.Tab);
+
+        Assert.IsTrue(tableView.IsEditing);
+        Assert.AreEqual(new TableViewCellSlot(0, 1), tableView.CurrentCellSlot);
+        Assert.IsInstanceOfType<TextBox>(GetFocus(tableView), $"focus is on {DescribeFocus(tableView)}");
+        Assert.IsTrue(IsFocusWithin(tableView));
+    }
+
+    [UITestMethod]
+    public async Task Tab_WhileEditingTheLastCell_CommitsAndLeavesTheTable()
+    {
+        var (tableView, _, after) = await CreateTableViewBetweenButtonsAsync();
+        var ended = new List<TableViewEditAction>();
+        tableView.CellEditEnded += (_, e) => ended.Add(e.EditAction);
+        await FocusCellAsync(tableView, new TableViewCellSlot(2, 1));
+        await PressAsync(tableView, VirtualKey.F2);
+        Assert.IsTrue(tableView.IsEditing);
+
+        await PressAsync(tableView, VirtualKey.Tab);
+
+        Assert.IsFalse(tableView.IsEditing);
+        CollectionAssert.AreEqual(new[] { TableViewEditAction.Commit }, ended);
+        Assert.AreSame(after, GetFocus(tableView), $"focus is on {DescribeFocus(tableView)}");
+    }
+
+    [UITestMethod]
+    public async Task Tab_WhenTheLastCellRefusesToEndItsEdit_StaysInTheCell()
+    {
+        var (tableView, _, _) = await CreateTableViewBetweenButtonsAsync();
+        tableView.CellEditEnding += (_, e) => e.Cancel = true;
+        await FocusCellAsync(tableView, new TableViewCellSlot(2, 1));
+        await PressAsync(tableView, VirtualKey.F2);
+
+        await PressAsync(tableView, VirtualKey.Tab);
+
+        Assert.IsTrue(tableView.IsEditing);
+        Assert.IsTrue(IsFocusWithin(tableView), $"focus is on {DescribeFocus(tableView)}");
+    }
+
+    [UITestMethod]
+    public async Task FocusMovedOutByTheApp_IsNotTakenBack()
+    {
+        var (tableView, _, after) = await CreateTableViewBetweenButtonsAsync();
+        tableView.AddHandler(UIElement.KeyDownEvent, new Microsoft.UI.Xaml.Input.KeyEventHandler((_, e) =>
+        {
+            if (e.Key is VirtualKey.Down)
+            {
+                after.Focus(FocusState.Programmatic);
+            }
+        }), true);
+        await FocusCellAsync(tableView, new TableViewCellSlot(0, 0));
+
+        await PressAsync(tableView, VirtualKey.Down);
+
+        Assert.AreEqual(new TableViewCellSlot(1, 0), tableView.CurrentCellSlot);
+        Assert.AreSame(after, GetFocus(tableView), $"focus is on {DescribeFocus(tableView)}");
+    }
+
+    [UITestMethod]
+    public async Task Tab_FromOutside_EntersTheTableAndLeavesItAgain()
+    {
+        var (tableView, before, after) = await CreateTableViewBetweenButtonsAsync();
+        RequireFocus(before.Focus(FocusState.Programmatic));
+
+        await PressAsync(tableView, VirtualKey.Tab);
+        Assert.IsTrue(IsFocusWithin(tableView), $"focus is on {DescribeFocus(tableView)}");
+
+        await PressAsync(tableView, VirtualKey.Tab);
+        Assert.AreSame(after, GetFocus(tableView), $"focus is on {DescribeFocus(tableView)}");
+    }
+
+    [UITestMethod]
+    public async Task Tab_WithCycleTabNavigation_WrapsAroundTheTable()
+    {
+        var (tableView, before, after) = await CreateTableViewBetweenButtonsAsync(tableView => tableView.TabNavigation = Microsoft.UI.Xaml.Input.KeyboardNavigationMode.Cycle);
+        await FocusCellAsync(tableView, new TableViewCellSlot(2, 1));
+
+        await PressAsync(tableView, VirtualKey.Tab);
+        Assert.AreEqual(new TableViewCellSlot(0, 0), tableView.CurrentCellSlot);
+        Assert.AreSame(tableView.GetCellFromSlot(new TableViewCellSlot(0, 0)), GetFocus(tableView), $"Tab: focus is on {DescribeFocus(tableView)}");
+
+        await PressAsync(tableView, VirtualKey.Tab, VirtualKey.Shift);
+        Assert.AreEqual(new TableViewCellSlot(2, 1), tableView.CurrentCellSlot);
+        Assert.AreSame(tableView.GetCellFromSlot(new TableViewCellSlot(2, 1)), GetFocus(tableView), $"Shift+Tab: focus is on {DescribeFocus(tableView)}");
+
+        await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
+
+        await PressAsync(tableView, VirtualKey.Tab, VirtualKey.Control);
+        Assert.AreSame(after, GetFocus(tableView), $"Ctrl+Tab: focus is on {DescribeFocus(tableView)}");
+        Assert.AreEqual(Microsoft.UI.Xaml.Input.KeyboardNavigationMode.Cycle, tableView.TabNavigation);
+
+        await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
+
+        await PressAsync(tableView, VirtualKey.Tab, VirtualKey.Control, VirtualKey.Shift);
+        Assert.AreSame(before, GetFocus(tableView), $"Ctrl+Shift+Tab: focus is on {DescribeFocus(tableView)}");
+    }
+
+    [UITestMethod]
+    public async Task Tab_WithLocalTabNavigation_LeavesTheTable()
+    {
+        var (tableView, before, after) = await CreateTableViewBetweenButtonsAsync(tableView => tableView.TabNavigation = Microsoft.UI.Xaml.Input.KeyboardNavigationMode.Local);
+        await FocusCellAsync(tableView, new TableViewCellSlot(2, 1));
+
+        await PressAsync(tableView, VirtualKey.Tab);
+        Assert.AreSame(after, GetFocus(tableView), $"Tab: focus is on {DescribeFocus(tableView)}");
+
+        await FocusCellAsync(tableView, new TableViewCellSlot(0, 0));
+
+        await PressAsync(tableView, VirtualKey.Tab, VirtualKey.Shift);
+        Assert.AreSame(before, GetFocus(tableView), $"Shift+Tab: focus is on {DescribeFocus(tableView)}");
+
+        await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
+
+        await PressAsync(tableView, VirtualKey.Tab, VirtualKey.Control);
+        Assert.AreSame(after, GetFocus(tableView), $"Ctrl+Tab: focus is on {DescribeFocus(tableView)}");
+    }
+
+    private static object? GetFocus(TableView tableView)
+    {
+        return Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(tableView.XamlRoot);
+    }
+
+    private static bool IsFocusWithin(TableView tableView)
+    {
+        return GetFocus(tableView) is DependencyObject focused
+            && (ReferenceEquals(focused, tableView) || focused.FindAscendants().Contains(tableView));
+    }
+
+    private static string DescribeFocus(TableView tableView)
+    {
+        return GetFocus(tableView) switch
+        {
+            TableViewCell cell => $"cell {cell.Slot}",
+            Button button => $"button {button.Content}",
+            null => "nothing",
+            var element => element.GetType().Name
+        };
+    }
+
     private static async Task FocusCellAsync(TableView tableView, TableViewCellSlot slot)
     {
         tableView.CurrentCellSlot = slot;
@@ -96,16 +314,37 @@ public class TableViewKeyboardRoutingTests
         }
     }
 
-    private static async Task PressAsync(TableView tableView, VirtualKey key)
+    private static async Task PressAsync(TableView tableView, VirtualKey key, VirtualKey? modifier = null, VirtualKey? secondModifier = null)
     {
         var input = FindInputWindow();
         var scanCode = MapVirtualKey((uint)key, 0);
         var flags = (long)(scanCode << 16) | (1L << 24);
 
-        PostMessage(input, 0x0100, (IntPtr)(int)key, (IntPtr)(1L | flags));
-        await Task.Delay(60);
-        PostMessage(input, 0x0101, (IntPtr)(int)key, (IntPtr)(0xC0000001L | flags));
-        await SettleAsync(tableView);
+        // A modifier held on the real keyboard would otherwise leak into the press.
+        SetKeyDown(VirtualKey.Shift, modifier is VirtualKey.Shift || secondModifier is VirtualKey.Shift);
+        SetKeyDown(VirtualKey.Control, modifier is VirtualKey.Control || secondModifier is VirtualKey.Control);
+
+        try
+        {
+            PostMessage(input, 0x0100, (IntPtr)(int)key, (IntPtr)(1L | flags));
+            await Task.Delay(60);
+            PostMessage(input, 0x0101, (IntPtr)(int)key, (IntPtr)(0xC0000001L | flags));
+            await SettleAsync(tableView);
+        }
+        finally
+        {
+            SetKeyDown(VirtualKey.Shift, false);
+            SetKeyDown(VirtualKey.Control, false);
+        }
+    }
+
+    // Posted keys do not change the thread's key state, which is where the modifiers are read from.
+    private static void SetKeyDown(VirtualKey key, bool down)
+    {
+        var state = new byte[256];
+        GetKeyboardState(state);
+        state[(int)key] = (byte)(down ? 0x80 : 0);
+        SetKeyboardState(state);
     }
 
     private static IntPtr FindInputWindow()
@@ -177,7 +416,51 @@ public class TableViewKeyboardRoutingTests
         return tableView;
     }
 
+    private async Task<(TableView TableView, Button Before, Button After)> CreateTableViewBetweenButtonsAsync(Action<TableView>? configure = null)
+    {
+        var tableView = new TableView
+        {
+            Width = 600,
+            Height = 300,
+            RowHeight = 40,
+            AutoGenerateColumns = false,
+            SelectionMode = ListViewSelectionMode.Extended,
+            ItemsSource = new ObservableCollection<HostItem>(Enumerable.Range(0, 3).Select(i => new HostItem { Id = i, Name = $"Item {i}" }))
+        };
+
+        foreach (var property in new[] { nameof(HostItem.Name), nameof(HostItem.Category) })
+        {
+            tableView.Columns.Add(new TableViewTextColumn
+            {
+                Header = property,
+                Width = new GridLength(150),
+                Binding = new Binding { Path = new PropertyPath(property) }
+            });
+        }
+
+        configure?.Invoke(tableView);
+
+        var before = new Button { Content = "Before" };
+        var after = new Button { Content = "After" };
+        var panel = new StackPanel();
+        panel.Children.Add(before);
+        panel.Children.Add(tableView);
+        panel.Children.Add(after);
+
+        _tableView = tableView;
+        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(panel);
+        await WaitForLayoutAsync(tableView);
+
+        return (tableView, before, after);
+    }
+
     private delegate bool EnumWindowsCallback(IntPtr window, IntPtr parameter);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetKeyboardState(byte[] state);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetKeyboardState(byte[] state);
 
     [DllImport("user32.dll")]
     private static extern bool EnumChildWindows(IntPtr parent, EnumWindowsCallback callback, IntPtr parameter);

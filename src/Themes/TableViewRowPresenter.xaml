@@ -8,6 +8,8 @@
 
     <Style x:Key="DefaultTableViewRowPresenterStyle"
            TargetType="local:TableViewRowPresenter">
+        <Setter Property="TabNavigation" Value="Once" />
+        <Setter Property="IsTabStop" Value="False" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="local:TableViewRowPresenter">
