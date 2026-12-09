@@ -182,6 +182,39 @@ public class TableViewTabNavigationTests
     }
 
     [UITestMethod]
+    public async Task MoveFocusOutOfTable_FollowsTabIndex()
+    {
+        await using var host = await LoadBetweenButtonsAsync(tableView => tableView.TabIndex = 0);
+        var (tableView, _, after) = host;
+        var nearer = new Button { Content = "Nearer", TabIndex = 1 };
+        after.TabIndex = 2;
+        ((StackPanel)after.Parent).Children.Add(nearer);
+        await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
+
+        Assert.IsTrue(tableView.TryMoveFocusOutOfTable(backwards: false));
+        Assert.AreSame(nearer, FocusManager.GetFocusedElement(tableView.XamlRoot), Describe(tableView));
+    }
+
+    [UITestMethod]
+    public async Task MoveFocusOutOfTable_AfterAnEditEnds_IsNotTakenBack()
+    {
+        await using var host = await LoadBetweenButtonsAsync();
+        var (tableView, _, after) = host;
+        await FocusCellAsync(tableView, new TableViewCellSlot(2, 1));
+        var cell = tableView.GetCellFromSlot(new TableViewCellSlot(2, 1))!;
+        Assert.IsTrue(cell.BeginCellEditing(new RoutedEventArgs()));
+        await SettleAsync(tableView);
+
+        RequireFocus(cell.Focus(FocusState.Programmatic));
+        Assert.IsTrue(tableView.EndCellEditing(TableViewEditAction.Commit, cell));
+        tableView.SetIsEditing(false);
+        Assert.IsTrue(tableView.TryMoveFocusOutOfTable(backwards: false));
+        await SettleAsync(tableView);
+
+        Assert.AreSame(after, FocusManager.GetFocusedElement(tableView.XamlRoot), Describe(tableView));
+    }
+
+    [UITestMethod]
     public async Task MoveFocusOutOfTable_LeavesACycleTableAndKeepsItsTabNavigation()
     {
         await using var host = await LoadBetweenButtonsAsync(tableView => tableView.TabNavigation = KeyboardNavigationMode.Cycle);

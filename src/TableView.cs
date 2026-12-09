@@ -1249,18 +1249,50 @@ public partial class TableView : Control
                 index++;
             }
 
-            for (var i = backwards ? index - 1 : index + 1; i >= 0 && i < count; i += backwards ? -1 : 1)
+            // Siblings follow one another by TabIndex, then by their place in the tree.
+            var lastKey = GetTabIndex(child);
+            var lastIndex = index;
+
+            while (true)
             {
-                var sibling = VisualTreeHelper.GetChild(parent, i);
-                var isTabStop = sibling is Control { IsTabStop: true, IsEnabled: true, Visibility: Visibility.Visible };
+                DependencyObject? next = null;
+                var nextKey = 0;
+                var nextIndex = -1;
+
+                for (var i = 0; i < count; i++)
+                {
+                    var sibling = VisualTreeHelper.GetChild(parent, i);
+                    var key = GetTabIndex(sibling);
+                    var follows = backwards
+                        ? key < lastKey || (key == lastKey && i < lastIndex)
+                        : key > lastKey || (key == lastKey && i > lastIndex);
+                    var isNearer = next is null || (backwards
+                        ? key > nextKey || (key == nextKey && i > nextIndex)
+                        : key < nextKey || (key == nextKey && i < nextIndex));
+
+                    if (follows && isNearer)
+                    {
+                        (next, nextKey, nextIndex) = (sibling, key, i);
+                    }
+                }
+
+                if (next is null)
+                {
+                    break;
+                }
+
+                var isTabStop = next is Control { IsTabStop: true, IsEnabled: true, Visibility: Visibility.Visible };
                 var target = backwards
-                    ? FocusManager.FindLastFocusableElement(sibling) ?? (isTabStop ? sibling : null)
-                    : isTabStop ? sibling : FocusManager.FindFirstFocusableElement(sibling);
+                    ? FocusManager.FindLastFocusableElement(next) ?? (isTabStop ? next : null)
+                    : isTabStop ? next : FocusManager.FindFirstFocusableElement(next);
 
                 if (target is UIElement element && element.Focus(FocusState.Keyboard))
                 {
+                    FocusExitCount++;
                     return true;
                 }
+
+                (lastKey, lastIndex) = (nextKey, nextIndex);
             }
 
             child = parent;
@@ -1278,11 +1310,24 @@ public partial class TableView : Control
             }
         }
 
-        (edge as UIElement)?.Focus(FocusState.Keyboard);
+        if ((edge as UIElement)?.Focus(FocusState.Keyboard) is true)
+        {
+            FocusExitCount++;
+        }
 
         // Handled even when focus stays: Uno's own Tab would walk the row headers and cells.
         return true;
     }
+
+    private static int GetTabIndex(DependencyObject element)
+    {
+        return element is Control control ? control.TabIndex : int.MaxValue;
+    }
+
+    /// <summary>
+    /// Counts the times the table moved focus out of itself, so a cell's delayed focus can tell it happened.
+    /// </summary>
+    internal int FocusExitCount { get; private set; }
 #else
         if (XamlRoot?.Content is not { } root)
         {

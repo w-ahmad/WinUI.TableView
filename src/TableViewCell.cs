@@ -662,10 +662,17 @@ public partial class TableViewCell : ContentControl
 #if !WINDOWS
         if (IsCurrent)
         {
+            var focusExits = TableView?.FocusExitCount;
+
             DispatcherQueue.TryEnqueue(async () =>
             {
                 await Task.Delay(20);
-                Focus(FocusState.Pointer);
+
+                // Tab may have ended the edit and moved focus out of the table.
+                if (TableView?.FocusExitCount == focusExits)
+                {
+                    Focus(FocusState.Pointer);
+                }
             });
         }
 #endif
