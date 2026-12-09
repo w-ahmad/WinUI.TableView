@@ -175,7 +175,7 @@ private void OnCurrentCellChanged(object? sender, DependencyPropertyChangedEvent
 }
 
 // Move the current cell from code; the table scrolls to it and gives it focus.
-tableView.CurrentCellSlot = new TableViewCellSlot(row: 10, column: 2);
+tableView.CurrentCellSlot = new TableViewCellSlot(1, 2);
 
 // Tab leaves the table after the last cell, and at once when there are no cells
 // to step through (IsReadOnly, or SelectionUnit="Row"). Ctrl+Tab always leaves.
