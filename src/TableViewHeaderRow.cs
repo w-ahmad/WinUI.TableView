@@ -937,7 +937,7 @@ public partial class TableViewHeaderRow : Control
     /// </summary>
     internal void ShowColumnDropIndicator(double position, RenderTargetBitmap headerVisuals)
     {
-        if (_columnDropIndicator is not null && FindHeader(new(position, ActualHeight / 2)) is { Column: { } dropColumn } dropHeader)
+        if (_columnDropIndicator is not null && FindHeader(position) is { Column: { } dropColumn } dropHeader)
         {
             _isValidDropTarget = true;
             _dropColumnIndex = TableView?.Columns.VisibleColumns.IndexOf(dropColumn) ?? 0;
@@ -996,19 +996,23 @@ public partial class TableViewHeaderRow : Control
     /// <summary>
     /// Finds the header at the specified position.
     /// </summary>
-    private TableViewColumnHeader? FindHeader(Point position)
+    private TableViewColumnHeader? FindHeader(double x)
     {
-        if (_frozenHeadersPanel is null || _scrollableHeadersPanel is null || position.X < 0d || position.X > ActualWidth)
+        if (_frozenHeadersPanel is null || _scrollableHeadersPanel is null || x < 0d || x > ActualWidth)
         {
             return null;
         }
 
         // The scrollable panel is clipped at the frozen panel's right edge, so that edge decides which panel is hit.
-        var frozenRight = _frozenHeadersPanel.TransformToVisual(this).TransformPoint(new Point(0, 0)).X + _frozenHeadersPanel.ActualWidth;
-        var panel = position.X < frozenRight ? _frozenHeadersPanel : _scrollableHeadersPanel;
-        var panelX = ReferenceEquals(panel, _frozenHeadersPanel)
-            ? frozenRight - panel.ActualWidth
-            : panel.TransformToVisual(this).TransformPoint(new Point(0, 0)).X;
+        var frozenX = _frozenHeadersPanel.TransformToVisual(this).TransformPoint(new Point(0, 0)).X;
+        var panel = _frozenHeadersPanel;
+        var panelX = frozenX;
+
+        if (x >= frozenX + _frozenHeadersPanel.ActualWidth)
+        {
+            panel = _scrollableHeadersPanel;
+            panelX = panel.TransformToVisual(this).TransformPoint(new Point(0, 0)).X;
+        }
 
         foreach (var child in panel.Children)
         {
@@ -1016,7 +1020,7 @@ public partial class TableViewHeaderRow : Control
             {
                 var left = panelX + header.ActualOffset.X;
 
-                if (position.X >= left && position.X < left + header.ActualSize.X)
+                if (x >= left && x < left + header.ActualSize.X)
                 {
                     return header;
                 }

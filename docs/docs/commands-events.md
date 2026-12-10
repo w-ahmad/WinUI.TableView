@@ -147,6 +147,7 @@ This page lists all public events exposed by `TableView` and related types.
 | Property | Type | Description |
 |---|---|---|
 | `Column` | [`TableViewColumn`](xref:WinUI.TableView.TableViewColumn) | The column being moved |
+| `DropIndex` | `int` | Index among the visible columns where the column is dropped |
 | `Cancel` (inherited) | `bool` | Set `true` to prevent the move |
 
 ### TableViewColumnReorderedEventArgs
@@ -154,7 +155,7 @@ This page lists all public events exposed by `TableView` and related types.
 | Property | Type | Description |
 |---|---|---|
 | `Column` | [`TableViewColumn`](xref:WinUI.TableView.TableViewColumn) | The column that was moved |
-| `Index` | `int` | New index in [`Columns`](xref:WinUI.TableView.TableView.Columns) |
+| `Index` | `int` | New index among the visible columns |
 
 ---
 
