@@ -23,7 +23,7 @@
         <Setter Property="IsTabStop"
                 Value="False" />
         <Setter Property="TabNavigation"
-                Value="Cycle" />
+                Value="Once" />
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility"
                 Value="Auto" />
         <Setter Property="ScrollViewer.VerticalScrollBarVisibility"

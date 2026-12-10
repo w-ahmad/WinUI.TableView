@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using WinUI.TableView.Extensions;
 using WinUI.TableView.Helpers;
 using WinUI.TableView.Selection;
 
@@ -1440,12 +1441,15 @@ public partial class TableView
     {
         if (d is not TableView tableView) return;
 
+        // Read before CurrentCellChanged is raised: a handler may move focus out of the table.
+        var hadFocus = tableView._hadFocusBeforeSelection ?? tableView.IsFocusWithin();
+
         tableView.OnCurrentCellChanged(e);
 
         var oldSlot = e.OldValue as TableViewCellSlot?;
         var newSlot = e.NewValue as TableViewCellSlot?;
 
-        await tableView.OnCurrentCellChanged(oldSlot, newSlot);
+        await tableView.OnCurrentCellChanged(oldSlot, newSlot, hadFocus);
     }
 
     /// <summary>

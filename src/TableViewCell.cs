@@ -662,10 +662,20 @@ public partial class TableViewCell : ContentControl
 #if !WINDOWS
         if (IsCurrent)
         {
+            // Uno moves focus out of the table when the focused editor is removed; this is where it went.
+            var focusedAtEnd = XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) : null;
+
             DispatcherQueue.TryEnqueue(async () =>
             {
                 await Task.Delay(20);
-                Focus(FocusState.Pointer);
+
+                var focused = XamlRoot is { } root ? FocusManager.GetFocusedElement(root) : null;
+
+                // Focus that was moved out of the table since then is not taken back.
+                if (focused is null || ReferenceEquals(focused, focusedAtEnd) || TableView?.IsFocusWithin() is true)
+                {
+                    Focus(FocusState.Pointer);
+                }
             });
         }
 #endif
@@ -817,10 +827,12 @@ public partial class TableViewCell : ContentControl
 
         if (IsCurrent && !skipFocus)
         {
-            Focus(FocusState.Pointer);
+            var focused = Focus(FocusState.Pointer);
 
             await Task.Delay(20);
-            if (Content is UIElement { IsHitTestVisible: true } element)
+
+            // Focus that was moved elsewhere in the meantime is not taken back.
+            if (IsCurrent && (!focused || this.IsFocusWithin()) && Content is UIElement { IsHitTestVisible: true } element)
             {
                 element.Focus(FocusState.Pointer);
             }
@@ -907,8 +919,7 @@ public partial class TableViewCell : ContentControl
     /// <summary>
     /// Gets a value indicating whether the cell is read-only.
     /// </summary>
-    public bool IsReadOnly => TableView?.IsReadOnly is true
-                              || Column is TableViewTemplateColumn { EditingTemplate: null, EditingTemplateSelector: null } or { IsReadOnly: true };
+    public bool IsReadOnly => TableView?.IsReadOnly is true || Column?.CanEditCells is false;
 
     /// <summary>
     /// Gets the slot for the cell.

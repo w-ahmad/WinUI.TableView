@@ -49,6 +49,10 @@ public partial class TableView : Control
     private Border? _dragRectangle;
     private Point? _dragStartPoint;
     private bool _suppressSelectionChangedCellClear;
+    private bool? _hadFocusBeforeSelection;
+#if WINDOWS
+    private bool _keySourceLeftRowsHost;
+#endif
     private int _selectionBatchDepth;
     private bool _isCellSelectionChangePending;
     private TableViewSelectionModel? _rowSelectionBeforeBatch;
@@ -436,6 +440,12 @@ public partial class TableView : Control
 
 #if WINDOWS
         // A key pressed inside the rows was dealt with as it passed the row host (see OnRowsHostKeyDown).
+        if (_keySourceLeftRowsHost)
+        {
+            _keySourceLeftRowsHost = false;
+            return;
+        }
+
         if (IsInRowsHost(e.OriginalSource as DependencyObject)) return;
 #endif
 
@@ -466,6 +476,15 @@ public partial class TableView : Control
         if (!e.Handled)
         {
             ProcessKeyDown(e);
+
+            // Ending an edit takes the key's source out of the rows, and OnKeyDown would then handle the key again.
+            if (!e.Handled && !IsInRowsHost(e.OriginalSource as DependencyObject))
+            {
+                _keySourceLeftRowsHost = true;
+
+                // In case the key is handled on its way up and never reaches OnKeyDown.
+                DispatcherQueue.TryEnqueue(() => _keySourceLeftRowsHost = false);
+            }
         }
     }
 
@@ -1077,7 +1096,11 @@ public partial class TableView : Control
         }
 
         // Handle navigation keys
-        else if (e.Key is VirtualKey.Tab or VirtualKey.Enter)
+        else if (e.Key is VirtualKey.Tab)
+        {
+            e.Handled = HandleTabKey(e, currentCell, shiftKey, ctrlKey);
+        }
+        else if (e.Key is VirtualKey.Enter)
         {
             var isEditing = IsEditing;
 
@@ -1085,9 +1108,9 @@ public partial class TableView : Control
 
             do
             {
-                newSlot = GetNextSlot(newSlot, shiftKey, e.Key is VirtualKey.Enter);
+                newSlot = GetNextSlot(newSlot, shiftKey);
 
-            } while (isEditing && Columns[newSlot.Column].IsReadOnly);
+            } while (isEditing && !Columns.VisibleColumns[newSlot.Column].CanEditCells);
 
             if (isEditing && currentCell is not null)
             {
@@ -1155,6 +1178,102 @@ public partial class TableView : Control
 
             e.Handled = true;
         }
+    }
+
+    /// <summary>
+    /// Moves to the next or previous cell on Tab. Returns <see langword="false"/> when the key is left to move
+    /// focus out of the table: with Ctrl, without cells to step through, and past the first or last cell
+    /// unless <see cref="Control.TabNavigation"/> is <see cref="KeyboardNavigationMode.Cycle"/>.
+    /// </summary>
+    private bool HandleTabKey(KeyRoutedEventArgs e, TableViewCell? currentCell, bool shiftKey, bool ctrlKey)
+    {
+        var isEditing = IsEditing;
+        var newSlot = default(TableViewCellSlot);
+        var hasNext = !ctrlKey
+            && CurrentCellSlot is { } slot
+            && slot.IsValid(this)
+            && (isEditing || (!IsReadOnly && SelectionUnit is not TableViewSelectionUnit.Row && currentCell is not null && currentCell.IsFocusWithin()))
+            && TryGetNextTabSlot(slot, shiftKey, isEditing, TabNavigation is KeyboardNavigationMode.Cycle, out newSlot);
+
+        if (isEditing && currentCell is not null)
+        {
+            var editingElement = currentCell.Content as UIElement;
+
+            if (!hasNext)
+            {
+                // Focus leaves from the cell, not from the editing element that is about to be removed.
+                currentCell.Focus(FocusState.Programmatic);
+            }
+
+            if (!EndCellEditing(TableViewEditAction.Commit, currentCell))
+            {
+                editingElement?.Focus(FocusState.Programmatic);
+                return true;
+            }
+
+            if (!hasNext || CurrentCellSlot == newSlot || GetOrRealizeCellFromSlot(newSlot) is not { } nextCell || !nextCell.BeginCellEditing(e))
+            {
+                SetIsEditing(false);
+            }
+        }
+
+        if (hasNext)
+        {
+            MakeSelection(newSlot, false);
+            return true;
+        }
+
+#if WINDOWS
+        // XAML moves focus on Tab when the key is left unhandled, but not on Ctrl+Tab.
+        return ctrlKey && this.TryMoveFocusOutOfElement(shiftKey);
+#else
+        this.TryMoveFocusOutOfElement(shiftKey);
+
+        // Handled even when focus stays: Uno's own Tab would walk the row headers and cells.
+        return true;
+#endif
+    }
+
+    /// <summary>
+    /// Gets the cell a Tab away from <paramref name="slot"/>. Past the first or last cell there is none,
+    /// unless <paramref name="wrap"/> carries on from the other end of the table.
+    /// </summary>
+    internal bool TryGetNextTabSlot(TableViewCellSlot slot, bool backwards, bool editableOnly, bool wrap, out TableViewCellSlot nextSlot)
+    {
+        var rows = Items.Count;
+        var columns = Columns.VisibleColumns;
+        var row = slot.Row;
+        var column = slot.Column;
+
+        do
+        {
+            column += backwards ? -1 : 1;
+
+            if (column < 0)
+            {
+                column = columns.Count - 1;
+                row--;
+            }
+            else if (column >= columns.Count)
+            {
+                column = 0;
+                row++;
+            }
+
+            if (wrap && rows > 0)
+            {
+                row = (row + rows) % rows;
+            }
+
+            if (row < 0 || row >= rows || columns.Count is 0)
+            {
+                nextSlot = default;
+                return false;
+            }
+        } while (editableOnly && !columns[column].CanEditCells && (row != slot.Row || column != slot.Column));
+
+        nextSlot = new TableViewCellSlot(row, column);
+        return true;
     }
 
     /// <summary>
@@ -1619,9 +1738,9 @@ public partial class TableView : Control
     }
 
     /// <summary>
-    /// Gets the next cell slot based on the current slot and input keys.
+    /// Gets the cell slot an Enter away from the current slot, wrapping to the next or previous column.
     /// </summary>
-    private TableViewCellSlot GetNextSlot(TableViewCellSlot? currentSlot, bool isShiftKeyDown, bool isEnterKey)
+    private TableViewCellSlot GetNextSlot(TableViewCellSlot? currentSlot, bool isShiftKeyDown)
     {
         var rows = Items.Count;
         var columns = Columns.VisibleColumns.Count;
@@ -1634,7 +1753,7 @@ public partial class TableView : Control
         {
             nextRow = nextColumn = 0;
         }
-        else if (isEnterKey)
+        else
         {
             nextRow += isShiftKeyDown ? -1 : 1;
             if (nextRow < 0)
@@ -1646,20 +1765,6 @@ public partial class TableView : Control
             {
                 nextRow = 0;
                 nextColumn = (nextColumn + 1) % columns;
-            }
-        }
-        else
-        {
-            nextColumn += isShiftKeyDown ? -1 : 1;
-            if (nextColumn < 0)
-            {
-                nextColumn = columns - 1;
-                nextRow = (nextRow - 1 + rows) % rows;
-            }
-            else if (nextColumn >= columns)
-            {
-                nextColumn = 0;
-                nextRow = (nextRow + 1) % rows;
             }
         }
 
@@ -2327,6 +2432,22 @@ public partial class TableView : Control
     /// </summary>
     internal void MakeSelection(TableViewCellSlot slot, bool shiftKey, bool ctrlKey = false)
     {
+        // Read before any event is raised: a handler may move focus out of the table.
+        var outer = _hadFocusBeforeSelection;
+        _hadFocusBeforeSelection ??= this.IsFocusWithin();
+
+        try
+        {
+            MakeSelectionCore(slot, shiftKey, ctrlKey);
+        }
+        finally
+        {
+            _hadFocusBeforeSelection = outer;
+        }
+    }
+
+    private void MakeSelectionCore(TableViewCellSlot slot, bool shiftKey, bool ctrlKey)
+    {
         if (!slot.IsValidRow(this))
         {
             return;
@@ -2465,10 +2586,16 @@ public partial class TableView : Control
         }
         else
         {
+            var hadFocus = _hadFocusBeforeSelection ?? this.IsFocusWithin();
+
             DispatcherQueue.TryEnqueue(async () =>
             {
                 var row = await ScrollRowIntoView(slot.Row);
-                row?.Focus(FocusState.Programmatic);
+
+                if (!hadFocus || this.IsFocusWithin())
+                {
+                    row?.Focus(FocusState.Programmatic);
+                }
             });
         }
     }
@@ -2593,7 +2720,7 @@ public partial class TableView : Control
     /// <summary>
     /// Handles changes to the current cell in the table view.
     /// </summary>
-    private async Task OnCurrentCellChanged(TableViewCellSlot? oldSlot, TableViewCellSlot? newSlot)
+    private async Task OnCurrentCellChanged(TableViewCellSlot? oldSlot, TableViewCellSlot? newSlot, bool hadFocus)
     {
         if (oldSlot == newSlot)
         {
@@ -2620,8 +2747,15 @@ public partial class TableView : Control
         if (newSlot.HasValue)
         {
             var cell = await ScrollCellIntoView(newSlot.Value);
-            cell?.ApplyCurrentCellState();
-            cell?.Focus(FocusState.Programmatic);
+
+            // Focus that was moved out of the table in the meantime is not taken back.
+            var skipFocus = hadFocus && !this.IsFocusWithin();
+            cell?.ApplyCurrentCellState(skipFocus);
+
+            if (!skipFocus)
+            {
+                cell?.Focus(FocusState.Programmatic);
+            }
         }
     }
 

@@ -1,0 +1,198 @@
+<Page x:Class="WinUI.TableView.SampleApp.Pages.KeyboardNavigationPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:WinUI.TableView.SampleApp"
+      xmlns:pages="using:WinUI.TableView.SampleApp.Pages"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:tv="using:WinUI.TableView"
+      xmlns:controls="using:WinUI.TableView.SampleApp.Controls"
+      xmlns:helpers="using:WinUI.TableView.SampleApp.Helpers"
+      d:DataContext="{d:DesignInstance Type=local:ExampleViewModel}"
+      Loaded="OnLoaded"
+      Unloaded="OnUnloaded"
+      mc:Ignorable="d">
+
+    <Grid>
+        <controls:SamplePresenter x:Name="presenter"
+                                  Header="Keyboard Navigation"
+                                  Description="Everything the table does from the keyboard. Click a cell or Tab into the table, then try the keys listed on the right. The line under the table shows where focus is, and the buttons around it show when focus leaves.">
+            <controls:SamplePresenter.Example>
+                <Grid RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Button x:Name="beforeButton"
+                            Content="Before the table" />
+                    <tv:TableView x:Name="tableView"
+                                  Grid.Row="1"
+                                  AutoGenerateColumns="False"
+                                  CurrentCellChanged="OnCurrentCellChanged"
+                                  PreparingCellForEdit="OnPreparingCellForEdit"
+                                  CellEditEnded="OnCellEditEnded">
+                        <tv:TableView.Columns>
+                            <tv:TableViewNumberColumn Header="Id"
+                                                      Width="80"
+                                                      IsReadOnly="True"
+                                                      Binding="{Binding Id}" />
+                            <tv:TableViewTextColumn Header="First Name"
+                                                    Width="*"
+                                                    Binding="{Binding FirstName}" />
+                            <tv:TableViewTextColumn Header="Last Name"
+                                                    Width="*"
+                                                    Binding="{Binding LastName}" />
+                            <tv:TableViewTextColumn Header="Department"
+                                                    Width="*"
+                                                    Binding="{Binding Department}" />
+                            <tv:TableViewCheckBoxColumn Header="Is Active"
+                                                        Width="110"
+                                                        Binding="{Binding IsActive}" />
+                        </tv:TableView.Columns>
+                    </tv:TableView>
+                    <Grid Grid.Row="2"
+                          ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="afterButton"
+                                Content="After the table" />
+                        <TextBlock Grid.Column="1"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                            <Run Text="Focus:" />
+                            <Run x:Name="focusText"
+                                 FontWeight="SemiBold"
+                                 Text="outside the table" />
+                            <Run Text="   Current cell:" />
+                            <Run x:Name="currentCellText"
+                                 FontWeight="SemiBold"
+                                 Text="none" />
+                            <Run Text="   Editing:" />
+                            <Run x:Name="editingText"
+                                 FontWeight="SemiBold"
+                                 Text="no" />
+                        </TextBlock>
+                    </Grid>
+                </Grid>
+            </controls:SamplePresenter.Example>
+            <controls:SamplePresenter.Options>
+                <StackPanel Spacing="16"
+                            Width="300">
+                    <ComboBox x:Name="selectionModes"
+                              Header="SelectionMode"
+                              HorizontalAlignment="Stretch"
+                              SelectionChanged="OnSelectionModeChanged" />
+                    <ComboBox Header="SelectionUnit"
+                              HorizontalAlignment="Stretch"
+                              SelectedItem="{Binding SelectionUnit, Mode=TwoWay, ElementName=tableView}"
+                              ItemsSource="{helpers:EnumValues Type=tv:TableViewSelectionUnit}"
+                              SelectionChanged="OnOptionChanged" />
+                    <ToggleSwitch Header="IsReadOnly"
+                                  OnContent="True"
+                                  OffContent="False"
+                                  IsOn="{Binding IsReadOnly, Mode=TwoWay, ElementName=tableView}"
+                                  Toggled="OnOptionChanged" />
+                    <ComboBox x:Name="tabNavigationModes"
+                              Header="TabNavigation"
+                              HorizontalAlignment="Stretch"
+                              SelectionChanged="OnTabNavigationChanged" />
+
+                    <InfoBar x:Name="tabTip"
+                             IsOpen="True"
+                             IsClosable="False"
+                             Title="What Tab does now" />
+
+                    <ItemsControl x:Name="shortcutGroups"
+                                  IsTabStop="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="pages:KeyboardShortcutGroup">
+                                <StackPanel Spacing="6"
+                                            Margin="0,0,0,16">
+                                    <TextBlock Text="{x:Bind Title}"
+                                               Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <ItemsControl ItemsSource="{x:Bind Shortcuts}"
+                                                  IsTabStop="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="pages:KeyboardShortcut">
+                                                <Grid ColumnSpacing="8"
+                                                      Margin="0,0,0,6">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="112" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Padding="6,2"
+                                                            CornerRadius="4"
+                                                            HorizontalAlignment="Left"
+                                                            VerticalAlignment="Top"
+                                                            BorderThickness="1"
+                                                            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                                            Background="{ThemeResource ControlFillColorDefaultBrush}">
+                                                        <TextBlock Text="{x:Bind Keys}"
+                                                                   TextWrapping="Wrap"
+                                                                   Style="{StaticResource CaptionTextBlockStyle}" />
+                                                    </Border>
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{x:Bind Action}"
+                                                               TextWrapping="Wrap"
+                                                               VerticalAlignment="Center"
+                                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </controls:SamplePresenter.Options>
+            <controls:SamplePresenter.Xaml>
+                <x:String xml:space="preserve">
+&lt;Button Content="Before the table" /&gt;
+&lt;tv:TableView x:Name="tableView"
+              SelectionMode="$(SelectionMode)"
+              SelectionUnit="$(SelectionUnit)"
+              IsReadOnly="$(IsReadOnly)"
+              TabNavigation="$(TabNavigation)"
+              CurrentCellChanged="OnCurrentCellChanged" /&gt;
+&lt;Button Content="After the table" /&gt;
+                </x:String>
+            </controls:SamplePresenter.Xaml>
+            <controls:SamplePresenter.CSharp>
+                <x:String xml:space="preserve">
+// The current cell is where the arrow keys, Tab and F2 act.
+private void OnCurrentCellChanged(object? sender, DependencyPropertyChangedEventArgs e)
+{
+    var current = tableView.CurrentCellSlot; // null when a whole row is current
+}
+
+// Move the current cell from code; the table scrolls to it and gives it focus.
+tableView.CurrentCellSlot = new TableViewCellSlot(1, 2);
+
+// Tab leaves the table after the last cell, and at once when there are no cells
+// to step through (IsReadOnly, or SelectionUnit="Row"). Ctrl+Tab always leaves.
+// TabNavigation="Cycle" wraps Tab from the last cell to the first, so only
+// Ctrl+Tab leaves the table.
+                </x:String>
+            </controls:SamplePresenter.CSharp>
+            <controls:SamplePresenter.Substitutions>
+                <controls:CodeSubstitution Key="SelectionMode"
+                                           Value="{x:Bind tableView.SelectionMode, Mode=OneWay}" />
+                <controls:CodeSubstitution Key="SelectionUnit"
+                                           Value="{x:Bind tableView.SelectionUnit, Mode=OneWay}" />
+                <controls:CodeSubstitution Key="IsReadOnly"
+                                           Value="{x:Bind tableView.IsReadOnly, Mode=OneWay}" />
+                <controls:CodeSubstitution Key="TabNavigation"
+                                           Value="{x:Bind tableView.TabNavigation, Mode=OneWay}" />
+            </controls:SamplePresenter.Substitutions>
+        </controls:SamplePresenter>
+    </Grid>
+</Page>
