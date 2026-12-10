@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using WinUI.TableView.Extensions;
 using WinUI.TableView.Helpers;
 using WinUI.TableView.Selection;
 

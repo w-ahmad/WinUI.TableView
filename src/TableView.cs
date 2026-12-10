@@ -1109,7 +1109,7 @@ public partial class TableView : Control
             {
                 newSlot = GetNextSlot(newSlot, shiftKey);
 
-            } while (isEditing && Columns.VisibleColumns[newSlot.Column].IsEffectivelyReadOnly);
+            } while (isEditing && !Columns.VisibleColumns[newSlot.Column].CanEditCells);
 
             if (isEditing && currentCell is not null)
             {
@@ -1191,7 +1191,7 @@ public partial class TableView : Control
         var hasNext = !ctrlKey
             && CurrentCellSlot is { } slot
             && slot.IsValid(this)
-            && (isEditing || (!IsReadOnly && SelectionUnit is not TableViewSelectionUnit.Row && currentCell is not null && IsFocusWithin(currentCell)))
+            && (isEditing || (!IsReadOnly && SelectionUnit is not TableViewSelectionUnit.Row && currentCell is not null && currentCell.IsFocusWithin()))
             && TryGetNextTabSlot(slot, shiftKey, isEditing, TabNavigation is KeyboardNavigationMode.Cycle, out newSlot);
 
         if (isEditing && currentCell is not null)
@@ -1224,146 +1224,37 @@ public partial class TableView : Control
 
 #if WINDOWS
         // XAML moves focus on Tab when the key is left unhandled, but not on Ctrl+Tab.
-        return ctrlKey && TryMoveFocusOutOfTable(shiftKey);
+        return ctrlKey && TryLeaveTable(shiftKey);
 #else
-        // Uno's own Tab would walk the row headers and cells.
-        return TryMoveFocusOutOfTable(shiftKey);
+        TryLeaveTable(shiftKey);
+
+        // Handled even when focus stays: Uno's own Tab would walk the row headers and cells.
+        return true;
 #endif
     }
 
     /// <summary>
     /// Moves focus to the control after or before the table.
     /// </summary>
-    internal bool TryMoveFocusOutOfTable(bool backwards)
+    internal bool TryLeaveTable(bool backwards)
     {
+        var left = this.TryMoveFocusOutOfElement(backwards);
+
 #if !WINDOWS
-        DependencyObject child = this;
-
-        while (VisualTreeHelper.GetParent(child) is { } parent)
-        {
-            var count = VisualTreeHelper.GetChildrenCount(parent);
-            var index = 0;
-
-            while (index < count && !ReferenceEquals(VisualTreeHelper.GetChild(parent, index), child))
-            {
-                index++;
-            }
-
-            // Siblings follow one another by TabIndex, then by their place in the tree.
-            var lastKey = GetTabIndex(child);
-            var lastIndex = index;
-
-            while (true)
-            {
-                DependencyObject? next = null;
-                var nextKey = 0;
-                var nextIndex = -1;
-
-                for (var i = 0; i < count; i++)
-                {
-                    var sibling = VisualTreeHelper.GetChild(parent, i);
-                    var key = GetTabIndex(sibling);
-                    var follows = backwards
-                        ? key < lastKey || (key == lastKey && i < lastIndex)
-                        : key > lastKey || (key == lastKey && i > lastIndex);
-                    var isNearer = next is null || (backwards
-                        ? key > nextKey || (key == nextKey && i > nextIndex)
-                        : key < nextKey || (key == nextKey && i < nextIndex));
-
-                    if (follows && isNearer)
-                    {
-                        (next, nextKey, nextIndex) = (sibling, key, i);
-                    }
-                }
-
-                if (next is null)
-                {
-                    break;
-                }
-
-                var isTabStop = next is Control { IsTabStop: true, IsEnabled: true, Visibility: Visibility.Visible };
-                var target = backwards
-                    ? FocusManager.FindLastFocusableElement(next) ?? (isTabStop ? next : null)
-                    : isTabStop ? next : FocusManager.FindFirstFocusableElement(next);
-
-                if (target is UIElement element && element.Focus(FocusState.Keyboard))
-                {
-                    FocusExitCount++;
-                    return true;
-                }
-
-                (lastKey, lastIndex) = (nextKey, nextIndex);
-            }
-
-            child = parent;
-        }
-
-        // Nothing follows the table: carry on from the other end of the window, as XAML does.
-        var edge = XamlRoot?.Content is not { } root ? null
-            : backwards ? FocusManager.FindLastFocusableElement(root) : FocusManager.FindFirstFocusableElement(root);
-
-        for (var ancestor = edge; ancestor is not null; ancestor = VisualTreeHelper.GetParent(ancestor))
-        {
-            if (ReferenceEquals(ancestor, this))
-            {
-                return true;
-            }
-        }
-
-        if ((edge as UIElement)?.Focus(FocusState.Keyboard) is true)
+        if (left)
         {
             FocusExitCount++;
         }
+#endif
 
-        // Handled even when focus stays: Uno's own Tab would walk the row headers and cells.
-        return true;
+        return left;
     }
 
-    private static int GetTabIndex(DependencyObject element)
-    {
-        return element is Control control ? control.TabIndex : int.MaxValue;
-    }
-
+#if !WINDOWS
     /// <summary>
     /// Counts the times the table moved focus out of itself, so a cell's delayed focus can tell it happened.
     /// </summary>
     internal int FocusExitCount { get; private set; }
-#else
-        if (XamlRoot?.Content is not { } root)
-        {
-            return false;
-        }
-
-        // A Cycle scope would keep the move inside the table.
-        var tabNavigation = ReadLocalValue(TabNavigationProperty);
-        var isCycle = TabNavigation is KeyboardNavigationMode.Cycle;
-
-        if (isCycle)
-        {
-            TabNavigation = KeyboardNavigationMode.Once;
-        }
-
-        try
-        {
-            return FocusManager.TryMoveFocus(
-                backwards ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next,
-                new FindNextElementOptions { SearchRoot = root });
-        }
-        finally
-        {
-            if (isCycle)
-            {
-                if (tabNavigation == DependencyProperty.UnsetValue)
-                {
-                    ClearValue(TabNavigationProperty);
-                }
-                else
-                {
-                    SetValue(TabNavigationProperty, tabNavigation);
-                }
-            }
-        }
-    }
 #endif
 
     /// <summary>
@@ -1402,7 +1293,7 @@ public partial class TableView : Control
                 nextSlot = default;
                 return false;
             }
-        } while (editableOnly && columns[column].IsEffectivelyReadOnly && (row != slot.Row || column != slot.Column));
+        } while (editableOnly && !columns[column].CanEditCells && (row != slot.Row || column != slot.Column));
 
         nextSlot = new TableViewCellSlot(row, column);
         return true;
@@ -2563,7 +2454,7 @@ public partial class TableView : Control
     {
         // Read before any event is raised: a handler may move focus out of the table.
         var outer = _hadFocusBeforeSelection;
-        _hadFocusBeforeSelection ??= IsFocusWithin();
+        _hadFocusBeforeSelection ??= this.IsFocusWithin();
 
         try
         {
@@ -2715,13 +2606,13 @@ public partial class TableView : Control
         }
         else
         {
-            var hadFocus = _hadFocusBeforeSelection ?? IsFocusWithin();
+            var hadFocus = _hadFocusBeforeSelection ?? this.IsFocusWithin();
 
             DispatcherQueue.TryEnqueue(async () =>
             {
                 var row = await ScrollRowIntoView(slot.Row);
 
-                if (!hadFocus || IsFocusWithin())
+                if (!hadFocus || this.IsFocusWithin())
                 {
                     row?.Focus(FocusState.Programmatic);
                 }
@@ -2878,7 +2769,7 @@ public partial class TableView : Control
             var cell = await ScrollCellIntoView(newSlot.Value);
 
             // Focus that was moved out of the table in the meantime is not taken back.
-            var skipFocus = hadFocus && !IsFocusWithin();
+            var skipFocus = hadFocus && !this.IsFocusWithin();
             cell?.ApplyCurrentCellState(skipFocus);
 
             if (!skipFocus)
@@ -2886,27 +2777,6 @@ public partial class TableView : Control
                 cell?.Focus(FocusState.Programmatic);
             }
         }
-    }
-
-    /// <summary>
-    /// Gets whether keyboard focus is on the table, or on <paramref name="scope"/> when given, or an element inside it.
-    /// </summary>
-    internal bool IsFocusWithin(DependencyObject? scope = null)
-    {
-        scope ??= this;
-        var element = XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) as DependencyObject : null;
-
-        while (element is not null)
-        {
-            if (ReferenceEquals(element, scope))
-            {
-                return true;
-            }
-
-            element = VisualTreeHelper.GetParent(element);
-        }
-
-        return false;
     }
 
     /// <summary>

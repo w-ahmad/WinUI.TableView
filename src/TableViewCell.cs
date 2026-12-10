@@ -829,7 +829,7 @@ public partial class TableViewCell : ContentControl
             await Task.Delay(20);
 
             // Focus that was moved elsewhere in the meantime is not taken back.
-            if (IsCurrent && (!focused || TableView?.IsFocusWithin(this) is true) && Content is UIElement { IsHitTestVisible: true } element)
+            if (IsCurrent && (!focused || this.IsFocusWithin()) && Content is UIElement { IsHitTestVisible: true } element)
             {
                 element.Focus(FocusState.Pointer);
             }
@@ -916,7 +916,7 @@ public partial class TableViewCell : ContentControl
     /// <summary>
     /// Gets a value indicating whether the cell is read-only.
     /// </summary>
-    public bool IsReadOnly => TableView?.IsReadOnly is true || Column?.IsEffectivelyReadOnly is true;
+    public bool IsReadOnly => TableView?.IsReadOnly is true || Column?.CanEditCells is false;
 
     /// <summary>
     /// Gets the slot for the cell.

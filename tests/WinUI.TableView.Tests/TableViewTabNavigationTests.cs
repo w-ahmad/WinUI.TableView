@@ -9,6 +9,7 @@ using System.Collections.ObjectModel;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using WinUI.TableView.Extensions;
 using static WinUI.TableView.Tests.TableViewRowHostTestHelpers;
 
 namespace WinUI.TableView.Tests;
@@ -140,29 +141,29 @@ public class TableViewTabNavigationTests
     }
 
     [UITestMethod]
-    public async Task MoveFocusOutOfTable_GoesToTheControlAfterOrBeforeTheTable()
+    public async Task MoveFocusOut_GoesToTheControlAfterOrBeforeTheTable()
     {
         await using var host = await LoadBetweenButtonsAsync();
         var (tableView, before, after) = host;
         await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
 
-        Assert.IsTrue(tableView.TryMoveFocusOutOfTable(backwards: false));
+        Assert.IsTrue(tableView.TryMoveFocusOutOfElement(backwards: false));
         Assert.AreSame(after, FocusManager.GetFocusedElement(tableView.XamlRoot), Describe(tableView));
 
         await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
 
-        Assert.IsTrue(tableView.TryMoveFocusOutOfTable(backwards: true));
+        Assert.IsTrue(tableView.TryMoveFocusOutOfElement(backwards: true));
         Assert.AreSame(before, FocusManager.GetFocusedElement(tableView.XamlRoot), Describe(tableView));
     }
 
     [UITestMethod]
-    public async Task MoveFocusOutOfTable_WithNothingAfterTheTable_CarriesOnFromTheFirstControl()
+    public async Task MoveFocusOut_WithNothingAfterTheTable_CarriesOnFromTheFirstControl()
     {
         await using var host = await LoadBetweenButtonsAsync(withAfter: false);
         var (tableView, before, _) = host;
         await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
 
-        Assert.IsTrue(tableView.TryMoveFocusOutOfTable(backwards: false));
+        Assert.IsTrue(tableView.TryMoveFocusOutOfElement(backwards: false));
         Assert.AreSame(before, FocusManager.GetFocusedElement(tableView.XamlRoot), Describe(tableView));
     }
 
@@ -182,7 +183,7 @@ public class TableViewTabNavigationTests
     }
 
     [UITestMethod]
-    public async Task MoveFocusOutOfTable_FollowsTabIndex()
+    public async Task MoveFocusOut_FollowsTabIndex()
     {
         await using var host = await LoadBetweenButtonsAsync(tableView => tableView.TabIndex = 0);
         var (tableView, _, after) = host;
@@ -191,12 +192,12 @@ public class TableViewTabNavigationTests
         ((StackPanel)after.Parent).Children.Add(nearer);
         await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
 
-        Assert.IsTrue(tableView.TryMoveFocusOutOfTable(backwards: false));
+        Assert.IsTrue(tableView.TryMoveFocusOutOfElement(backwards: false));
         Assert.AreSame(nearer, FocusManager.GetFocusedElement(tableView.XamlRoot), Describe(tableView));
     }
 
     [UITestMethod]
-    public async Task MoveFocusOutOfTable_AfterAnEditEnds_IsNotTakenBack()
+    public async Task MoveFocusOut_AfterAnEditEnds_IsNotTakenBack()
     {
         await using var host = await LoadBetweenButtonsAsync();
         var (tableView, _, after) = host;
@@ -208,26 +209,26 @@ public class TableViewTabNavigationTests
         RequireFocus(cell.Focus(FocusState.Programmatic));
         Assert.IsTrue(tableView.EndCellEditing(TableViewEditAction.Commit, cell));
         tableView.SetIsEditing(false);
-        Assert.IsTrue(tableView.TryMoveFocusOutOfTable(backwards: false));
+        Assert.IsTrue(tableView.TryLeaveTable(backwards: false));
         await SettleAsync(tableView);
 
         Assert.AreSame(after, FocusManager.GetFocusedElement(tableView.XamlRoot), Describe(tableView));
     }
 
     [UITestMethod]
-    public async Task MoveFocusOutOfTable_LeavesACycleTableAndKeepsItsTabNavigation()
+    public async Task MoveFocusOut_LeavesACycleTableAndKeepsItsTabNavigation()
     {
         await using var host = await LoadBetweenButtonsAsync(tableView => tableView.TabNavigation = KeyboardNavigationMode.Cycle);
         var (tableView, before, after) = host;
         await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
 
-        Assert.IsTrue(tableView.TryMoveFocusOutOfTable(backwards: false));
+        Assert.IsTrue(tableView.TryMoveFocusOutOfElement(backwards: false));
         Assert.AreSame(after, FocusManager.GetFocusedElement(tableView.XamlRoot));
         Assert.AreEqual(KeyboardNavigationMode.Cycle, tableView.TabNavigation);
 
         await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
 
-        Assert.IsTrue(tableView.TryMoveFocusOutOfTable(backwards: true));
+        Assert.IsTrue(tableView.TryMoveFocusOutOfElement(backwards: true));
         Assert.AreSame(before, FocusManager.GetFocusedElement(tableView.XamlRoot));
     }
 

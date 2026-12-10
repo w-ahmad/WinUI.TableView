@@ -1,4 +1,5 @@
 ﻿using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using System;
 using System.Collections.Generic;
@@ -91,5 +92,13 @@ internal static class DependencyObjectExtensions
 
             element = parent;
         }
+    }
+
+    /// <summary>
+    /// Gets the element's <see cref="Control.TabIndex"/>, or <see cref="int.MaxValue"/> when it is not a control.
+    /// </summary>
+    internal static int GetTabIndex(this DependencyObject element)
+    {
+        return element is Control control ? control.TabIndex : int.MaxValue;
     }
 }
