@@ -159,6 +159,18 @@ public class TableViewColumnReorderTests
             "Dragging left across a collapsed column must reorder the visible columns");
     }
 
+    [UITestMethod]
+    public async Task Drop_OnHeaderEdgeOutsideContent_MovesDraggedColumn()
+    {
+        var tableView = await CreateTableViewAsync();
+        var (first, target) = (tableView.Columns[0], tableView.Columns[2]);
+
+        DragHeaderOnto(tableView, first, target, offsetFromCenter: (target.HeaderControl!.ActualWidth / 2) - 2);
+
+        Assert.AreSame(first, tableView.Columns[^1],
+            "Dropping on a header's right edge must move the dragged column after it");
+    }
+
     private static void DragHeaderOnto(TableView tableView, TableViewColumn dragged, TableViewColumn target, double offsetFromCenter)
     {
         var headerRow = tableView.FindDescendant<TableViewHeaderRow>()!;

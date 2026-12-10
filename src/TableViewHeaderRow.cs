@@ -998,17 +998,32 @@ public partial class TableViewHeaderRow : Control
     /// </summary>
     private TableViewColumnHeader? FindHeader(Point position)
     {
-        var transformedPoint = TransformToVisual(null).TransformPoint(position);
-#if WINDOWS
-        return VisualTreeHelper.FindElementsInHostCoordinates(transformedPoint, this)
-#else
-        return VisualTreeHelper.FindElementsInHostCoordinates(transformedPoint, TableView, true)
-                               .OfType<ContentPresenter>()
-                               .Where(x => x.Name is "ContentPresenter")
-                               .Select(x => x.FindAscendant<TableViewColumnHeader>() is { } header ? header : default)
-#endif
-                               .OfType<TableViewColumnHeader>()
-                               .FirstOrDefault();
+        if (_frozenHeadersPanel is null || _scrollableHeadersPanel is null || position.X < 0d || position.X > ActualWidth)
+        {
+            return null;
+        }
+
+        // The scrollable panel is clipped at the frozen panel's right edge, so that edge decides which panel is hit.
+        var frozenRight = _frozenHeadersPanel.TransformToVisual(this).TransformPoint(new Point(0, 0)).X + _frozenHeadersPanel.ActualWidth;
+        var panel = position.X < frozenRight ? _frozenHeadersPanel : _scrollableHeadersPanel;
+        var panelX = ReferenceEquals(panel, _frozenHeadersPanel)
+            ? frozenRight - panel.ActualWidth
+            : panel.TransformToVisual(this).TransformPoint(new Point(0, 0)).X;
+
+        foreach (var child in panel.Children)
+        {
+            if (child is TableViewColumnHeader { Visibility: Visibility.Visible } header)
+            {
+                var left = panelX + header.ActualOffset.X;
+
+                if (position.X >= left && position.X < left + header.ActualSize.X)
+                {
+                    return header;
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
