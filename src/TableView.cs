@@ -611,6 +611,11 @@ public partial class TableView : Control
             return RememberTouchPressedElement(pressedElement, canvasPoint);
         }
 
+        if (!TryCommitEdit(pressedElement as TableViewCell))
+        {
+            return true;
+        }
+
         if (SelectionMode is ListViewSelectionMode.None                                 // Skip selection when SelectionMode is None
             || IsDragSelecting                                                          // Skip selection when a drag is already in progress
             || canvasPoint is null                                                      // Skip selection when canvasPoint is null (e.g., pointer is outside the scroll canvas)
@@ -1350,6 +1355,76 @@ public partial class TableView : Control
         OnCellEditEnded(endArgs);
 
         return true;
+    }
+
+    /// <summary>
+    /// Commits the open edit, whichever cell holds it and whether or not that cell is still current.
+    /// </summary>
+    /// <param name="except">A cell whose own edit is left open.</param>
+    /// <returns><see langword="false"/> when a handler refused the commit; otherwise <see langword="true"/>.</returns>
+    internal bool TryCommitEdit(TableViewCell? except = null)
+    {
+        if (!IsEditing)
+        {
+            return true;
+        }
+
+        if (_editingCell is not { } cell)
+        {
+            SetIsEditing(false);
+            return true;
+        }
+
+        if (ReferenceEquals(cell, except))
+        {
+            return true;
+        }
+
+        if (!EndCellEditing(TableViewEditAction.Commit, cell))
+        {
+            return false;
+        }
+
+        SetIsEditing(false);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    protected override void OnLostFocus(RoutedEventArgs e)
+    {
+        base.OnLostFocus(e);
+
+        if (IsEditing && _editingCell is { } cell && e.OriginalSource is DependencyObject source && source.IsWithin(cell))
+        {
+            // Where focus went is only settled once the change that took it away has finished.
+            DispatcherQueue?.TryEnqueue(() => CommitEditIfFocusLeft(cell));
+        }
+    }
+
+    /// <summary>
+    /// Commits the edit of <paramref name="cell"/> when focus has moved out of the table.
+    /// </summary>
+    private void CommitEditIfFocusLeft(TableViewCell cell)
+    {
+        if (!IsEditing
+            || !ReferenceEquals(_editingCell, cell)
+            || XamlRoot is not { } xamlRoot
+            || FocusManager.GetFocusedElement(xamlRoot) is not DependencyObject focused
+            || focused.IsWithin(this))
+        {
+            return;
+        }
+
+        // An editor's own drop-down, picker or context menu takes focus without leaving the edit.
+        foreach (var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(xamlRoot))
+        {
+            if (focused.IsWithin(popup) || (popup.Child is { } child && focused.IsWithin(child)))
+            {
+                return;
+            }
+        }
+
+        TryCommitEdit();
     }
 
     /// <summary>

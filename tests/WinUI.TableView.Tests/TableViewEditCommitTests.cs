@@ -1,0 +1,170 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
+using System.Linq;
+using System.Threading.Tasks;
+using static WinUI.TableView.Tests.TableViewRowHostTestHelpers;
+
+namespace WinUI.TableView.Tests;
+
+/// <summary>
+/// An open edit is committed by a press elsewhere in the table and by focus leaving the table.
+/// </summary>
+[TestClass]
+public class TableViewEditCommitTests
+{
+    [UITestMethod]
+    public async Task CommitEdit_AfterTheCurrentCellWasCleared_EndsTheEdit()
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+
+        try
+        {
+            var cell = await BeginEditAsync(tableView, "Edited");
+            var ending = 0;
+            var ended = 0;
+            tableView.CellEditEnding += (_, _) => ending++;
+            tableView.CellEditEnded += (_, _) => ended++;
+
+            // What a press on a row does before it selects.
+            tableView.CurrentCellSlot = null;
+
+            Assert.IsTrue(tableView.TryCommitEdit());
+            Assert.IsFalse(tableView.IsEditing);
+            Assert.AreEqual(1, ending);
+            Assert.AreEqual(1, ended);
+            Assert.AreEqual("Edited", ((HostItem)tableView.Items[0]).Name);
+            Assert.IsNotInstanceOfType<TextBox>(cell.Content);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
+    public async Task CommitEdit_RefusedByAHandler_KeepsTheEditOpen()
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+
+        try
+        {
+            var cell = await BeginEditAsync(tableView, "Edited");
+            tableView.CellEditEnding += (_, e) => e.Cancel = true;
+            tableView.CurrentCellSlot = null;
+
+            Assert.IsFalse(tableView.TryCommitEdit());
+            Assert.IsTrue(tableView.IsEditing);
+            Assert.IsInstanceOfType<TextBox>(cell.Content);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
+    public async Task CommitEdit_ExceptTheEditingCell_KeepsTheEditOpen()
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+
+        try
+        {
+            var cell = await BeginEditAsync(tableView, "Edited");
+            var other = tableView.GetCellFromSlot(new TableViewCellSlot(1, 0))!;
+
+            Assert.IsTrue(tableView.TryCommitEdit(cell));
+            Assert.IsTrue(tableView.IsEditing);
+
+            Assert.IsTrue(tableView.TryCommitEdit(other));
+            Assert.IsFalse(tableView.IsEditing);
+            Assert.IsFalse(tableView.Rows.SelectMany(row => row.Cells).Any(c => c.Content is TextBox));
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
+    public async Task FocusMovedOutOfTheTable_CommitsTheEdit()
+    {
+        var (tableView, _, after) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+
+        try
+        {
+            var cell = await BeginEditAsync(tableView, "Edited");
+            var ended = 0;
+            tableView.CellEditEnded += (_, e) => ended += e.EditAction is TableViewEditAction.Commit ? 1 : 0;
+            RequireFocus(((TextBox)cell.Content).Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            RequireFocus(after.Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            Assert.IsFalse(tableView.IsEditing);
+            Assert.AreEqual(1, ended);
+            Assert.AreEqual("Edited", ((HostItem)tableView.Items[0]).Name);
+            Assert.IsNotInstanceOfType<TextBox>(cell.Content);
+            Assert.AreSame(after, FocusManager.GetFocusedElement(tableView.XamlRoot!));
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
+    public async Task FocusMovedWithinTheTable_KeepsTheEditOpen()
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+
+        try
+        {
+            var cell = await BeginEditAsync(tableView, "Edited");
+            RequireFocus(((TextBox)cell.Content).Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            RequireFocus(cell.Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            Assert.IsTrue(tableView.IsEditing);
+            Assert.IsInstanceOfType<TextBox>(cell.Content);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    private static async Task<TableViewCell> BeginEditAsync(TableView tableView, string text)
+    {
+        tableView.CurrentCellSlot = new TableViewCellSlot(0, 0);
+        await SettleAsync(tableView);
+
+        var cell = tableView.GetCellFromSlot(new TableViewCellSlot(0, 0))!;
+        Assert.IsTrue(cell.BeginCellEditing(new RoutedEventArgs()));
+        await SettleAsync(tableView);
+
+        Assert.IsTrue(tableView.IsEditing, "Precondition: the cell is editing");
+        ((TextBox)cell.Content).Text = text;
+
+        return cell;
+    }
+
+    private static void RequireFocus(bool focused)
+    {
+        if (!focused)
+        {
+            Assert.Inconclusive("The test window cannot take keyboard focus here.");
+        }
+    }
+
+    private static async Task SettleAsync(TableView tableView)
+    {
+        await Task.Delay(120);
+        await WaitForLayoutAsync(tableView);
+    }
+}

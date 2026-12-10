@@ -539,17 +539,7 @@ public partial class TableViewCell : ContentControl
     /// False if the current edit operation can not be ended.</returns>
     private bool TryEndCurrentCellEdit()
     {
-        if ((TableView?.IsEditing ?? false) &&
-             TableView.CurrentCellSlot != Slot &&
-             TableView.CurrentCellSlot.HasValue &&
-             TableView.GetCellFromSlot(TableView.CurrentCellSlot.Value) is { } currentCell)
-        {
-            if (!TableView.EndCellEditing(TableViewEditAction.Commit, currentCell)) return false;
-
-            TableView.SetIsEditing(false);
-        }
-
-        return true;
+        return TableView?.TryCommitEdit(this) ?? true;
     }
 
     /// <inheritdoc/>
@@ -657,10 +647,14 @@ public partial class TableViewCell : ContentControl
     internal void EndEditing(TableViewEditAction editAction)
     {
         Column?.EndCellEditing(this, Row?.Content, editAction, _uneditedValue);
+#if !WINDOWS
+        // Focus that had already left the cell is not brought back to it.
+        var hadFocus = this.IsFocusWithin();
+#endif
         SetElement();
 
 #if !WINDOWS
-        if (IsCurrent)
+        if (IsCurrent && hadFocus)
         {
             // Uno moves focus out of the table when the focused editor is removed; this is where it went.
             var focusedAtEnd = XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) : null;
