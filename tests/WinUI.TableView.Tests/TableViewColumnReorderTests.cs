@@ -184,6 +184,44 @@ public class TableViewColumnReorderTests
         AssertCellsMatchWidth(tableView, column, newWidth);
     }
 
+    [UITestMethod]
+    public async Task Drop_WithLeadingColumnCollapsed_MovesDraggedColumn()
+    {
+        var tableView = await CreateTableViewAsync();
+        var (hidden, first, second) = (tableView.Columns[0], tableView.Columns[1], tableView.Columns[2]);
+        hidden.Visibility = Visibility.Collapsed;
+        tableView.UpdateLayout();
+
+        TableViewColumn? reordered = null;
+        tableView.ColumnReordered += (_, e) => reordered = e.Column;
+
+        DragHeaderOnto(tableView, second, first, offsetFromCenter: -6);
+
+        CollectionAssert.AreEqual(new[] { hidden, second, first }, tableView.Columns.ToArray(),
+            "The dragged column must move, and the collapsed column must stay in place");
+        Assert.AreSame(second, reordered, "ColumnReordered must report the dragged column");
+    }
+
+    [UITestMethod]
+    public async Task Drop_AcrossCollapsedMiddleColumn_MovesDraggedColumn()
+    {
+        var tableView = await CreateTableViewAsync();
+        var (first, hidden, last) = (tableView.Columns[0], tableView.Columns[1], tableView.Columns[2]);
+        hidden.Visibility = Visibility.Collapsed;
+        tableView.UpdateLayout();
+
+        DragHeaderOnto(tableView, first, last, offsetFromCenter: 6);
+
+        CollectionAssert.AreEqual(new[] { last, first }, tableView.Columns.VisibleColumns.ToArray(),
+            "Dragging right across a collapsed column must reorder the visible columns");
+        tableView.UpdateLayout();
+
+        DragHeaderOnto(tableView, first, last, offsetFromCenter: -6);
+
+        CollectionAssert.AreEqual(new[] { first, last }, tableView.Columns.VisibleColumns.ToArray(),
+            "Dragging left across a collapsed column must reorder the visible columns");
+    }
+
     private static void DragHeaderOnto(TableView tableView, TableViewColumn dragged, TableViewColumn target, double offsetFromCenter)
     {
         var headerRow = tableView.FindDescendant<TableViewHeaderRow>()!;

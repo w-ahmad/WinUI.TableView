@@ -984,7 +984,9 @@ public partial class TableViewHeaderRow : Control
             if (reorderingArgs.Cancel) return;
 
             TableView.DeselectAll();
-            TableView.Columns.Move(sourceIndex, dropIndex);
+            // sourceIndex and dropIndex are visible-column indices; Move expects indices in the full collection.
+            var columns = TableView.Columns;
+            columns.Move(columns.IndexOf(column), columns.IndexOf(columns.VisibleColumns[dropIndex]));
 
             var reorderedArgs = new TableViewColumnReorderedEventArgs(column, dropIndex);
             TableView.OnColumnReordered(reorderedArgs);
