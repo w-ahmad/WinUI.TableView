@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using System;
+using WinUI.TableView.Extensions;
 
 namespace WinUI.TableView;
 
@@ -117,11 +118,15 @@ public partial class TableView
     {
         base.OnTapped(e);
 
-        if (e.PointerDeviceType is not PointerDeviceType.Touch || _touchPressedElement is not { } element) return;
+        if (e.PointerDeviceType is not PointerDeviceType.Touch) return;
 
+        var element = _touchPressedElement;
         _touchPressedElement = null;
 
-        if (!TryCommitEdit(element as TableViewCell)) return;
+        // A touch press may start a scroll, so a tap rather than the press commits the edit; a tap in the editor doesn't.
+        var tappedEditor = _editingCell is { } cell && e.OriginalSource is DependencyObject source && source.IsWithin(cell);
+
+        if ((!tappedEditor && !TryCommitEdit(element as TableViewCell)) || element is null) return;
 
         SetSelectionStart(element);
         SelectPressed(SelectionMode is ListViewSelectionMode.Multiple);

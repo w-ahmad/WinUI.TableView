@@ -1,5 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
@@ -66,7 +68,7 @@ public class TableViewEditCommitTests
     }
 
     [UITestMethod]
-    public async Task CommitEdit_ExceptTheEditingCell_KeepsTheEditOpen()
+    public async Task CommitEdit_KeepingTheEditingCellOpen_KeepsTheEditOpen()
     {
         var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
 
@@ -137,6 +139,137 @@ public class TableViewEditCommitTests
         {
             await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
         }
+    }
+
+    [UITestMethod]
+    public async Task FocusMovedIntoAFlyoutOpenedFromTheEditor_KeepsTheEditOpen_UntilItLeavesTheTable()
+    {
+        var (tableView, _, after) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+        var flyout = new Flyout { Content = new Button { Content = "In flyout" } };
+
+        try
+        {
+            var cell = await BeginEditAsync(tableView, "Edited");
+            flyout.ShowAt((FrameworkElement)cell.Content);
+            await SettleAsync(tableView);
+            RequireFocus(((Button)flyout.Content).Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            Assert.IsTrue(tableView.IsEditing, "Focus in a flyout opened over the table");
+
+            RequireFocus(after.Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            Assert.IsFalse(tableView.IsEditing, "Focus moved from the flyout out of the table");
+            Assert.AreEqual("Edited", ((HostItem)tableView.Items[0]).Name);
+        }
+        finally
+        {
+            flyout.Hide();
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
+    public async Task FocusMovedIntoTheEditorsDropDown_KeepsTheEditOpen()
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync(table =>
+            table.Columns.Insert(0, new TableViewComboBoxColumn
+            {
+                Header = "Combo",
+                Width = new GridLength(150),
+                ItemsSource = new[] { "Item 0", "Other" },
+                Binding = new Binding { Path = new PropertyPath(nameof(HostItem.Name)) }
+            }));
+
+        try
+        {
+            tableView.CurrentCellSlot = new TableViewCellSlot(0, 0);
+            await SettleAsync(tableView);
+            var cell = tableView.GetCellFromSlot(new TableViewCellSlot(0, 0))!;
+            Assert.IsTrue(cell.BeginCellEditing(new RoutedEventArgs()));
+            await SettleAsync(tableView);
+
+            var comboBox = (ComboBox)cell.Content;
+            comboBox.IsDropDownOpen = true;
+            await SettleAsync(tableView);
+            await Task.Delay(300);
+
+            if (FocusManager.GetFocusedElement(tableView.XamlRoot!) is not ComboBoxItem)
+            {
+                Assert.Inconclusive("The drop-down did not take focus here.");
+            }
+
+            Assert.IsTrue(tableView.IsEditing);
+            comboBox.IsDropDownOpen = false;
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
+    public async Task FocusMovedToAnotherControlInAPopupHostingTheTable_CommitsTheEdit()
+    {
+        var placeholder = new Grid();
+        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(placeholder);
+
+        var tableView = new TableView
+        {
+            Width = 400,
+            Height = 200,
+            RowHeight = 40,
+            AutoGenerateColumns = false,
+            ItemsSource = new System.Collections.ObjectModel.ObservableCollection<HostItem>(
+                Enumerable.Range(0, 3).Select(i => new HostItem { Id = i, Name = $"Item {i}" }))
+        };
+        tableView.Columns.Add(new TableViewTextColumn
+        {
+            Header = "Name",
+            Width = new GridLength(200),
+            Binding = new Binding { Path = new PropertyPath(nameof(HostItem.Name)) }
+        });
+
+        var after = new Button { Content = "After" };
+        var panel = new StackPanel();
+        panel.Children.Add(tableView);
+        panel.Children.Add(after);
+        var popup = new Popup { XamlRoot = placeholder.XamlRoot, IsLightDismissEnabled = true, Child = panel };
+
+        try
+        {
+            popup.IsOpen = true;
+            await SettleAsync(tableView);
+            await SettleAsync(tableView);
+
+            var cell = await BeginEditAsync(tableView, "Edited");
+            RequireFocus(((TextBox)cell.Content).Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            RequireFocus(after.Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            Assert.IsFalse(tableView.IsEditing);
+            Assert.AreEqual("Edited", ((HostItem)tableView.Items[0]).Name);
+        }
+        finally
+        {
+            popup.IsOpen = false;
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(placeholder);
+        }
+    }
+
+    [UITestMethod]
+    public async Task Unloading_LeavesEditMode()
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+        await BeginEditAsync(tableView, "Edited");
+
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+
+        Assert.IsFalse(tableView.IsEditing);
+        Assert.AreEqual("Edited", ((HostItem)tableView.Items[0]).Name);
     }
 
     private static async Task<TableViewCell> BeginEditAsync(TableView tableView, string text)

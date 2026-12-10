@@ -1360,9 +1360,9 @@ public partial class TableView : Control
     /// <summary>
     /// Commits the open edit, whichever cell holds it and whether or not that cell is still current.
     /// </summary>
-    /// <param name="except">A cell whose own edit is left open.</param>
+    /// <param name="keepOpenFor">A cell whose own edit is left open.</param>
     /// <returns><see langword="false"/> when a handler refused the commit; otherwise <see langword="true"/>.</returns>
-    internal bool TryCommitEdit(TableViewCell? except = null)
+    internal bool TryCommitEdit(TableViewCell? keepOpenFor = null)
     {
         if (!IsEditing)
         {
@@ -1375,7 +1375,7 @@ public partial class TableView : Control
             return true;
         }
 
-        if (ReferenceEquals(cell, except))
+        if (ReferenceEquals(cell, keepOpenFor))
         {
             return true;
         }
@@ -1389,25 +1389,27 @@ public partial class TableView : Control
         return true;
     }
 
-    /// <inheritdoc/>
-    protected override void OnLostFocus(RoutedEventArgs e)
+    /// <summary>
+    /// Watches focus while a cell is editing; focus can leave from the editor's popups, which are outside the table.
+    /// </summary>
+    private void OnFocusManagerGotFocus(object? sender, FocusManagerGotFocusEventArgs e)
     {
-        base.OnLostFocus(e);
-
-        if (IsEditing && _editingCell is { } cell && e.OriginalSource is DependencyObject source && source.IsWithin(cell))
+        if (e.NewFocusedElement is DependencyObject focused && focused.IsWithin(this))
         {
-            // Where focus went is only settled once the change that took it away has finished.
-            DispatcherQueue?.TryEnqueue(() => CommitEditIfFocusLeft(cell));
+            return;
         }
+
+        // Where focus went is only settled once the change that moved it has finished.
+        DispatcherQueue?.TryEnqueue(CommitEditIfFocusLeft);
     }
 
     /// <summary>
-    /// Commits the edit of <paramref name="cell"/> when focus has moved out of the table.
+    /// Commits the open edit when focus has moved out of the table and out of the editor's popups.
     /// </summary>
-    private void CommitEditIfFocusLeft(TableViewCell cell)
+    private void CommitEditIfFocusLeft()
     {
         if (!IsEditing
-            || !ReferenceEquals(_editingCell, cell)
+            || _editingCell is not { } cell
             || XamlRoot is not { } xamlRoot
             || FocusManager.GetFocusedElement(xamlRoot) is not DependencyObject focused
             || focused.IsWithin(this))
@@ -1415,16 +1417,30 @@ public partial class TableView : Control
             return;
         }
 
-        // An editor's own drop-down, picker or context menu takes focus without leaving the edit.
         foreach (var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(xamlRoot))
         {
             if (focused.IsWithin(popup) || (popup.Child is { } child && focused.IsWithin(child)))
             {
-                return;
+                if (IsEditorPopup(popup, cell))
+                {
+                    return;
+                }
+
+                break;
             }
         }
 
         TryCommitEdit();
+    }
+
+    /// <summary>
+    /// Gets whether a popup belongs to the edit: a drop-down in the editor's template, or a flyout opened over the
+    /// table, such as a picker or a context menu. A dialog or popup that hosts the table is not one.
+    /// </summary>
+    private bool IsEditorPopup(Popup popup, TableViewCell cell)
+    {
+        return popup.IsWithin(cell)
+            || (popup.IsLightDismissEnabled && (popup.Child is not { } child || !this.IsWithin(child)));
     }
 
     /// <summary>
@@ -1649,9 +1665,10 @@ public partial class TableView : Control
         StopAutoScroll();
         StopColumnTimers();
 
-        if (IsEditing && CurrentCellSlot.HasValue && GetCellFromSlot(CurrentCellSlot.Value) is { } currentCell)
+        if (IsEditing)
         {
-            currentCell.EndEditing(TableViewEditAction.Commit);
+            _editingCell?.EndEditing(TableViewEditAction.Commit);
+            SetIsEditing(false);
         }
 
         SuspendItemsSource();
@@ -3848,6 +3865,15 @@ public partial class TableView : Control
 
         IsEditing = value;
         UpdateCornerButtonState();
+
+        if (value)
+        {
+            FocusManager.GotFocus += OnFocusManagerGotFocus;
+        }
+        else
+        {
+            FocusManager.GotFocus -= OnFocusManagerGotFocus;
+        }
     }
 
     /// <summary>

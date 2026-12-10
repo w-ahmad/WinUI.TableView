@@ -152,6 +152,12 @@ public partial class TableViewGroupHeaderRow : ContentControl
     {
         base.OnPointerPressed(e);
 
+        // Touch commits on the tap instead, since the press may start a scroll.
+        if (e.Pointer.PointerDeviceType is not Microsoft.UI.Input.PointerDeviceType.Touch)
+        {
+            TableView?.TryCommitEdit();
+        }
+
         // A header is not a data row: pressing it must not start a row selection or a drag rectangle, which is
         // what the table does with a press that reaches it unhandled.
         e.Handled = true;
