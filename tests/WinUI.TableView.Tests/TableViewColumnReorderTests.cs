@@ -121,6 +121,55 @@ public class TableViewColumnReorderTests
             "The moved column's header must sit at the column's new position");
     }
 
+    [UITestMethod]
+    public async Task Drop_WithLeadingColumnCollapsed_MovesDraggedColumn()
+    {
+        var tableView = await CreateTableViewAsync();
+        var (hidden, first, second) = (tableView.Columns[0], tableView.Columns[1], tableView.Columns[2]);
+        hidden.Visibility = Visibility.Collapsed;
+        tableView.UpdateLayout();
+
+        TableViewColumn? reordered = null;
+        tableView.ColumnReordered += (_, e) => reordered = e.Column;
+
+        DragHeaderOnto(tableView, second, first, offsetFromCenter: -6);
+
+        CollectionAssert.AreEqual(new[] { hidden, second, first }, tableView.Columns.ToArray(),
+            "The dragged column must move, and the collapsed column must stay in place");
+        Assert.AreSame(second, reordered, "ColumnReordered must report the dragged column");
+    }
+
+    [UITestMethod]
+    public async Task Drop_AcrossCollapsedMiddleColumn_MovesDraggedColumn()
+    {
+        var tableView = await CreateTableViewAsync();
+        var (first, hidden, last) = (tableView.Columns[0], tableView.Columns[1], tableView.Columns[2]);
+        hidden.Visibility = Visibility.Collapsed;
+        tableView.UpdateLayout();
+
+        DragHeaderOnto(tableView, first, last, offsetFromCenter: 6);
+
+        CollectionAssert.AreEqual(new[] { last, first }, tableView.Columns.VisibleColumns.ToArray(),
+            "Dragging right across a collapsed column must reorder the visible columns");
+        tableView.UpdateLayout();
+
+        DragHeaderOnto(tableView, first, last, offsetFromCenter: -6);
+
+        CollectionAssert.AreEqual(new[] { first, last }, tableView.Columns.VisibleColumns.ToArray(),
+            "Dragging left across a collapsed column must reorder the visible columns");
+    }
+
+    private static void DragHeaderOnto(TableView tableView, TableViewColumn dragged, TableViewColumn target, double offsetFromCenter)
+    {
+        var headerRow = tableView.FindDescendant<TableViewHeaderRow>()!;
+        var targetHeader = target.HeaderControl!;
+        var targetX = targetHeader.TransformToVisual(headerRow).TransformPoint(new Point(0, 0)).X;
+        var position = targetX + (targetHeader.ActualWidth / 2) + offsetFromCenter;
+
+        headerRow.ShowColumnDropIndicator(position, new RenderTargetBitmap());
+        headerRow.ColumnDropCompleted(dragged, applyDrop: true);
+    }
+
 #if WINDOWS
     [UITestMethod]
     public async Task DropOnOriginalPosition_ThenResize_CellsFollowHeaderWidth()
@@ -182,55 +231,6 @@ public class TableViewColumnReorderTests
         Assert.AreEqual(newWidth, column.HeaderControl.Width, 0.01,
             "Setting a moved column's Width must resize its header");
         AssertCellsMatchWidth(tableView, column, newWidth);
-    }
-
-    [UITestMethod]
-    public async Task Drop_WithLeadingColumnCollapsed_MovesDraggedColumn()
-    {
-        var tableView = await CreateTableViewAsync();
-        var (hidden, first, second) = (tableView.Columns[0], tableView.Columns[1], tableView.Columns[2]);
-        hidden.Visibility = Visibility.Collapsed;
-        tableView.UpdateLayout();
-
-        TableViewColumn? reordered = null;
-        tableView.ColumnReordered += (_, e) => reordered = e.Column;
-
-        DragHeaderOnto(tableView, second, first, offsetFromCenter: -6);
-
-        CollectionAssert.AreEqual(new[] { hidden, second, first }, tableView.Columns.ToArray(),
-            "The dragged column must move, and the collapsed column must stay in place");
-        Assert.AreSame(second, reordered, "ColumnReordered must report the dragged column");
-    }
-
-    [UITestMethod]
-    public async Task Drop_AcrossCollapsedMiddleColumn_MovesDraggedColumn()
-    {
-        var tableView = await CreateTableViewAsync();
-        var (first, hidden, last) = (tableView.Columns[0], tableView.Columns[1], tableView.Columns[2]);
-        hidden.Visibility = Visibility.Collapsed;
-        tableView.UpdateLayout();
-
-        DragHeaderOnto(tableView, first, last, offsetFromCenter: 6);
-
-        CollectionAssert.AreEqual(new[] { last, first }, tableView.Columns.VisibleColumns.ToArray(),
-            "Dragging right across a collapsed column must reorder the visible columns");
-        tableView.UpdateLayout();
-
-        DragHeaderOnto(tableView, first, last, offsetFromCenter: -6);
-
-        CollectionAssert.AreEqual(new[] { first, last }, tableView.Columns.VisibleColumns.ToArray(),
-            "Dragging left across a collapsed column must reorder the visible columns");
-    }
-
-    private static void DragHeaderOnto(TableView tableView, TableViewColumn dragged, TableViewColumn target, double offsetFromCenter)
-    {
-        var headerRow = tableView.FindDescendant<TableViewHeaderRow>()!;
-        var targetHeader = target.HeaderControl!;
-        var targetX = targetHeader.TransformToVisual(headerRow).TransformPoint(new Point(0, 0)).X;
-        var position = targetX + (targetHeader.ActualWidth / 2) + offsetFromCenter;
-
-        headerRow.ShowColumnDropIndicator(position, new RenderTargetBitmap());
-        headerRow.ColumnDropCompleted(dragged, applyDrop: true);
     }
 
     private static void AssertCellsMatchWidth(TableView tableView, TableViewColumn column, double expectedWidth)
