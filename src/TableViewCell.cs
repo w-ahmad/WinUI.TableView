@@ -662,14 +662,17 @@ public partial class TableViewCell : ContentControl
 #if !WINDOWS
         if (IsCurrent)
         {
-            var focusExits = TableView?.FocusExitCount;
+            // Uno moves focus out of the table when the focused editor is removed; this is where it went.
+            var focusedAtEnd = XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) : null;
 
             DispatcherQueue.TryEnqueue(async () =>
             {
                 await Task.Delay(20);
 
-                // Tab may have ended the edit and moved focus out of the table.
-                if (TableView?.FocusExitCount == focusExits)
+                var focused = XamlRoot is { } root ? FocusManager.GetFocusedElement(root) : null;
+
+                // Focus that was moved out of the table since then is not taken back.
+                if (focused is null || ReferenceEquals(focused, focusedAtEnd) || TableView?.IsFocusWithin() is true)
                 {
                     Focus(FocusState.Pointer);
                 }

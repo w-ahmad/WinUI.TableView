@@ -1224,38 +1224,14 @@ public partial class TableView : Control
 
 #if WINDOWS
         // XAML moves focus on Tab when the key is left unhandled, but not on Ctrl+Tab.
-        return ctrlKey && TryLeaveTable(shiftKey);
+        return ctrlKey && this.TryMoveFocusOutOfElement(shiftKey);
 #else
-        TryLeaveTable(shiftKey);
+        this.TryMoveFocusOutOfElement(shiftKey);
 
         // Handled even when focus stays: Uno's own Tab would walk the row headers and cells.
         return true;
 #endif
     }
-
-    /// <summary>
-    /// Moves focus to the control after or before the table.
-    /// </summary>
-    internal bool TryLeaveTable(bool backwards)
-    {
-        var left = this.TryMoveFocusOutOfElement(backwards);
-
-#if !WINDOWS
-        if (left)
-        {
-            FocusExitCount++;
-        }
-#endif
-
-        return left;
-    }
-
-#if !WINDOWS
-    /// <summary>
-    /// Counts the times the table moved focus out of itself, so a cell's delayed focus can tell it happened.
-    /// </summary>
-    internal int FocusExitCount { get; private set; }
-#endif
 
     /// <summary>
     /// Gets the cell a Tab away from <paramref name="slot"/>. Past the first or last cell there is none,

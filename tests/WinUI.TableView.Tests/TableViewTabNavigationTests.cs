@@ -209,11 +209,50 @@ public class TableViewTabNavigationTests
         RequireFocus(cell.Focus(FocusState.Programmatic));
         Assert.IsTrue(tableView.EndCellEditing(TableViewEditAction.Commit, cell));
         tableView.SetIsEditing(false);
-        Assert.IsTrue(tableView.TryLeaveTable(backwards: false));
+        Assert.IsTrue(tableView.TryMoveFocusOutOfElement(backwards: false));
         await SettleAsync(tableView);
 
         Assert.AreSame(after, FocusManager.GetFocusedElement(tableView.XamlRoot), Describe(tableView));
     }
+
+    [UITestMethod]
+    public async Task FocusMovedOutByACellEditEndedHandler_IsNotTakenBack()
+    {
+        await using var host = await LoadBetweenButtonsAsync();
+        var (tableView, _, after) = host;
+        await FocusCellAsync(tableView, new TableViewCellSlot(1, 1));
+        var cell = tableView.GetCellFromSlot(new TableViewCellSlot(1, 1))!;
+        Assert.IsTrue(cell.BeginCellEditing(new RoutedEventArgs()));
+        await SettleAsync(tableView);
+        tableView.CellEditEnded += (_, _) => after.Focus(FocusState.Programmatic);
+
+        // What Escape does.
+        RequireFocus(cell.Focus(FocusState.Programmatic));
+        Assert.IsTrue(tableView.EndCellEditing(TableViewEditAction.Cancel, cell));
+        tableView.SetIsEditing(false);
+        await SettleAsync(tableView);
+
+        Assert.AreSame(after, FocusManager.GetFocusedElement(tableView.XamlRoot), Describe(tableView));
+    }
+
+#if !WINDOWS
+    [UITestMethod]
+    public async Task FocusMovedOutByUnoWhenAnEditorIsRemoved_ComesBackToTheCell()
+    {
+        await using var host = await LoadBetweenButtonsAsync();
+        var (tableView, _, _) = host;
+        await FocusCellAsync(tableView, new TableViewCellSlot(1, 1));
+        var cell = tableView.GetCellFromSlot(new TableViewCellSlot(1, 1))!;
+        Assert.IsTrue(cell.BeginCellEditing(new RoutedEventArgs()));
+        await SettleAsync(tableView);
+
+        Assert.IsTrue(tableView.EndCellEditing(TableViewEditAction.Commit, cell));
+        tableView.SetIsEditing(false);
+        await SettleAsync(tableView);
+
+        Assert.AreSame(cell, FocusManager.GetFocusedElement(tableView.XamlRoot), Describe(tableView));
+    }
+#endif
 
     [UITestMethod]
     public async Task MoveFocusOut_LeavesACycleTableAndKeepsItsTabNavigation()
