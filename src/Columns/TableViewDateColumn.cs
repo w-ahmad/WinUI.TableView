@@ -40,10 +40,12 @@ public partial class TableViewDateColumn : TableViewBoundColumn
     /// <returns>A TextBlock element.</returns>
     public override FrameworkElement GenerateElement(TableViewCell cell, object? dataItem)
     {
-        var textBlock = new TextBlock
+        var textBlock = new TextBlock();
+
+        if (ElementStyle is null)
         {
-            Margin = new Thickness(12, 0, 12, 0),
-        };
+            textBlock.Margin = new Thickness(12, 0, 12, 0);
+        }
 
         textBlock.SetValue(DateTimeFormatHelper.FormatProperty, DateFormat);
         textBlock.SetBinding(DateTimeFormatHelper.ValueProperty, Binding);
@@ -80,9 +82,14 @@ public partial class TableViewDateColumn : TableViewBoundColumn
             DayOfWeekFormat = DayOfWeekFormat,
             FirstDayOfWeek = FirstDayOfWeek,
             SourceType = GetSourcePropertyType(dataItem),
-            VerticalAlignment = VerticalAlignment.Stretch,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
         };
+
+        if (EditingElementStyle is null)
+        {
+            timePicker.VerticalAlignment = VerticalAlignment.Stretch;
+            timePicker.HorizontalAlignment = HorizontalAlignment.Stretch;
+        }
+
         timePicker.SetBinding(TableViewDatePicker.SelectedDateProperty, Binding);
 
         return timePicker;

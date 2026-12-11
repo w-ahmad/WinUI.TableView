@@ -693,10 +693,12 @@ public partial class TableViewCell : ContentControl
         if (_isPlainTextElement
             && Column is TableViewTextColumn textColumn
             && textColumn.GetType() == typeof(TableViewTextColumn)
-            && Content is TextBlock textBlock)
+            && Content is TextBlock textBlock
+            && textColumn.ElementStyle is var textStyle
+            && (_elementStyle is null) == (textStyle is null)) // a text block has the defaults only without a style
         {
             textBlock.SetBinding(TextBlock.TextProperty, textColumn.Binding);
-            SetElementStyle(textBlock, textColumn.ElementStyle ?? textColumn.DefaultElementStyle);
+            SetElementStyle(textBlock, textStyle);
             _autoWidthDirty = true;
             return;
         }
@@ -707,7 +709,7 @@ public partial class TableViewCell : ContentControl
         _isPlainTextElement = element is TextBlock && Column?.GetType() == typeof(TableViewTextColumn);
 
         if (element is not null && Column is TableViewBoundColumn boundColumn
-            && (boundColumn.ElementStyle ?? boundColumn.DefaultElementStyle) is { } style)
+            && (boundColumn.ElementStyle ?? boundColumn.GetDefaultElementStyle(element)) is { } style)
         {
             SetElementStyle(element, style);
         }

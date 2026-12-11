@@ -68,18 +68,20 @@ For bound column types, use [`ElementStyle`](xref:WinUI.TableView.TableViewBound
 ```xml
 <tv:TableViewTextColumn Header="Notes" Binding="{Binding Notes}">
     <tv:TableViewTextColumn.ElementStyle>
-        <Style TargetType="TextBlock">
+        <Style TargetType="TextBlock" BasedOn="{StaticResource DefaultTableViewTextBlockElementStyle}">
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             <Setter Property="FontStyle" Value="Italic" />
         </Style>
     </tv:TableViewTextColumn.ElementStyle>
     <tv:TableViewTextColumn.EditingElementStyle>
-        <Style TargetType="TextBox">
+        <Style TargetType="TextBox" BasedOn="{StaticResource DefaultTableViewTextBoxEditingElementStyle}">
             <Setter Property="MaxLength" Value="200" />
         </Style>
     </tv:TableViewTextColumn.EditingElementStyle>
 </tv:TableViewTextColumn>
 ```
+
+A style set here replaces the column's defaults for the element, such as its margin and alignment. Base your style on the matching default style, as above, to keep them. See [Default element styles](column-types.md#default-element-styles) for the keys and how to make them available to your app.
 
 ## Alternating row colors
 

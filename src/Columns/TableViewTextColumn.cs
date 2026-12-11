@@ -18,10 +18,13 @@ public partial class TableViewTextColumn : TableViewBoundColumn
     /// <returns>A TextBlock element.</returns>
     public override FrameworkElement GenerateElement(TableViewCell cell, object? dataItem)
     {
-        var textBlock = new TextBlock
+        var textBlock = new TextBlock();
+
+        if (ElementStyle is null)
         {
-            Margin = new Thickness(12, 0, 12, 0),
-        };
+            textBlock.Margin = new Thickness(12, 0, 12, 0);
+        }
+
         textBlock.SetBinding(TextBlock.TextProperty, Binding);
         return textBlock;
     }

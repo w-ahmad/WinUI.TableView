@@ -237,16 +237,52 @@ To enable sorting or filtering on a [`TableViewTemplateColumn`](xref:WinUI.Table
 ```xml
 <tv:TableViewTextColumn Header="Name" Binding="{Binding Name}">
     <tv:TableViewTextColumn.ElementStyle>
-        <Style TargetType="TextBlock">
+        <Style TargetType="TextBlock" BasedOn="{StaticResource DefaultTableViewTextBlockElementStyle}">
             <Setter Property="FontWeight" Value="Bold" />
         </Style>
     </tv:TableViewTextColumn.ElementStyle>
     <tv:TableViewTextColumn.EditingElementStyle>
-        <Style TargetType="TextBox">
+        <Style TargetType="TextBox" BasedOn="{StaticResource DefaultTableViewTextBoxEditingElementStyle}">
             <Setter Property="Background" Value="LightYellow" />
         </Style>
     </tv:TableViewTextColumn.EditingElementStyle>
 </tv:TableViewTextColumn>
+```
+
+### Default element styles
+
+The built-in columns give their elements what they need to sit well in a cell, such as the `12,0,12,0` margin of a `TextBlock`. A column whose `ElementStyle` or `EditingElementStyle` is not set applies these defaults itself. The library also publishes them as styles, so a style of your own can build on them. Columns that show the same kind of element share one style.
+
+| Key | Target type | Used by |
+|---|---|---|
+| `DefaultTableViewTextBlockElementStyle` | `TextBlock` | Text, combo box, date and time columns |
+| `DefaultTableViewNumberTextBlockElementStyle` | `TextBlock` | Number column (based on `DefaultTableViewTextBlockElementStyle`, right-aligned) |
+| `DefaultTableViewCheckBoxElementStyle` | `CheckBox` | Check box column |
+| `DefaultTableViewToggleSwitchElementStyle` | `ToggleSwitch` | Toggle switch column |
+| `DefaultTableViewHyperlinkButtonElementStyle` | `HyperlinkButton` | Hyperlink column |
+| `DefaultTableViewTextBoxEditingElementStyle` | `TextBox` | Text and hyperlink columns |
+| `DefaultTableViewNumberBoxEditingElementStyle` | `NumberBox` | Number column |
+| `DefaultTableViewComboBoxEditingElementStyle` | `ComboBox` | Combo box column |
+| `DefaultTableViewDatePickerEditingElementStyle` | `TableViewDatePicker` | Date column |
+| `DefaultTableViewTimePickerEditingElementStyle` | `TableViewTimePicker` | Time column |
+
+A style of your own replaces the defaults, so base it on the matching default style to keep the margin and alignment. Merge the library's dictionary into the resources of your app, or of the page that uses the keys, to make them available:
+
+```xml
+<Application.Resources>
+    <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            <ResourceDictionary Source="ms-appx:///WinUI.TableView/Themes/TableViewColumnStyles.xaml" />
+        </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+</Application.Resources>
+```
+
+The same styles suit a column type of your own that shows one of these elements:
+
+```xml
+<local:MyTextColumn ElementStyle="{StaticResource DefaultTableViewTextBlockElementStyle}" />
 ```
 
 ## Notes and limitations

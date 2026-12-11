@@ -30,9 +30,13 @@ public partial class TableViewToggleSwitchColumn : TableViewBoundColumn
         {
             OnContent = OnContent,
             OffContent = OffContent,
-            UseSystemFocusVisuals = false,
-            Margin = new Thickness(12, 0, 12, 0)
         };
+
+        if (ElementStyle is null)
+        {
+            toggleSwitch.UseSystemFocusVisuals = false;
+            toggleSwitch.Margin = new Thickness(12, 0, 12, 0);
+        }
 
         toggleSwitch.SetBinding(ToggleSwitch.IsOnProperty, Binding);
         UpdateToggleButtonState(toggleSwitch);

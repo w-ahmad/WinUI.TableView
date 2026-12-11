@@ -20,10 +20,12 @@ public partial class TableViewComboBoxColumn : TableViewBoundColumn
     /// <returns>A TextBlock element.</returns>
     public override FrameworkElement GenerateElement(TableViewCell cell, object? dataItem)
     {
-        var textBlock = new TextBlock
+        var textBlock = new TextBlock();
+
+        if (ElementStyle is null)
         {
-            Margin = new Thickness(12, 0, 12, 0),
-        };
+            textBlock.Margin = new Thickness(12, 0, 12, 0);
+        }
 
         if (!string.IsNullOrEmpty(DisplayMemberPath))
         {
@@ -48,12 +50,17 @@ public partial class TableViewComboBoxColumn : TableViewBoundColumn
     {
         var comboBox = new ComboBox
         {
-            HorizontalAlignment = HorizontalAlignment.Stretch,
             ItemsSource = ItemsSource,
             SelectedValuePath = SelectedValuePath,
             DisplayMemberPath = DisplayMemberPath,
             IsEditable = IsEditable
         };
+
+        if (EditingElementStyle is null)
+        {
+            comboBox.HorizontalAlignment = HorizontalAlignment.Stretch;
+        }
+
         comboBox.SetBinding(Selector.SelectedItemProperty, Binding);
 
         if (TextBinding is not null)

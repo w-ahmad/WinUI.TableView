@@ -6,7 +6,12 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <ResourceDictionary Source="ms-appx:///WinUI.TableView/Themes/TableViewColumnStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <Style x:Key="BoldNumberElementStyle" TargetType="TextBlock" BasedOn="{StaticResource DefaultTableViewNumberTextBlockElementStyle}">
+                <Setter Property="FontWeight" Value="Bold" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

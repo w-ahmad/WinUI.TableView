@@ -11,6 +11,15 @@
       mc:Ignorable="d"
       DataContextChanged="OnDataContextChanged">
 
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!--  The default column element styles, to base styles on  -->
+                <ResourceDictionary Source="ms-appx:///WinUI.TableView/Themes/TableViewColumnStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Page.Resources>
+
     <Grid>
         <controls:SamplePresenter Header="Star Columns"
                                   Description="Columns with a star (*) width share the space left by the other columns and fill the table up to its right edge.">
@@ -32,7 +41,7 @@
                                                 Width="*"
                                                 Binding="{Binding Department}">
                             <tv:TableViewTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock">
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource DefaultTableViewTextBlockElementStyle}">
                                     <Setter Property="HorizontalAlignment"
                                             Value="Right" />
                                     <Setter Property="TextTrimming"
@@ -84,7 +93,7 @@
         &lt;tv:TableViewTextColumn Header="Email" Width="2*" Binding="{Binding Email}" />
         &lt;tv:TableViewTextColumn Header="Department" Width="*" Binding="{Binding Department}">
             &lt;tv:TableViewTextColumn.ElementStyle>
-                &lt;Style TargetType="TextBlock">
+                &lt;Style TargetType="TextBlock" BasedOn="{StaticResource DefaultTableViewTextBlockElementStyle}">
                     &lt;Setter Property="HorizontalAlignment" Value="Right" />
                     &lt;Setter Property="TextTrimming" Value="CharacterEllipsis" />
                 &lt;/Style>

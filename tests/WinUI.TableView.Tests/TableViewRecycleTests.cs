@@ -251,14 +251,14 @@ public class TableViewRecycleTests
         await WaitForLayoutAsync(tableView);
         await ScrollToAsync(tableView, 20_000d);
 
-        Assert.IsNotNull(column.DefaultElementStyle);
+        Assert.IsNotNull(TableViewColumnStyles.CheckBox);
 
         foreach (var row in RealizedRows(tableView))
         {
             var checkBox = (CheckBox)row.Cells[2].Content;
             var glyph = checkBox.FindDescendants().OfType<FontIcon>().First(x => x.Name == "CheckGlyph");
 
-            Assert.AreSame(column.DefaultElementStyle, checkBox.Style);
+            Assert.AreSame(TableViewColumnStyles.CheckBox, checkBox.Style);
             Assert.AreEqual(((HostItem)row.Content).IsChecked ? 1d : 0d, glyph.Opacity, $"row {row.Index}");
         }
 

@@ -12,6 +12,15 @@
       mc:Ignorable="d"
       DataContextChanged="OnDataContextChanged">
 
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!--  The default column element styles, to base styles on  -->
+                <ResourceDictionary Source="ms-appx:///WinUI.TableView/Themes/TableViewColumnStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Page.Resources>
+
     <Grid>
         <controls:SamplePresenter x:Name="presenter"
                                   Header="Cell Styling"
@@ -44,7 +53,7 @@
                                                 Width="160"
                                                 Binding="{Binding FirstName}">
                             <tv:TableViewTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock">
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource DefaultTableViewTextBlockElementStyle}">
                                     <Setter Property="FontWeight" Value="SemiBold" />
                                     <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                 </Style>
@@ -56,13 +65,13 @@
                                                 Width="300"
                                                 Binding="{Binding Email}">
                             <tv:TableViewTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock">
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource DefaultTableViewTextBlockElementStyle}">
                                     <Setter Property="FontStyle" Value="Italic" />
                                     <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </Style>
                             </tv:TableViewTextColumn.ElementStyle>
                             <tv:TableViewTextColumn.EditingElementStyle>
-                                <Style TargetType="TextBox">
+                                <Style TargetType="TextBox" BasedOn="{StaticResource DefaultTableViewTextBoxEditingElementStyle}">
                                     <Setter Property="MaxLength" Value="40" />
                                     <Setter Property="FontStyle" Value="Italic" />
                                     <Setter Property="PlaceholderText" Value="name@example.com" />
@@ -123,7 +132,7 @@
                                 Width="160"
                                 Binding="{Binding FirstName}">
             &lt;tv:TableViewTextColumn.ElementStyle>
-                &lt;Style TargetType="TextBlock">
+                &lt;Style TargetType="TextBlock" BasedOn="{StaticResource DefaultTableViewTextBlockElementStyle}">
                     &lt;Setter Property="FontWeight" Value="SemiBold" />
                     &lt;Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                 &lt;/Style>
@@ -135,13 +144,13 @@
                                 Width="300"
                                 Binding="{Binding Email}">
             &lt;tv:TableViewTextColumn.ElementStyle>
-                &lt;Style TargetType="TextBlock">
+                &lt;Style TargetType="TextBlock" BasedOn="{StaticResource DefaultTableViewTextBlockElementStyle}">
                     &lt;Setter Property="FontStyle" Value="Italic" />
                     &lt;Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
                 &lt;/Style>
             &lt;/tv:TableViewTextColumn.ElementStyle>
             &lt;tv:TableViewTextColumn.EditingElementStyle>
-                &lt;Style TargetType="TextBox">
+                &lt;Style TargetType="TextBox" BasedOn="{StaticResource DefaultTableViewTextBoxEditingElementStyle}">
                     &lt;Setter Property="MaxLength" Value="40" />
                     &lt;Setter Property="FontStyle" Value="Italic" />
                     &lt;Setter Property="PlaceholderText" Value="name@example.com" />

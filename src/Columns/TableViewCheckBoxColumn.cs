@@ -11,9 +11,6 @@ namespace WinUI.TableView;
 [StyleTypedProperty(Property = nameof(ElementStyle), StyleTargetType = typeof(CheckBox))]
 public partial class TableViewCheckBoxColumn : TableViewBoundColumn
 {
-    [ThreadStatic]
-    private static Style? t_cellCheckBoxStyle;
-
     /// <summary>
     /// Initializes a new instance of the TableViewCheckBoxColumn class.
     /// </summary>
@@ -30,14 +27,7 @@ public partial class TableViewCheckBoxColumn : TableViewBoundColumn
     /// <returns>A CheckBox element.</returns>
     public override FrameworkElement GenerateElement(TableViewCell cell, object? dataItem)
     {
-        var checkBox = new CheckBox
-        {
-            MinWidth = 20,
-            MaxWidth = 20,
-            Margin = new Thickness(12, 0, 12, 0),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            UseSystemFocusVisuals = false,
-        };
+        var checkBox = new CheckBox();
 
         checkBox.SetBinding(ToggleButton.IsCheckedProperty, Binding);
         UpdateCheckBoxState(checkBox);
@@ -45,21 +35,8 @@ public partial class TableViewCheckBoxColumn : TableViewBoundColumn
         return checkBox;
     }
 
-    /// <summary>
-    /// Gets the check box style that draws its check without animating it, since a cell's check box is reused for
-    /// row after row as the table scrolls.
-    /// </summary>
-    /// <remarks>
-    /// Loaded once per UI thread, since a style belongs to the thread that loaded it.
-    /// </remarks>
-    internal override Style? DefaultElementStyle => t_cellCheckBoxStyle ??= LoadCellCheckBoxStyle();
-
-    private static Style? LoadCellCheckBoxStyle()
-    {
-        var resources = new ResourceDictionary { Source = new Uri("ms-appx:///WinUI.TableView/Themes/TableViewCheckBoxColumn.xaml") };
-
-        return resources["TableViewCellCheckBoxStyle"] as Style;
-    }
+    /// <inheritdoc/>
+    internal override Style? GetDefaultElementStyle(FrameworkElement element) => element is CheckBox ? TableViewColumnStyles.CheckBox : null;
 
     /// <inheritdoc/>
     public override FrameworkElement GenerateEditingElement(TableViewCell cell, object? dataItem)

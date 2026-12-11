@@ -19,12 +19,14 @@ public partial class TableViewHyperlinkColumn : TableViewTextColumn
     /// <returns>A HyperlinkButton element.</returns>
     public override FrameworkElement GenerateElement(TableViewCell cell, object? dataItem)
     {
-        var hyperlinkButton = new HyperlinkButton
+        var hyperlinkButton = new HyperlinkButton();
+
+        if (ElementStyle is null)
         {
-            Margin = new Thickness(2, 0, 2, 0),
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Left
-        };
+            hyperlinkButton.Margin = new Thickness(2, 0, 2, 0);
+            hyperlinkButton.HorizontalAlignment = HorizontalAlignment.Stretch;
+            hyperlinkButton.HorizontalContentAlignment = HorizontalAlignment.Left;
+        }
 
         // Bind NavigateUri to the main Binding property
         hyperlinkButton.SetBinding(HyperlinkButton.NavigateUriProperty, Binding);
