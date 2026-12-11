@@ -60,7 +60,7 @@ internal sealed partial class BindableListAdapter : IList, INotifyCollectionChan
             return new BindableListAdapter(source, list, isCopy: false);
         }
 
-        var items = new List<object?>();
+        var items = source is ICollection collection ? new List<object?>(collection.Count) : new List<object?>();
 
         foreach (var item in source)
         {

@@ -134,6 +134,11 @@ public partial class TableViewComboBoxColumn : TableViewBoundColumn
     /// <summary>
     /// Gets or sets the items source for the ComboBox.
     /// </summary>
+    /// <remarks>
+    /// A list such as <see cref="List{T}"/> or <see cref="System.Collections.ObjectModel.ObservableCollection{T}"/>
+    /// works best. In an app published with Native AOT, a collection that is not a list is copied each time a cell
+    /// enters edit mode, and the open editor does not show later changes to it.
+    /// </remarks>
     public object? ItemsSource
     {
         get => GetValue(ItemsSourceProperty);
