@@ -172,6 +172,14 @@ public partial class TableViewGroupHeaderRow : ContentControl
     {
         base.OnTapped(e);
 
+        // Only a touch tap commits here (the table never sees a tap this handles); a refused mouse press left the edit open.
+        if (TableView is { IsEditing: true } tableView
+            && (e.PointerDeviceType is not Microsoft.UI.Input.PointerDeviceType.Touch || !tableView.TryCommitEdit()))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (!e.Handled
             && TableView?.SemanticZoomOwner is not null
             && GroupInfo is { } group

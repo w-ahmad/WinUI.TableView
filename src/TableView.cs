@@ -40,6 +40,7 @@ public partial class TableView : Control
     private TableViewCell? _editingCell;
     private bool _commitEditWhenFocusLeaves;
     private bool _isCommitRefusalSettling;
+    private FocusListener? _focusListener;
     private bool _isReattachingItemsSource;
     private List<object>? _selectionBeforeReattachReset;
     private List<object>? _selectedItemsRemovedWhileReattaching;
@@ -1074,7 +1075,9 @@ public partial class TableView : Control
     /// </summary>
     private void HandleNavigations(KeyRoutedEventArgs e, bool shiftKey, bool ctrlKey)
     {
-        var currentCell = CurrentCellSlot.HasValue ? GetCellFromSlot(CurrentCellSlot.Value) : default;
+        var currentCell = IsEditing && _editingCell is not null
+            ? _editingCell
+            : CurrentCellSlot.HasValue ? GetCellFromSlot(CurrentCellSlot.Value) : default;
 
         if (e.Key is VirtualKey.F2 && currentCell is { IsReadOnly: false } && !IsEditing)
         {
@@ -1163,7 +1166,7 @@ public partial class TableView : Control
             MakeSelection(newSlot, shiftKey);
             e.Handled = true;
         }
-        else if (e.Key is VirtualKey.Home or VirtualKey.End)
+        else if (e.Key is VirtualKey.Home or VirtualKey.End && !IsEditing)
         {
             var row = ctrlKey ? (e.Key == VirtualKey.Home ? 0 : _collectionView.Count - 1) : CurrentCellSlot?.Row;
             var column = e.Key == VirtualKey.Home ? 0 : Columns.VisibleColumns.Count - 1;
@@ -1172,7 +1175,7 @@ public partial class TableView : Control
             MakeSelection(newSlot, shiftKey);
             e.Handled = true;
         }
-        else if (e.Key is VirtualKey.PageDown or VirtualKey.PageUp)
+        else if (e.Key is VirtualKey.PageDown or VirtualKey.PageUp && !IsEditing)
         {
             var pageSize = CalculateAvailablePageSize();
 
@@ -3948,11 +3951,53 @@ public partial class TableView : Control
         {
             // An edit begun while focus is elsewhere waits for focus to come into the table before it can leave.
             _commitEditWhenFocusLeaves = this.IsFocusWithin();
-            FocusManager.GotFocus += OnFocusManagerGotFocus;
+            _focusListener ??= new FocusListener(this);
+            FocusManager.GotFocus += _focusListener.OnGotFocus;
         }
-        else
+        else if (_focusListener is not null)
         {
-            FocusManager.GotFocus -= OnFocusManagerGotFocus;
+            FocusManager.GotFocus -= _focusListener.OnGotFocus;
+        }
+    }
+
+    /// <summary>
+    /// Cancels the open edit, or only an edit in the given column.
+    /// </summary>
+    internal void CancelEdit(TableViewColumn? column = null)
+    {
+        if (!IsEditing)
+        {
+            return;
+        }
+
+        if (_editingCell is not { } cell)
+        {
+            SetIsEditing(false);
+        }
+        else if ((column is null || ReferenceEquals(cell.Column, column)) && EndCellEditing(TableViewEditAction.Cancel, cell))
+        {
+            SetIsEditing(false);
+        }
+    }
+
+    /// <summary>
+    /// Forwards <see cref="FocusManager.GotFocus"/> to the table without the static event keeping the table alive,
+    /// in case it is torn down mid-edit without <see cref="FrameworkElement.Unloaded"/>.
+    /// </summary>
+    private sealed class FocusListener(TableView owner)
+    {
+        private readonly WeakReference<TableView> _owner = new(owner);
+
+        public void OnGotFocus(object? sender, FocusManagerGotFocusEventArgs e)
+        {
+            if (_owner.TryGetTarget(out var owner))
+            {
+                owner.OnFocusManagerGotFocus(sender, e);
+            }
+            else
+            {
+                FocusManager.GotFocus -= OnGotFocus;
+            }
         }
     }
 

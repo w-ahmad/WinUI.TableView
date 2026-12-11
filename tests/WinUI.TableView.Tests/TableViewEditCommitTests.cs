@@ -422,6 +422,97 @@ public class TableViewEditCommitTests
     }
 
     [UITestMethod]
+    public async Task TableMadeReadOnly_AfterTheCurrentCellWasCleared_CancelsTheEdit()
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+
+        try
+        {
+            var cell = await BeginEditAsync(tableView, "Edited");
+            tableView.CurrentCellSlot = null;
+
+            tableView.IsReadOnly = true;
+
+            Assert.IsFalse(tableView.IsEditing);
+            Assert.AreEqual("Item 0", ((HostItem)tableView.Items[0]).Name);
+            Assert.IsNotInstanceOfType<TextBox>(cell.Content);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
+    public async Task EditingColumnMadeReadOnly_AfterTheCurrentCellWasCleared_CancelsTheEdit()
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+
+        try
+        {
+            var cell = await BeginEditAsync(tableView, "Edited");
+            tableView.CurrentCellSlot = null;
+
+            cell.Column!.IsReadOnly = true;
+
+            Assert.IsFalse(tableView.IsEditing);
+            Assert.AreEqual("Item 0", ((HostItem)tableView.Items[0]).Name);
+            Assert.IsNotInstanceOfType<TextBox>(cell.Content);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
+    public async Task OtherColumnMadeReadOnly_KeepsTheEditOpen()
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+
+        try
+        {
+            var cell = await BeginEditAsync(tableView, "Edited");
+
+            tableView.Columns[1].IsReadOnly = true;
+
+            Assert.IsTrue(tableView.IsEditing);
+            Assert.IsInstanceOfType<TextBox>(cell.Content);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+#if WINDOWS
+    // On Uno a table with columns is never collected, so this only runs on WinUI.
+    [UITestMethod]
+    public async Task TableLeftInEditMode_IsCollected()
+    {
+        var table = CreateTableInEditMode();
+
+        for (var round = 0; round < 10 && table.IsAlive; round++)
+        {
+            System.GC.Collect();
+            System.GC.WaitForPendingFinalizers();
+            System.GC.Collect();
+            await Task.Delay(100);
+        }
+
+        Assert.IsFalse(table.IsAlive, "the focus watcher keeps a table that never unloaded alive");
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static System.WeakReference CreateTableInEditMode()
+    {
+        var tableView = new TableView();
+        tableView.SetIsEditing(true);
+        return new System.WeakReference(tableView);
+    }
+#endif
+
+    [UITestMethod]
     public async Task Unloading_LeavesEditMode()
     {
         var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();

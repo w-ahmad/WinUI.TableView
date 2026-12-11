@@ -498,10 +498,10 @@ public partial class TableViewCell : ContentControl
     {
         base.OnTapped(e);
 
-        if (!TryEndCurrentCellEdit())
+        // A touch press may start a scroll, so the tap commits; other pointers committed on the press.
+        if (e.PointerDeviceType is Microsoft.UI.Input.PointerDeviceType.Touch && !TryEndCurrentCellEdit())
         {
             e.Handled = true;
-            return;
         }
     }
 
@@ -510,7 +510,7 @@ public partial class TableViewCell : ContentControl
     {
         base.OnPointerPressed(e);
 
-        if (!TryEndCurrentCellEdit())
+        if (e.Pointer.PointerDeviceType is not Microsoft.UI.Input.PointerDeviceType.Touch && !TryEndCurrentCellEdit())
         {
             e.Handled = true;
             return;

@@ -64,6 +64,35 @@ public class TableViewKeyboardRoutingTests
     }
 
     [UITestMethod]
+    public async Task EndAndEscape_WhileEditing_KeepTheCurrentCellAndCancelTheEdit()
+    {
+        var (tableView, _, _) = await CreateTableViewBetweenButtonsAsync();
+        var slot = new TableViewCellSlot(1, 0);
+        await FocusCellAsync(tableView, slot);
+        var cell = tableView.GetCellFromSlot(slot)!;
+        Assert.IsTrue(cell.BeginCellEditing(new RoutedEventArgs()));
+        await SettleAsync(tableView);
+        ((TextBox)cell.Content).Text = "Edited";
+        RequireFocus(cell.Focus(FocusState.Programmatic));
+        await SettleAsync(tableView);
+
+        await PressAsync(tableView, VirtualKey.End);
+
+        Assert.AreEqual(slot, tableView.CurrentCellSlot);
+        Assert.IsTrue(tableView.IsEditing);
+
+        // Escape cancels the cell that is editing, not whichever cell is current.
+        tableView.CurrentCellSlot = new TableViewCellSlot(2, 1);
+        await SettleAsync(tableView);
+        RequireFocus(tableView.GetCellFromSlot(new TableViewCellSlot(2, 1))!.Focus(FocusState.Programmatic));
+        await PressAsync(tableView, VirtualKey.Escape);
+
+        Assert.IsFalse(tableView.IsEditing);
+        Assert.IsNotInstanceOfType<TextBox>(cell.Content);
+        Assert.AreEqual("Item 1", ((HostItem)tableView.Items[1]).Name);
+    }
+
+    [UITestMethod]
     public async Task ArrowKeys_InAControlInsideACell_StayWithTheControl()
     {
         var tableView = await CreateTableViewAsync();

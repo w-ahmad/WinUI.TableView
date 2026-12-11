@@ -37,6 +37,8 @@ Make a single column read-only:
 <tv:TableViewTextColumn Header="ID" Binding="{Binding Id}" IsReadOnly="True" />
 ```
 
+Making the table, or the column of the cell being edited, read-only cancels the open edit.
+
 ## Editing lifecycle
 
 The editing lifecycle fires four events in order:
