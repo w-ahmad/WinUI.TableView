@@ -108,6 +108,43 @@ public class TableViewColumnStylesTests
     }
 
     [UITestMethod]
+    public async Task CellTakingOverAnotherTextColumn_GetsThatColumnsStyleOrDefaults()
+    {
+        var style = new Style(typeof(TextBlock));
+        var styled = new TableViewTextColumn { Binding = Bind(nameof(ColumnTestItem.Name)), ElementStyle = style };
+        var plain = new TableViewTextColumn { Binding = Bind(nameof(ColumnTestItem.Name)) };
+        var tableView = await CreateTableViewAsync(styled, plain, new TableViewTextColumn { Binding = Bind(nameof(ColumnTestItem.Name)), ElementStyle = style });
+
+        AssertTextCells(tableView, style);
+
+        tableView.Columns.Move(0, 1);
+        await WaitForLayoutAsync(tableView);
+        AssertTextCells(tableView, style);
+
+        tableView.Columns.RemoveAt(0);
+        await WaitForLayoutAsync(tableView);
+        AssertTextCells(tableView, style);
+
+        tableView.Columns.RemoveAt(0);
+        tableView.Columns.Insert(0, plain);
+        await WaitForLayoutAsync(tableView);
+        AssertTextCells(tableView, style);
+    }
+
+    private static void AssertTextCells(TableView tableView, Style style)
+    {
+        foreach (var cell in tableView.Rows.First(x => x.Index == 0).Cells)
+        {
+            var textBlock = (TextBlock)cell.Content;
+            var hasStyle = ((TableViewTextColumn)cell.Column!).ElementStyle is not null;
+
+            Assert.AreSame(hasStyle ? style : null, textBlock.Style);
+            Assert.AreEqual(hasStyle ? new Thickness(0) : new Thickness(12, 0, 12, 0), textBlock.Margin);
+            Assert.AreEqual("Alice", textBlock.Text);
+        }
+    }
+
+    [UITestMethod]
     public async Task AppStyle_CanBeBasedOnADefaultStyle()
     {
         // The test app merges the library's dictionary and bases this style on a default, as an app would.

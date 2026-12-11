@@ -694,10 +694,11 @@ public partial class TableViewCell : ContentControl
             && Column is TableViewTextColumn textColumn
             && textColumn.GetType() == typeof(TableViewTextColumn)
             && Content is TextBlock textBlock
-            && (_elementStyle is null) == (textColumn.ElementStyle is null)) // a text block has the defaults only without a style
+            && textColumn.ElementStyle is var textStyle
+            && (_elementStyle is null) == (textStyle is null)) // a text block has the defaults only without a style
         {
             textBlock.SetBinding(TextBlock.TextProperty, textColumn.Binding);
-            SetElementStyle(textBlock, textColumn.ElementStyle);
+            SetElementStyle(textBlock, textStyle);
             _autoWidthDirty = true;
             return;
         }
