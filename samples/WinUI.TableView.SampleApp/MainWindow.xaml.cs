@@ -15,7 +15,7 @@ public sealed partial class MainWindow : Window
     private const string HomeTag = "Home";
     private readonly Dictionary<object, NavigationViewItem> _navItems = [];
     private NavigationViewItem? _homeNavItem;
-    private bool _canNavigate = true;
+    private object? _shownNavItem;
 #if WINDOWS
     private int _navigationGcGeneration;
 #endif
@@ -122,7 +122,8 @@ public sealed partial class MainWindow : Window
 
     private void OnNavigationSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
-        if (!_canNavigate)
+        // Back navigation selects the item of the page it already shows.
+        if (args.SelectedItem == _shownNavItem)
         {
             return;
         }
@@ -171,7 +172,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnRootFrameNavigated(object sender, NavigationEventArgs e)
     {
-        _canNavigate = false;
+        _shownNavItem = e.Parameter;
 
         if (e.NavigationMode == NavigationMode.Back && e.Parameter is NavigationViewItem navItem && !navItem.Equals(navigationView.SelectedItem))
         {
@@ -188,8 +189,6 @@ public sealed partial class MainWindow : Window
                 page.DataContext = new ExampleViewModel();
             }
         }
-
-        _canNavigate = true;
 
 #if WINDOWS
         // The page left behind is thousands of XAML objects, and WinUI reacts to that memory pressure by
