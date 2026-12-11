@@ -173,34 +173,40 @@ public class TableViewEditCommitTests
     [UITestMethod]
     public async Task FocusMovedIntoTheEditorsDropDown_KeepsTheEditOpen()
     {
-        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync(table =>
-            table.Columns.Insert(0, new TableViewComboBoxColumn
-            {
-                Header = "Combo",
-                Width = new GridLength(150),
-                ItemsSource = new[] { "Item 0", "Other" },
-                Binding = new Binding { Path = new PropertyPath(nameof(HostItem.Name)) }
-            }));
+        var (tableView, comboBox) = await OpenComboBoxEditorDropDownAsync();
 
         try
         {
-            tableView.CurrentCellSlot = new TableViewCellSlot(0, 0);
-            await SettleAsync(tableView);
-            var cell = tableView.GetCellFromSlot(new TableViewCellSlot(0, 0))!;
-            Assert.IsTrue(cell.BeginCellEditing(new RoutedEventArgs()));
-            await SettleAsync(tableView);
-
-            var comboBox = (ComboBox)cell.Content;
-            comboBox.IsDropDownOpen = true;
-            await SettleAsync(tableView);
-            await Task.Delay(300);
-
             if (FocusManager.GetFocusedElement(tableView.XamlRoot!) is not ComboBoxItem)
             {
                 Assert.Inconclusive("The drop-down did not take focus here.");
             }
 
             Assert.IsTrue(tableView.IsEditing);
+            comboBox.IsDropDownOpen = false;
+            await SettleAsync(tableView);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
+    public async Task ElementInTheEditorsDropDown_CountsAsInTheEditingCell()
+    {
+        var (tableView, comboBox) = await OpenComboBoxEditorDropDownAsync();
+
+        try
+        {
+            if (comboBox.ContainerFromIndex(0) is not ComboBoxItem item)
+            {
+                Assert.Inconclusive("The drop-down did not create its items here.");
+                return;
+            }
+
+            Assert.IsTrue(tableView.IsInEditingCell(item));
+            Assert.IsFalse(tableView.IsInEditingCell(tableView.GetCellFromSlot(new TableViewCellSlot(1, 0))));
             comboBox.IsDropDownOpen = false;
             await SettleAsync(tableView);
         }
@@ -305,6 +311,43 @@ public class TableViewEditCommitTests
     }
 
     [UITestMethod]
+    public async Task FocusMovedOutAfterARefusedCommitAndMoreInput_CommitsTheEdit()
+    {
+        var (tableView, _, after) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+
+        try
+        {
+            var cell = await BeginEditAsync(tableView, "Edited");
+            var refuse = true;
+            var ending = 0;
+            tableView.CellEditEnding += (_, e) =>
+            {
+                ending++;
+                e.Cancel = refuse;
+            };
+            RequireFocus(((TextBox)cell.Content).Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            Assert.IsFalse(tableView.TryCommitEdit());
+            await SettleAsync(tableView);
+
+            refuse = false;
+            // What the next key or press in the table does.
+            tableView.ResumeCommitOnFocusLeave();
+            RequireFocus(after.Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            Assert.AreEqual(2, ending);
+            Assert.IsFalse(tableView.IsEditing);
+            Assert.AreEqual("Edited", ((HostItem)tableView.Items[0]).Name);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
     public async Task CommitRefusedByAHandlerThatShowsADialog_IsNotAskedAgain()
     {
         var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
@@ -324,6 +367,8 @@ public class TableViewEditCommitTests
                 ending++;
                 e.Cancel = true;
                 dialog.IsOpen = true;
+                // The refused press or key still goes on to the table.
+                tableView.ResumeCommitOnFocusLeave();
             };
 
             Assert.IsFalse(tableView.TryCommitEdit());
@@ -370,6 +415,31 @@ public class TableViewEditCommitTests
         ((TextBox)cell.Content).Text = text;
 
         return cell;
+    }
+
+    private static async Task<(TableView TableView, ComboBox ComboBox)> OpenComboBoxEditorDropDownAsync()
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync(table =>
+            table.Columns.Insert(0, new TableViewComboBoxColumn
+            {
+                Header = "Combo",
+                Width = new GridLength(150),
+                ItemsSource = new[] { "Item 0", "Other" },
+                Binding = new Binding { Path = new PropertyPath(nameof(HostItem.Name)) }
+            }));
+
+        tableView.CurrentCellSlot = new TableViewCellSlot(0, 0);
+        await SettleAsync(tableView);
+        var cell = tableView.GetCellFromSlot(new TableViewCellSlot(0, 0))!;
+        Assert.IsTrue(cell.BeginCellEditing(new RoutedEventArgs()));
+        await SettleAsync(tableView);
+
+        var comboBox = (ComboBox)cell.Content;
+        comboBox.IsDropDownOpen = true;
+        await SettleAsync(tableView);
+        await Task.Delay(300);
+
+        return (tableView, comboBox);
     }
 
     private static void RequireFocus(bool focused)

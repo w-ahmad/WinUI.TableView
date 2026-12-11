@@ -39,6 +39,7 @@ public partial class TableView : Control
     private bool _isRowNumbersRefreshQueued;
     private TableViewCell? _editingCell;
     private bool _commitEditWhenFocusLeaves;
+    private bool _isCommitRefusalSettling;
     private bool _isReattachingItemsSource;
     private List<object>? _selectionBeforeReattachReset;
     private List<object>? _selectedItemsRemovedWhileReattaching;
@@ -100,6 +101,8 @@ public partial class TableView : Control
 
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+        AddHandler(KeyDownEvent, new KeyEventHandler((_, _) => ResumeCommitOnFocusLeave()), true);
+        AddHandler(PointerPressedEvent, new PointerEventHandler((_, _) => ResumeCommitOnFocusLeave()), true);
 #if !WINDOWS
         AddHandler(PointerReleasedEvent, new PointerEventHandler(OnTouchReleased), true);
         foreach (var property in new[] { RowHeightProperty, RowMinHeightProperty, RowMaxHeightProperty })
@@ -1347,8 +1350,9 @@ public partial class TableView : Control
         OnCellEditEnding(endingArgs);
         if (endingArgs.Cancel)
         {
-            // Don't ask again on focus changes, such as into a dialog the handler opened, until focus is back in the table.
+            // Don't ask again on focus changes, such as into a dialog the handler opened, until the user is back in the table.
             _commitEditWhenFocusLeaves = false;
+            _isCommitRefusalSettling = DispatcherQueue?.TryEnqueue(EndCommitRefusal) is true;
             return false;
         }
 
@@ -1392,12 +1396,51 @@ public partial class TableView : Control
         return true;
     }
 
-    /// <summary>
-    /// Gets whether an input event's source is inside the cell that is editing.
-    /// </summary>
-    private bool IsInEditingCell(object? source)
+    private void EndCommitRefusal()
     {
-        return _editingCell is { } cell && source is DependencyObject element && element.IsWithin(cell);
+        _isCommitRefusalSettling = false;
+    }
+
+    /// <summary>
+    /// Lets focus leaving the table commit the edit again after a refused commit, on the user's next key or press in the table.
+    /// The input that caused the refusal doesn't count.
+    /// </summary>
+    internal void ResumeCommitOnFocusLeave()
+    {
+        if (IsEditing && !_isCommitRefusalSettling)
+        {
+            _commitEditWhenFocusLeaves = true;
+        }
+    }
+
+    /// <summary>
+    /// Gets whether an input event's source is inside the cell that is editing, including the editor's own popups.
+    /// </summary>
+    internal bool IsInEditingCell(object? source)
+    {
+        if (_editingCell is not { } cell || source is not DependencyObject element)
+        {
+            return false;
+        }
+
+        if (element.IsWithin(cell))
+        {
+            return true;
+        }
+
+        if (XamlRoot is { } xamlRoot)
+        {
+            // A popup's content is a visual tree of its own, so a drop-down in the editor's template isn't reached above.
+            foreach (var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(xamlRoot))
+            {
+                if (popup.Child is { } child && element.IsWithin(child))
+                {
+                    return popup.IsWithin(cell);
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
