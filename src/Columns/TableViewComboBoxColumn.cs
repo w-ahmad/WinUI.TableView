@@ -2,6 +2,9 @@
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Data;
+#if WINDOWS
+using WinUI.TableView.Collections;
+#endif
 
 namespace WinUI.TableView;
 
@@ -12,6 +15,10 @@ namespace WinUI.TableView;
 [StyleTypedProperty(Property = nameof(EditingElementStyle), StyleTargetType = typeof(ComboBox))]
 public partial class TableViewComboBoxColumn : TableViewBoundColumn
 {
+#if WINDOWS
+    private BindableListAdapter? _itemsSourceAdapter;
+#endif
+
     /// <summary>
     /// Generates a TextBlock element for the cell.
     /// </summary>
@@ -50,7 +57,7 @@ public partial class TableViewComboBoxColumn : TableViewBoundColumn
     {
         var comboBox = new ComboBox
         {
-            ItemsSource = ItemsSource,
+            ItemsSource = GetEditingItemsSource(),
             SelectedValuePath = SelectedValuePath,
             DisplayMemberPath = DisplayMemberPath,
             IsEditable = IsEditable
@@ -74,6 +81,30 @@ public partial class TableViewComboBoxColumn : TableViewBoundColumn
         }
 
         return comboBox;
+    }
+
+    private object? GetEditingItemsSource()
+    {
+#if WINDOWS
+        var source = ItemsSource;
+
+        if (_itemsSourceAdapter is { } adapter && ReferenceEquals(adapter.Source, source))
+        {
+            return adapter;
+        }
+
+        var adapted = BindableListAdapter.AdaptIfNeeded(source);
+
+        // A copy is made again for the next editor, so it shows the items as they are then.
+        if (adapted is BindableListAdapter { IsCopy: false } listAdapter)
+        {
+            _itemsSourceAdapter = listAdapter;
+        }
+
+        return adapted;
+#else
+        return ItemsSource;
+#endif
     }
 
     /// <inheritdoc/>

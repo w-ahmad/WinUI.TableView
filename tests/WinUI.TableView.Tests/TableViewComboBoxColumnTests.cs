@@ -5,7 +5,11 @@ using Microsoft.UI.Xaml.Data;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Threading.Tasks;
+#if WINDOWS
+using WinUI.TableView.Collections;
+#endif
 
 namespace WinUI.TableView.Tests;
 
@@ -105,4 +109,78 @@ public class TableViewComboBoxColumnTests
         Assert.IsNull(editingElement.GetBindingExpression(Selector.SelectedValueProperty));
         Assert.AreEqual(HorizontalAlignment.Stretch, editingElement.HorizontalAlignment);
     }
+
+#if WINDOWS
+    [UITestMethod]
+    public void BindableListAdapter_LeavesASourceWinUICanTakeAsItIs()
+    {
+        var list = new List<ColumnTestOptionItem> { new() { Id = 1, Name = "One" } };
+        var set = new SortedSet<string> { "a" };
+
+        Assert.AreSame(list, BindableListAdapter.AdaptIfNeeded(list));
+        Assert.AreSame(set, BindableListAdapter.AdaptIfNeeded(set));
+        Assert.AreEqual("text", BindableListAdapter.AdaptIfNeeded("text"));
+        Assert.IsNull(BindableListAdapter.AdaptIfNeeded(null));
+    }
+
+    [UITestMethod]
+    public async Task BindableListAdapter_ShowsAListAndItsChangesInAComboBox()
+    {
+        var options = new ObservableCollection<ColumnTestOptionItem>
+        {
+            new() { Id = 1, Name = "One" },
+            new() { Id = 2, Name = "Two" }
+        };
+        var adapter = BindableListAdapter.Create(options);
+        var comboBox = new ComboBox { ItemsSource = adapter, DisplayMemberPath = nameof(ColumnTestOptionItem.Name) };
+
+        Assert.IsFalse(adapter.IsCopy);
+
+        try
+        {
+            await UnitTestApp.Current.MainWindow.LoadTestContentAsync(comboBox);
+
+            comboBox.SelectedItem = options[1];
+            Assert.AreEqual(2, comboBox.Items.Count);
+            Assert.AreEqual(1, comboBox.SelectedIndex);
+
+            options.Add(new ColumnTestOptionItem { Id = 3, Name = "Three" });
+            options.RemoveAt(0);
+
+            Assert.AreEqual(2, comboBox.Items.Count);
+            Assert.AreSame(options[0], comboBox.Items[0]);
+            Assert.AreSame(options[1], comboBox.Items[1]);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(comboBox);
+        }
+    }
+
+    [UITestMethod]
+    public async Task BindableListAdapter_CopiesASourceThatIsNotAList()
+    {
+        var options = new SortedSet<string> { "b", "a" };
+        var adapter = BindableListAdapter.Create(options);
+        var comboBox = new ComboBox { ItemsSource = adapter };
+
+        options.Add("c");
+
+        Assert.IsTrue(adapter.IsCopy);
+        Assert.AreSame(options, adapter.Source);
+
+        try
+        {
+            await UnitTestApp.Current.MainWindow.LoadTestContentAsync(comboBox);
+
+            Assert.AreEqual(2, comboBox.Items.Count);
+            Assert.AreEqual("a", comboBox.Items[0]);
+            Assert.AreEqual("b", comboBox.Items[1]);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(comboBox);
+        }
+    }
+#endif
 }
