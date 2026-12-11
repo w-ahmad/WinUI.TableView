@@ -968,8 +968,7 @@ public partial class TableViewHeaderRow : Control
 
         _columnDropIndicator.Visibility = visibility;
 
-        // The template grid re-arranges the scrollable headers panel at its own cell when the indicator changes, which
-        // drops the scroll offset this row's ArrangeOverride gives it; arrange the row again to put it back.
+        // Uno re-arranges the scrollable panel at its slot when the indicator changes, dropping the scroll offset.
         InvalidateArrange();
     }
 
