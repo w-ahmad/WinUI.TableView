@@ -1476,20 +1476,39 @@ public partial class TableView : Control
             return;
         }
 
-        foreach (var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(xamlRoot))
-        {
-            if (focused.IsWithin(popup) || (popup.Child is { } child && focused.IsWithin(child)))
-            {
-                if (IsEditorPopup(popup, cell))
-                {
-                    return;
-                }
+        var popups = VisualTreeHelper.GetOpenPopupsForXamlRoot(xamlRoot);
+        var element = focused;
 
+        // A popup can open inside another, such as the overflow of a context menu's command bar, so look outward.
+        for (var depth = 0; depth < popups.Count && FindPopupContaining(element, popups) is { } popup; depth++)
+        {
+            if (IsEditorPopup(popup, cell))
+            {
+                return;
+            }
+
+            if ((VisualTreeHelper.GetParent(popup) ?? popup.Parent) is not { } parent)
+            {
                 break;
             }
+
+            element = parent;
         }
 
         TryCommitEdit();
+    }
+
+    private static Popup? FindPopupContaining(DependencyObject element, IReadOnlyList<Popup> popups)
+    {
+        foreach (var popup in popups)
+        {
+            if (element.IsWithin(popup) || (popup.Child is { } child && element.IsWithin(child)))
+            {
+                return popup;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

@@ -171,6 +171,41 @@ public class TableViewEditCommitTests
     }
 
     [UITestMethod]
+    public async Task FocusMovedIntoAPopupInsideAFlyoutOpenedFromTheEditor_KeepsTheEditOpen_UntilItLeavesTheTable()
+    {
+        var (tableView, _, after) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+        var innerButton = new Button { Content = "In inner popup" };
+        var innerPopup = new Popup { Child = innerButton };
+        var flyoutContent = new StackPanel { Children = { new Button { Content = "In flyout" }, innerPopup } };
+        var flyout = new Flyout { Content = flyoutContent };
+
+        try
+        {
+            var cell = await BeginEditAsync(tableView, "Edited");
+            flyout.ShowAt((FrameworkElement)cell.Content);
+            await SettleAsync(tableView);
+            innerPopup.IsOpen = true;
+            await SettleAsync(tableView);
+            RequireFocus(innerButton.Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            Assert.IsTrue(tableView.IsEditing, "Focus in a popup inside a flyout opened over the table");
+
+            RequireFocus(after.Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            Assert.IsFalse(tableView.IsEditing, "Focus moved from the popup out of the table");
+            Assert.AreEqual("Edited", ((HostItem)tableView.Items[0]).Name);
+        }
+        finally
+        {
+            innerPopup.IsOpen = false;
+            flyout.Hide();
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
     public async Task FocusMovedIntoTheEditorsDropDown_KeepsTheEditOpen()
     {
         var (tableView, comboBox) = await OpenComboBoxEditorDropDownAsync();
