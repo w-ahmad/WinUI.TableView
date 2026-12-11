@@ -49,17 +49,13 @@ public abstract class TableViewBoundColumn : TableViewColumn
     }
 
     /// <summary>
-    /// Gets the style given to a cell's element when <see cref="ElementStyle"/> is not set.
+    /// Gets the style given to a cell's element when <see cref="ElementStyle"/> is not set, for a column whose
+    /// element needs one. The other columns set their defaults on the element, which costs less per cell.
     /// </summary>
     /// <remarks>
     /// Null for an element of another type than the column's own, which a derived column may generate.
     /// </remarks>
     internal virtual Style? GetDefaultElementStyle(FrameworkElement element) => null;
-
-    /// <summary>
-    /// Gets the style given to a cell's editing element when <see cref="EditingElementStyle"/> is not set.
-    /// </summary>
-    internal virtual Style? GetDefaultEditingElementStyle(FrameworkElement element) => null;
 
     /// <summary>
     /// Handles changes to the ElementStyle property.
@@ -88,7 +84,8 @@ public abstract class TableViewBoundColumn : TableViewColumn
     /// displays for a cell that is not in editing mode.
     /// </summary>
     /// <remarks>
-    /// When not set, a built-in column uses its default style from <c>Themes/TableViewColumnStyles.xaml</c>.
+    /// A style set here replaces the defaults of a built-in column's element, such as its margin. Base it on the
+    /// column's default style in <c>Themes/TableViewColumnStyles.xaml</c> to keep them.
     /// </remarks>
     public Style ElementStyle
     {
@@ -101,7 +98,8 @@ public abstract class TableViewBoundColumn : TableViewColumn
     /// displays for a cell in editing mode.
     /// </summary>
     /// <remarks>
-    /// When not set, a built-in column uses its default style from <c>Themes/TableViewColumnStyles.xaml</c>.
+    /// A style set here replaces the defaults of a built-in column's editing element. Base it on the column's
+    /// default style in <c>Themes/TableViewColumnStyles.xaml</c> to keep them.
     /// </remarks>
     public Style EditingElementStyle
     {

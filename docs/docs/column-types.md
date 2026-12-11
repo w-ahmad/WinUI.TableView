@@ -251,7 +251,7 @@ To enable sorting or filtering on a [`TableViewTemplateColumn`](xref:WinUI.Table
 
 ### Default element styles
 
-When a column's `ElementStyle` or `EditingElementStyle` is not set, the built-in columns give their elements a default style. The defaults hold what the element needs to sit well in a cell, such as the `12,0,12,0` margin of a `TextBlock`, and columns that show the same kind of element share one style.
+The built-in columns give their elements what they need to sit well in a cell, such as the `12,0,12,0` margin of a `TextBlock`. A column whose `ElementStyle` or `EditingElementStyle` is not set applies these defaults itself. The library also publishes them as styles, so a style of your own can build on them. Columns that show the same kind of element share one style.
 
 | Key | Target type | Used by |
 |---|---|---|
@@ -266,7 +266,7 @@ When a column's `ElementStyle` or `EditingElementStyle` is not set, the built-in
 | `DefaultTableViewDatePickerEditingElementStyle` | `TableViewDatePicker` | Date column |
 | `DefaultTableViewTimePickerEditingElementStyle` | `TableViewTimePicker` | Time column |
 
-A style of your own replaces the default, so base it on the default to keep the margin and alignment. Merge the library's dictionary into your app's resources to make the keys available:
+A style of your own replaces the defaults, so base it on the matching default style to keep the margin and alignment. Merge the library's dictionary into the resources of your app, or of the page that uses the keys, to make them available:
 
 ```xml
 <Application.Resources>

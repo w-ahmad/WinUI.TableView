@@ -729,11 +729,11 @@ public partial class TableViewRow : ContentControl
         foreach (var cell in Cells)
         {
             if (cell.Column == column
-                && cell.Content is FrameworkElement element
-                && cell.Column is TableViewBoundColumn boundColumn
+                && cell.Content is FrameworkElement
+                && cell.Column is TableViewBoundColumn
                 && (TableView?.IsEditing is false || TableView?.CurrentCellSlot != cell.Slot))
             {
-                cell.SetElementStyle(element, boundColumn.ElementStyle ?? boundColumn.GetDefaultElementStyle(element));
+                cell.SetElement(); // the element's defaults depend on whether the column has a style
             }
         }
     }
@@ -747,7 +747,7 @@ public partial class TableViewRow : ContentControl
             && cell.Column == column
             && cell.Content is FrameworkElement element)
         {
-            element.Style = boundColumn.EditingElementStyle ?? boundColumn.GetDefaultEditingElementStyle(element);
+            element.Style = boundColumn.EditingElementStyle;
         }
     }
 

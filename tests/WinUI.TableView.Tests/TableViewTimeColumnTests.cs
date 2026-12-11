@@ -58,7 +58,6 @@ public class TableViewTimeColumnTests
 
         Assert.IsNotNull(element.GetBindingExpression(DateTimeFormatHelper.ValueProperty));
         Assert.AreEqual("24HourClock", DateTimeFormatHelper.GetFormat(element));
-        element.Style = column.GetDefaultElementStyle(element);
         Assert.AreEqual(new Thickness(12, 0, 12, 0), element.Margin);
     }
 

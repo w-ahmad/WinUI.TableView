@@ -81,7 +81,7 @@ For bound column types, use [`ElementStyle`](xref:WinUI.TableView.TableViewBound
 </tv:TableViewTextColumn>
 ```
 
-A style set here replaces the column's default style, which holds the element's margin and alignment. Base your style on the default, as above, to keep them. See [Default element styles](column-types.md#default-element-styles) for the keys and how to make them available to your app.
+A style set here replaces the column's defaults for the element, such as its margin and alignment. Base your style on the matching default style, as above, to keep them. See [Default element styles](column-types.md#default-element-styles) for the keys and how to make them available to your app.
 
 ## Alternating row colors
 

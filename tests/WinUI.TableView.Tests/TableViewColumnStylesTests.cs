@@ -27,100 +27,84 @@ public class TableViewColumnStylesTests
     }
 
     [UITestMethod]
-    public async Task EveryBuiltInColumn_GivesItsElementsTheDefaultStyles()
+    public void DefaultStyles_HoldTheValuesTheColumnsSetInCode()
     {
-        var tableView = await CreateTableViewAsync(
-            new TableViewTextColumn { Binding = Bind(nameof(ColumnTestItem.Name)) },
-            new TableViewNumberColumn { Binding = Bind(nameof(ColumnTestItem.Amount)) },
-            new TableViewComboBoxColumn { Binding = Bind(nameof(ColumnTestItem.SelectedOptionText)), ItemsSource = new List<string> { "A", "B" } },
-            new TableViewDateColumn { Binding = Bind(nameof(ColumnTestItem.DueDate)) },
-            new TableViewTimeColumn { Binding = Bind(nameof(ColumnTestItem.AppointmentTime)) },
-            new TableViewHyperlinkColumn { Binding = Bind(nameof(ColumnTestItem.Link)) },
-            new TableViewCheckBoxColumn { Binding = Bind(nameof(ColumnTestItem.IsEnabled)) },
-            new TableViewToggleSwitchColumn { Binding = Bind(nameof(ColumnTestItem.IsEnabled)) });
+        var item = new ColumnTestItem();
+        var cell = new TableViewCell();
 
-        var elementStyles = new[]
-        {
-            TableViewColumnStyles.TextBlock,
-            TableViewColumnStyles.NumberTextBlock,
-            TableViewColumnStyles.TextBlock,
-            TableViewColumnStyles.TextBlock,
-            TableViewColumnStyles.TextBlock,
-            TableViewColumnStyles.HyperlinkButton,
-            TableViewColumnStyles.CheckBox,
-            TableViewColumnStyles.ToggleSwitch,
-        };
+        AssertSameDefaults(new TableViewTextColumn().GenerateElement(cell, item), new TextBlock { Style = TableViewColumnStyles.Load("DefaultTableViewTextBlockElementStyle") });
+        AssertSameDefaults(new TableViewComboBoxColumn().GenerateElement(cell, item), new TextBlock { Style = TableViewColumnStyles.Load("DefaultTableViewTextBlockElementStyle") });
+        AssertSameDefaults(new TableViewDateColumn().GenerateElement(cell, item), new TextBlock { Style = TableViewColumnStyles.Load("DefaultTableViewTextBlockElementStyle") });
+        AssertSameDefaults(new TableViewTimeColumn().GenerateElement(cell, item), new TextBlock { Style = TableViewColumnStyles.Load("DefaultTableViewTextBlockElementStyle") });
+        AssertSameDefaults(new TableViewNumberColumn().GenerateElement(cell, item), new TextBlock { Style = TableViewColumnStyles.Load("DefaultTableViewNumberTextBlockElementStyle") });
+        AssertSameDefaults(new TableViewToggleSwitchColumn().GenerateElement(cell, item), new ToggleSwitch { Style = TableViewColumnStyles.Load("DefaultTableViewToggleSwitchElementStyle") });
+        AssertSameDefaults(new TableViewHyperlinkColumn().GenerateElement(cell, item), new HyperlinkButton { Style = TableViewColumnStyles.Load("DefaultTableViewHyperlinkButtonElementStyle") });
 
-        var editingElementStyles = new[]
-        {
-            TableViewColumnStyles.TextBox,
-            TableViewColumnStyles.NumberBox,
-            TableViewColumnStyles.ComboBox,
-            TableViewColumnStyles.DatePicker,
-            TableViewColumnStyles.TimePicker,
-            TableViewColumnStyles.TextBox,
-        };
-
-        var row = tableView.Rows.First(x => x.Index == 0);
-
-        for (var i = 0; i < elementStyles.Length; i++)
-        {
-            Assert.IsNotNull(elementStyles[i], $"column {i}");
-            Assert.AreSame(elementStyles[i], ((FrameworkElement)row.Cells[i].Content).Style, $"column {i}");
-        }
-
-        Assert.AreEqual(new Thickness(12, 0, 12, 0), ((TextBlock)row.Cells[0].Content).Margin);
-        Assert.AreEqual(TextAlignment.Right, ((TextBlock)row.Cells[1].Content).TextAlignment);
-        Assert.AreEqual(new Thickness(12, 0, 12, 0), ((TextBlock)row.Cells[1].Content).Margin);
-
-        for (var i = 0; i < editingElementStyles.Length; i++)
-        {
-            var cell = row.Cells[i];
-            tableView.CurrentCellSlot = new TableViewCellSlot(0, i);
-            cell.PrepareForEdit(new RoutedEventArgs());
-            await WaitForLayoutAsync(tableView);
-
-            Assert.IsNotNull(editingElementStyles[i], $"column {i}");
-            Assert.AreSame(editingElementStyles[i], ((FrameworkElement)cell.Content).Style, $"editing, column {i}");
-            Assert.IsTrue(tableView.EndCellEditing(TableViewEditAction.Cancel, cell));
-            tableView.SetIsEditing(false);
-            await WaitForLayoutAsync(tableView);
-
-            Assert.AreSame(elementStyles[i], ((FrameworkElement)cell.Content).Style, $"after editing, column {i}");
-        }
+        AssertSameDefaults(new TableViewTextColumn().GenerateEditingElement(cell, item), new TextBox { Style = TableViewColumnStyles.Load("DefaultTableViewTextBoxEditingElementStyle") });
+        AssertSameDefaults(new TableViewHyperlinkColumn().GenerateEditingElement(cell, item), new TextBox { Style = TableViewColumnStyles.Load("DefaultTableViewTextBoxEditingElementStyle") });
+        AssertSameDefaults(new TableViewNumberColumn().GenerateEditingElement(cell, item), new NumberBox { Style = TableViewColumnStyles.Load("DefaultTableViewNumberBoxEditingElementStyle") });
+        AssertSameDefaults(new TableViewComboBoxColumn().GenerateEditingElement(cell, item), new ComboBox { Style = TableViewColumnStyles.Load("DefaultTableViewComboBoxEditingElementStyle") });
+        AssertSameDefaults(new TableViewDateColumn().GenerateEditingElement(cell, item), new TableViewDatePicker { Style = TableViewColumnStyles.Load("DefaultTableViewDatePickerEditingElementStyle") });
+        AssertSameDefaults(new TableViewTimeColumn().GenerateEditingElement(cell, item), new TableViewTimePicker { Style = TableViewColumnStyles.Load("DefaultTableViewTimePickerEditingElementStyle") });
     }
 
     [UITestMethod]
-    public async Task ColumnStyles_WinOverTheDefaults_AndTheDefaultsComeBack()
+    public void ColumnWithAStyle_LeavesTheDefaultsToIt()
+    {
+        var item = new ColumnTestItem();
+        var cell = new TableViewCell();
+
+        var text = (TextBlock)new TableViewTextColumn { ElementStyle = new Style(typeof(TextBlock)) }.GenerateElement(cell, item);
+        var number = (TextBlock)new TableViewNumberColumn { ElementStyle = new Style(typeof(TextBlock)) }.GenerateElement(cell, item);
+        var toggle = (ToggleSwitch)new TableViewToggleSwitchColumn { ElementStyle = new Style(typeof(ToggleSwitch)) }.GenerateElement(cell, item);
+        var link = (HyperlinkButton)new TableViewHyperlinkColumn { ElementStyle = new Style(typeof(HyperlinkButton)) }.GenerateElement(cell, item);
+        var comboBox = (ComboBox)new TableViewComboBoxColumn { EditingElementStyle = new Style(typeof(ComboBox)) }.GenerateEditingElement(cell, item);
+
+        Assert.AreEqual(DependencyProperty.UnsetValue, text.ReadLocalValue(FrameworkElement.MarginProperty));
+        Assert.AreEqual(DependencyProperty.UnsetValue, number.ReadLocalValue(FrameworkElement.MarginProperty));
+        Assert.AreEqual(DependencyProperty.UnsetValue, number.ReadLocalValue(TextBlock.TextAlignmentProperty));
+        Assert.AreEqual(DependencyProperty.UnsetValue, toggle.ReadLocalValue(FrameworkElement.MarginProperty));
+        Assert.AreEqual(DependencyProperty.UnsetValue, link.ReadLocalValue(FrameworkElement.MarginProperty));
+        Assert.AreEqual(DependencyProperty.UnsetValue, link.ReadLocalValue(FrameworkElement.HorizontalAlignmentProperty));
+        Assert.AreEqual(DependencyProperty.UnsetValue, comboBox.ReadLocalValue(FrameworkElement.HorizontalAlignmentProperty));
+    }
+
+    [UITestMethod]
+    public async Task ColumnStyle_ReplacesTheDefaults_AndTheyComeBackWhenItIsCleared()
     {
         var column = new TableViewTextColumn { Binding = Bind(nameof(ColumnTestItem.Name)) };
-        var tableView = await CreateTableViewAsync(column);
-        var cell = tableView.Rows.First(x => x.Index == 0).Cells[0];
+        var checkBoxColumn = new TableViewCheckBoxColumn { Binding = Bind(nameof(ColumnTestItem.IsEnabled)) };
+        var tableView = await CreateTableViewAsync(column, checkBoxColumn);
+        var row = tableView.Rows.First(x => x.Index == 0);
 
-        var elementStyle = new Style(typeof(TextBlock));
-        var editingElementStyle = new Style(typeof(TextBox));
-        column.ElementStyle = elementStyle;
-        column.EditingElementStyle = editingElementStyle;
+        Assert.IsNull(((TextBlock)row.Cells[0].Content).Style);
+        Assert.AreEqual(new Thickness(12, 0, 12, 0), ((TextBlock)row.Cells[0].Content).Margin);
+        Assert.AreSame(TableViewColumnStyles.CheckBox, ((CheckBox)row.Cells[1].Content).Style);
+
+        var style = new Style(typeof(TextBlock));
+        column.ElementStyle = style;
         await WaitForLayoutAsync(tableView);
 
-        Assert.AreSame(elementStyle, ((TextBlock)cell.Content).Style);
-        Assert.AreEqual(new Thickness(0), ((TextBlock)cell.Content).Margin);
+        Assert.AreSame(style, ((TextBlock)row.Cells[0].Content).Style);
+        Assert.AreEqual(new Thickness(0), ((TextBlock)row.Cells[0].Content).Margin);
+        Assert.AreEqual("Alice", ((TextBlock)row.Cells[0].Content).Text);
 
-        tableView.CurrentCellSlot = new TableViewCellSlot(0, 0);
-        cell.PrepareForEdit(new RoutedEventArgs());
-        await WaitForLayoutAsync(tableView);
-
-        Assert.AreSame(editingElementStyle, ((TextBox)cell.Content).Style);
-
-        column.EditingElementStyle = null!;
-        Assert.AreSame(TableViewColumnStyles.TextBox, ((TextBox)cell.Content).Style);
-
-        Assert.IsTrue(tableView.EndCellEditing(TableViewEditAction.Cancel, cell));
-        tableView.SetIsEditing(false);
         column.ElementStyle = null!;
         await WaitForLayoutAsync(tableView);
 
-        Assert.AreSame(TableViewColumnStyles.TextBlock, ((TextBlock)cell.Content).Style);
+        Assert.IsNull(((TextBlock)row.Cells[0].Content).Style);
+        Assert.AreEqual(new Thickness(12, 0, 12, 0), ((TextBlock)row.Cells[0].Content).Margin);
+        Assert.AreEqual("Alice", ((TextBlock)row.Cells[0].Content).Text);
+
+        var editingStyle = new Style(typeof(TextBox));
+        column.EditingElementStyle = editingStyle;
+        tableView.CurrentCellSlot = new TableViewCellSlot(0, 0);
+        row.Cells[0].PrepareForEdit(new RoutedEventArgs());
+        await WaitForLayoutAsync(tableView);
+
+        Assert.AreSame(editingStyle, ((TextBox)row.Cells[0].Content).Style);
+        Assert.IsTrue(tableView.EndCellEditing(TableViewEditAction.Cancel, row.Cells[0]));
+        tableView.SetIsEditing(false);
     }
 
     [UITestMethod]
@@ -140,18 +124,31 @@ public class TableViewColumnStylesTests
     [UITestMethod]
     public async Task DerivedColumn_WithAnotherElement_GetsNoDefaultStyle()
     {
-        var tableView = await CreateTableViewAsync(new BorderTextColumn { Binding = Bind(nameof(ColumnTestItem.Name)) });
-        var cell = tableView.Rows.First(x => x.Index == 0).Cells[0];
+        var tableView = await CreateTableViewAsync(new BorderCheckBoxColumn { Binding = Bind(nameof(ColumnTestItem.IsEnabled)) });
 
-        Assert.IsNull(((Border)cell.Content).Style);
+        Assert.IsNull(((Border)tableView.Rows.First(x => x.Index == 0).Cells[0].Content).Style);
+    }
 
-        tableView.CurrentCellSlot = new TableViewCellSlot(0, 0);
-        cell.PrepareForEdit(new RoutedEventArgs());
-        await WaitForLayoutAsync(tableView);
+    private static void AssertSameDefaults(FrameworkElement fromColumn, FrameworkElement styled)
+    {
+        var name = fromColumn.GetType().Name;
 
-        Assert.IsNull(((AutoSuggestBox)cell.Content).Style);
-        Assert.IsTrue(tableView.EndCellEditing(TableViewEditAction.Cancel, cell));
-        tableView.SetIsEditing(false);
+        Assert.AreSame(styled.GetType(), fromColumn.GetType());
+        Assert.IsNotNull(styled.Style, name);
+        Assert.AreEqual(styled.Margin, fromColumn.Margin, name);
+        Assert.AreEqual(styled.HorizontalAlignment, fromColumn.HorizontalAlignment, name);
+        Assert.AreEqual(styled.VerticalAlignment, fromColumn.VerticalAlignment, name);
+
+        if (fromColumn is TextBlock textBlock)
+        {
+            Assert.AreEqual(((TextBlock)styled).TextAlignment, textBlock.TextAlignment, name);
+        }
+
+        if (fromColumn is Control control)
+        {
+            Assert.AreEqual(((Control)styled).HorizontalContentAlignment, control.HorizontalContentAlignment, name);
+            Assert.AreEqual(((Control)styled).UseSystemFocusVisuals, control.UseSystemFocusVisuals, name);
+        }
     }
 
     private async Task<TableView> CreateTableViewAsync(params TableViewColumn[] columns)
@@ -163,8 +160,8 @@ public class TableViewColumnStylesTests
             AutoGenerateColumns = false,
             ItemsSource = new List<ColumnTestItem>
             {
-                new() { Name = "Alice", Amount = 1, SelectedOptionText = "A", DueDate = new DateOnly(2026, 1, 2), AppointmentTime = new TimeOnly(9, 30), Link = new Uri("https://example.com") },
-                new() { Name = "Bob", Amount = 2, SelectedOptionText = "B", DueDate = new DateOnly(2026, 3, 4), AppointmentTime = new TimeOnly(10, 0), Link = new Uri("https://example.org") },
+                new() { Name = "Alice", Amount = 1 },
+                new() { Name = "Bob", Amount = 2 },
             }
         };
 
@@ -183,10 +180,8 @@ public class TableViewColumnStylesTests
 
     private static Binding Bind(string path) => new() { Path = new PropertyPath(path) };
 
-    private sealed partial class BorderTextColumn : TableViewTextColumn
+    private sealed partial class BorderCheckBoxColumn : TableViewCheckBoxColumn
     {
         public override FrameworkElement GenerateElement(TableViewCell cell, object? dataItem) => new Border();
-
-        public override FrameworkElement GenerateEditingElement(TableViewCell cell, object? dataItem) => new AutoSuggestBox();
     }
 }

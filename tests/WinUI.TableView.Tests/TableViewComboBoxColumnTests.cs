@@ -47,7 +47,6 @@ public class TableViewComboBoxColumnTests
 
         Assert.IsNotNull(element.GetBindingExpression(FrameworkElement.DataContextProperty));
         Assert.IsNotNull(element.GetBindingExpression(TextBlock.TextProperty));
-        element.Style = column.GetDefaultElementStyle(element);
         Assert.AreEqual(new Thickness(12, 0, 12, 0), element.Margin);
 
         try
@@ -104,7 +103,6 @@ public class TableViewComboBoxColumnTests
 
         Assert.IsNull(editingElement.GetBindingExpression(ComboBox.TextProperty));
         Assert.IsNull(editingElement.GetBindingExpression(Selector.SelectedValueProperty));
-        editingElement.Style = column.GetDefaultEditingElementStyle(editingElement);
         Assert.AreEqual(HorizontalAlignment.Stretch, editingElement.HorizontalAlignment);
     }
 }

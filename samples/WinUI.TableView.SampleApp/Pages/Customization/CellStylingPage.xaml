@@ -12,6 +12,15 @@
       mc:Ignorable="d"
       DataContextChanged="OnDataContextChanged">
 
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!--  The default column element styles, to base styles on  -->
+                <ResourceDictionary Source="ms-appx:///WinUI.TableView/Themes/TableViewColumnStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Page.Resources>
+
     <Grid>
         <controls:SamplePresenter x:Name="presenter"
                                   Header="Cell Styling"

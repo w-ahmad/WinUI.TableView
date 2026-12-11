@@ -22,6 +22,11 @@ public partial class TableViewComboBoxColumn : TableViewBoundColumn
     {
         var textBlock = new TextBlock();
 
+        if (ElementStyle is null)
+        {
+            textBlock.Margin = new Thickness(12, 0, 12, 0);
+        }
+
         if (!string.IsNullOrEmpty(DisplayMemberPath))
         {
             textBlock.SetBinding(FrameworkElement.DataContextProperty, Binding);
@@ -50,6 +55,12 @@ public partial class TableViewComboBoxColumn : TableViewBoundColumn
             DisplayMemberPath = DisplayMemberPath,
             IsEditable = IsEditable
         };
+
+        if (EditingElementStyle is null)
+        {
+            comboBox.HorizontalAlignment = HorizontalAlignment.Stretch;
+        }
+
         comboBox.SetBinding(Selector.SelectedItemProperty, Binding);
 
         if (TextBinding is not null)
@@ -64,12 +75,6 @@ public partial class TableViewComboBoxColumn : TableViewBoundColumn
 
         return comboBox;
     }
-
-    /// <inheritdoc/>
-    internal override Style? GetDefaultElementStyle(FrameworkElement element) => element is TextBlock ? TableViewColumnStyles.TextBlock : null;
-
-    /// <inheritdoc/>
-    internal override Style? GetDefaultEditingElementStyle(FrameworkElement element) => element is ComboBox ? TableViewColumnStyles.ComboBox : null;
 
     /// <inheritdoc/>
     protected internal override object? PrepareCellForEdit(TableViewCell cell, RoutedEventArgs routedEvent)

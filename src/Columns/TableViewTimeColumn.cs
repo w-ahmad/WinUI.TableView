@@ -38,6 +38,11 @@ public partial class TableViewTimeColumn : TableViewBoundColumn
     {
         var textBlock = new TextBlock();
 
+        if (ElementStyle is null)
+        {
+            textBlock.Margin = new Thickness(12, 0, 12, 0);
+        }
+
         textBlock.SetValue(DateTimeFormatHelper.FormatProperty, ClockIdentifier);
         textBlock.SetBinding(DateTimeFormatHelper.ValueProperty, Binding);
 
@@ -69,16 +74,16 @@ public partial class TableViewTimeColumn : TableViewBoundColumn
             SourceType = GetSourcePropertyType(dataItem),
         };
 
+        if (EditingElementStyle is null)
+        {
+            timePicker.VerticalAlignment = VerticalAlignment.Stretch;
+            timePicker.HorizontalAlignment = HorizontalAlignment.Stretch;
+        }
+
         timePicker.SetBinding(TableViewTimePicker.SelectedTimeProperty, Binding);
 
         return timePicker;
     }
-
-    /// <inheritdoc/>
-    internal override Style? GetDefaultElementStyle(FrameworkElement element) => element is TextBlock ? TableViewColumnStyles.TextBlock : null;
-
-    /// <inheritdoc/>
-    internal override Style? GetDefaultEditingElementStyle(FrameworkElement element) => element is TableViewTimePicker ? TableViewColumnStyles.TimePicker : null;
 
     /// <inheritdoc/>
     protected internal override object? PrepareCellForEdit(TableViewCell cell, RoutedEventArgs routedEvent)
