@@ -202,6 +202,7 @@ public class TableViewEditCommitTests
 
             Assert.IsTrue(tableView.IsEditing);
             comboBox.IsDropDownOpen = false;
+            await SettleAsync(tableView);
         }
         finally
         {
@@ -261,6 +262,86 @@ public class TableViewEditCommitTests
     }
 
     [UITestMethod]
+    public async Task FocusMovedOutAfterARefusedCommit_DoesNotAskAgain_UntilFocusComesBack()
+    {
+        var (tableView, before, after) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+
+        try
+        {
+            var cell = await BeginEditAsync(tableView, "Edited");
+            var editor = (TextBox)cell.Content;
+            var refuse = true;
+            var ending = 0;
+            tableView.CellEditEnding += (_, e) =>
+            {
+                ending++;
+                e.Cancel = refuse;
+            };
+            RequireFocus(editor.Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            RequireFocus(after.Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+            RequireFocus(before.Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            Assert.AreEqual(1, ending);
+            Assert.IsTrue(tableView.IsEditing);
+
+            refuse = false;
+            RequireFocus(editor.Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+            RequireFocus(after.Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            Assert.AreEqual(2, ending);
+            Assert.IsFalse(tableView.IsEditing);
+            Assert.AreEqual("Edited", ((HostItem)tableView.Items[0]).Name);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
+    public async Task CommitRefusedByAHandlerThatShowsADialog_IsNotAskedAgain()
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+        var dialogButton = new Button { Content = "OK" };
+        var dialog = new Popup { Child = dialogButton };
+
+        try
+        {
+            var cell = await BeginEditAsync(tableView, "Edited");
+            RequireFocus(((TextBox)cell.Content).Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            dialog.XamlRoot = tableView.XamlRoot;
+            var ending = 0;
+            tableView.CellEditEnding += (_, e) =>
+            {
+                ending++;
+                e.Cancel = true;
+                dialog.IsOpen = true;
+            };
+
+            Assert.IsFalse(tableView.TryCommitEdit());
+            await SettleAsync(tableView);
+            RequireFocus(dialogButton.Focus(FocusState.Programmatic));
+            await SettleAsync(tableView);
+
+            Assert.AreEqual(1, ending);
+            Assert.IsTrue(tableView.IsEditing);
+        }
+        finally
+        {
+            dialog.IsOpen = false;
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
     public async Task Unloading_LeavesEditMode()
     {
         var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
@@ -278,10 +359,14 @@ public class TableViewEditCommitTests
         await SettleAsync(tableView);
 
         var cell = tableView.GetCellFromSlot(new TableViewCellSlot(0, 0))!;
+        string? endedBy = null;
+        void OnEnding(object? sender, TableViewCellEditEndingEventArgs e) => endedBy ??= System.Environment.StackTrace;
+        tableView.CellEditEnding += OnEnding;
         Assert.IsTrue(cell.BeginCellEditing(new RoutedEventArgs()));
         await SettleAsync(tableView);
+        tableView.CellEditEnding -= OnEnding;
 
-        Assert.IsTrue(tableView.IsEditing, "Precondition: the cell is editing");
+        Assert.IsTrue(tableView.IsEditing, $"Precondition: the cell is editing. Ended by: {endedBy ?? "no CellEditEnding"}");
         ((TextBox)cell.Content).Text = text;
 
         return cell;

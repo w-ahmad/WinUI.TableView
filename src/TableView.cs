@@ -38,6 +38,7 @@ public partial class TableView : Control
     private bool _isItemsSourceSuspended;
     private bool _isRowNumbersRefreshQueued;
     private TableViewCell? _editingCell;
+    private bool _commitEditWhenFocusLeaves;
     private bool _isReattachingItemsSource;
     private List<object>? _selectionBeforeReattachReset;
     private List<object>? _selectedItemsRemovedWhileReattaching;
@@ -611,7 +612,7 @@ public partial class TableView : Control
             return RememberTouchPressedElement(pressedElement, canvasPoint);
         }
 
-        if (!TryCommitEdit(pressedElement as TableViewCell))
+        if (!IsInEditingCell(e.OriginalSource) && !TryCommitEdit())
         {
             return true;
         }
@@ -1346,6 +1347,8 @@ public partial class TableView : Control
         OnCellEditEnding(endingArgs);
         if (endingArgs.Cancel)
         {
+            // Don't ask again on focus changes, such as into a dialog the handler opened, until focus is back in the table.
+            _commitEditWhenFocusLeaves = false;
             return false;
         }
 
@@ -1390,17 +1393,29 @@ public partial class TableView : Control
     }
 
     /// <summary>
+    /// Gets whether an input event's source is inside the cell that is editing.
+    /// </summary>
+    private bool IsInEditingCell(object? source)
+    {
+        return _editingCell is { } cell && source is DependencyObject element && element.IsWithin(cell);
+    }
+
+    /// <summary>
     /// Watches focus while a cell is editing; focus can leave from the editor's popups, which are outside the table.
     /// </summary>
     private void OnFocusManagerGotFocus(object? sender, FocusManagerGotFocusEventArgs e)
     {
         if (e.NewFocusedElement is DependencyObject focused && focused.IsWithin(this))
         {
+            _commitEditWhenFocusLeaves = true;
             return;
         }
 
-        // Where focus went is only settled once the change that moved it has finished.
-        DispatcherQueue?.TryEnqueue(CommitEditIfFocusLeft);
+        if (_commitEditWhenFocusLeaves)
+        {
+            // Where focus went is only settled once the change that moved it has finished.
+            DispatcherQueue?.TryEnqueue(CommitEditIfFocusLeft);
+        }
     }
 
     /// <summary>
@@ -1409,6 +1424,7 @@ public partial class TableView : Control
     private void CommitEditIfFocusLeft()
     {
         if (!IsEditing
+            || !_commitEditWhenFocusLeaves
             || _editingCell is not { } cell
             || XamlRoot is not { } xamlRoot
             || FocusManager.GetFocusedElement(xamlRoot) is not DependencyObject focused
@@ -3868,6 +3884,8 @@ public partial class TableView : Control
 
         if (value)
         {
+            // An edit begun while focus is elsewhere waits for focus to come into the table before it can leave.
+            _commitEditWhenFocusLeaves = this.IsFocusWithin();
             FocusManager.GotFocus += OnFocusManagerGotFocus;
         }
         else
