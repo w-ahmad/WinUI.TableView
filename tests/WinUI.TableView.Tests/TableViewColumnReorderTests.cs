@@ -199,6 +199,31 @@ public class TableViewColumnReorderTests
             "A drop over a frozen header must use the frozen header, not the scrolled one under it");
     }
 
+    [UITestMethod]
+    public async Task DropIndicator_WhileScrolled_KeepsHeadersScrolled()
+    {
+        var tableView = await CreateTableViewAsync(columnCount: 4, columnWidth: 300);
+        tableView.SetValue(TableView.HorizontalOffsetProperty, 400d);
+        tableView.UpdateLayout();
+
+        var headerRow = tableView.FindDescendant<TableViewHeaderRow>()!;
+        var header = tableView.Columns[2].HeaderControl!;
+        double HeaderX() => header.TransformToVisual(headerRow).TransformPoint(new Point(0, 0)).X;
+        var scrolledX = HeaderX();
+
+        Assert.IsTrue(tableView.HorizontalOffset > 0d, "Precondition: the table scrolled horizontally");
+
+        headerRow.ShowColumnDropIndicator(scrolledX + (header.ActualWidth / 2) + 6, new RenderTargetBitmap());
+        tableView.UpdateLayout();
+
+        Assert.AreEqual(scrolledX, HeaderX(), 0.5, "Showing the drop indicator must keep the headers scrolled");
+
+        headerRow.ColumnDropCompleted(tableView.Columns[1], applyDrop: false);
+        tableView.UpdateLayout();
+
+        Assert.AreEqual(scrolledX, HeaderX(), 0.5, "Hiding the drop indicator must keep the headers scrolled");
+    }
+
     private static void DragHeaderOnto(TableView tableView, TableViewColumn dragged, TableViewColumn target, double offsetFromCenter)
     {
         var headerRow = tableView.FindDescendant<TableViewHeaderRow>()!;

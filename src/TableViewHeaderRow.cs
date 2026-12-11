@@ -948,22 +948,36 @@ public partial class TableViewHeaderRow : Control
             x += midPoint < position ? dropHeader.ActualWidth : 0d;
             x -= _columnDropIndicator.ActualWidth / 2;
             _dropColumnIndex += midPoint > position ? -1 : 0;
-            _columnDropIndicator.Visibility = Visibility.Visible;
+            SetColumnDropIndicatorVisibility(Visibility.Visible);
             _columnDropIndicatorTransform?.X = x;
             _dragHeaderImage?.Source = headerVisuals;
         }
         else
         {
             _isValidDropTarget = false;
-            _columnDropIndicator?.Visibility = Visibility.Collapsed;
+            SetColumnDropIndicatorVisibility(Visibility.Collapsed);
         }
+    }
+
+    private void SetColumnDropIndicatorVisibility(Visibility visibility)
+    {
+        if (_columnDropIndicator is null || _columnDropIndicator.Visibility == visibility)
+        {
+            return;
+        }
+
+        _columnDropIndicator.Visibility = visibility;
+
+        // The template grid re-arranges the scrollable headers panel at its own cell when the indicator changes, which
+        // drops the scroll offset this row's ArrangeOverride gives it; arrange the row again to put it back.
+        InvalidateArrange();
     }
 
     internal void ColumnDropCompleted(TableViewColumn column, bool applyDrop)
     {
         if (TableView is not null && _columnDropIndicator is not null)
         {
-            _columnDropIndicator.Visibility = Visibility.Collapsed;
+            SetColumnDropIndicatorVisibility(Visibility.Collapsed);
             var isValidDropTarget = _isValidDropTarget;
             _isValidDropTarget = false;
 
