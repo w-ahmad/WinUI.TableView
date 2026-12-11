@@ -6,6 +6,8 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <!--  The default column element styles, to base styles on  -->
+                <ResourceDictionary Source="ms-appx:///WinUI.TableView/Themes/TableViewColumnStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <!-- Converters -->

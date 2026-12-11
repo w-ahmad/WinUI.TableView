@@ -18,10 +18,7 @@ public partial class TableViewTextColumn : TableViewBoundColumn
     /// <returns>A TextBlock element.</returns>
     public override FrameworkElement GenerateElement(TableViewCell cell, object? dataItem)
     {
-        var textBlock = new TextBlock
-        {
-            Margin = new Thickness(12, 0, 12, 0),
-        };
+        var textBlock = new TextBlock();
         textBlock.SetBinding(TextBlock.TextProperty, Binding);
         return textBlock;
     }
@@ -41,6 +38,12 @@ public partial class TableViewTextColumn : TableViewBoundColumn
 #endif
         return textBox;
     }
+
+    /// <inheritdoc/>
+    internal override Style? GetDefaultElementStyle(FrameworkElement element) => element is TextBlock ? TableViewColumnStyles.TextBlock : null;
+
+    /// <inheritdoc/>
+    internal override Style? GetDefaultEditingElementStyle(FrameworkElement element) => element is TextBox ? TableViewColumnStyles.TextBox : null;
 
     /// <inheritdoc/>
     protected internal override object? PrepareCellForEdit(TableViewCell cell, RoutedEventArgs routedEvent)

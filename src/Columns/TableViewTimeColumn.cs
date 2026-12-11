@@ -36,10 +36,7 @@ public partial class TableViewTimeColumn : TableViewBoundColumn
     /// <returns>A TextBlock element.</returns>
     public override FrameworkElement GenerateElement(TableViewCell cell, object? dataItem)
     {
-        var textBlock = new TextBlock
-        {
-            Margin = new Thickness(12, 0, 12, 0),
-        };
+        var textBlock = new TextBlock();
 
         textBlock.SetValue(DateTimeFormatHelper.FormatProperty, ClockIdentifier);
         textBlock.SetBinding(DateTimeFormatHelper.ValueProperty, Binding);
@@ -70,14 +67,18 @@ public partial class TableViewTimeColumn : TableViewBoundColumn
             MinuteIncrement = MinuteIncrement,
             PlaceholderText = PlaceholderText ?? TableViewLocalizedStrings.TimePickerPlaceholder,
             SourceType = GetSourcePropertyType(dataItem),
-            VerticalAlignment = VerticalAlignment.Stretch,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
         };
 
         timePicker.SetBinding(TableViewTimePicker.SelectedTimeProperty, Binding);
 
         return timePicker;
     }
+
+    /// <inheritdoc/>
+    internal override Style? GetDefaultElementStyle(FrameworkElement element) => element is TextBlock ? TableViewColumnStyles.TextBlock : null;
+
+    /// <inheritdoc/>
+    internal override Style? GetDefaultEditingElementStyle(FrameworkElement element) => element is TableViewTimePicker ? TableViewColumnStyles.TimePicker : null;
 
     /// <inheritdoc/>
     protected internal override object? PrepareCellForEdit(TableViewCell cell, RoutedEventArgs routedEvent)

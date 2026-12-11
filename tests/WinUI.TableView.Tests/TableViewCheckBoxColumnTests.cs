@@ -45,6 +45,7 @@ public class TableViewCheckBoxColumnTests
         var checkBox = (CheckBox)column.GenerateElement(new TableViewCell(), null);
 
         Assert.IsFalse(checkBox.IsHitTestVisible);
+        checkBox.Style = column.GetDefaultElementStyle(checkBox);
         Assert.AreEqual(new Thickness(12, 0, 12, 0), checkBox.Margin);
         Assert.AreEqual(20d, checkBox.MinWidth);
         Assert.AreEqual(20d, checkBox.MaxWidth);

@@ -645,9 +645,10 @@ public partial class TableViewCell : ContentControl
         {
             var element = Column?.GenerateEditingElement(this, Row?.Content);
 
-            if (element is not null && Column is TableViewBoundColumn { EditingElementStyle: { } } boundColumn)
+            if (element is not null && Column is TableViewBoundColumn boundColumn
+                && (boundColumn.EditingElementStyle ?? boundColumn.GetDefaultEditingElementStyle(element)) is { } style)
             {
-                element.Style = boundColumn.EditingElementStyle;
+                element.Style = style;
             }
 
             return element;
@@ -696,7 +697,7 @@ public partial class TableViewCell : ContentControl
             && Content is TextBlock textBlock)
         {
             textBlock.SetBinding(TextBlock.TextProperty, textColumn.Binding);
-            SetElementStyle(textBlock, textColumn.ElementStyle ?? textColumn.DefaultElementStyle);
+            SetElementStyle(textBlock, textColumn.ElementStyle ?? textColumn.GetDefaultElementStyle(textBlock));
             _autoWidthDirty = true;
             return;
         }
@@ -707,7 +708,7 @@ public partial class TableViewCell : ContentControl
         _isPlainTextElement = element is TextBlock && Column?.GetType() == typeof(TableViewTextColumn);
 
         if (element is not null && Column is TableViewBoundColumn boundColumn
-            && (boundColumn.ElementStyle ?? boundColumn.DefaultElementStyle) is { } style)
+            && (boundColumn.ElementStyle ?? boundColumn.GetDefaultElementStyle(element)) is { } style)
         {
             SetElementStyle(element, style);
         }

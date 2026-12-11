@@ -59,6 +59,7 @@ public class TableViewHyperlinkColumnTests
         try
         {
             element.DataContext = item;
+            element.Style = column.GetDefaultElementStyle(element);
             await UnitTestApp.Current.MainWindow.LoadTestContentAsync(element);
             Assert.AreEqual(item.Link, element.NavigateUri);
             Assert.AreEqual(item.Link, element.Content);

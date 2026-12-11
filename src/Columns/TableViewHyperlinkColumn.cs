@@ -19,12 +19,7 @@ public partial class TableViewHyperlinkColumn : TableViewTextColumn
     /// <returns>A HyperlinkButton element.</returns>
     public override FrameworkElement GenerateElement(TableViewCell cell, object? dataItem)
     {
-        var hyperlinkButton = new HyperlinkButton
-        {
-            Margin = new Thickness(2, 0, 2, 0),
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Left
-        };
+        var hyperlinkButton = new HyperlinkButton();
 
         // Bind NavigateUri to the main Binding property
         hyperlinkButton.SetBinding(HyperlinkButton.NavigateUriProperty, Binding);
@@ -35,6 +30,10 @@ public partial class TableViewHyperlinkColumn : TableViewTextColumn
 
         return hyperlinkButton;
     }
+
+    /// <inheritdoc/>
+    internal override Style? GetDefaultElementStyle(FrameworkElement element)
+        => element is HyperlinkButton ? TableViewColumnStyles.HyperlinkButton : base.GetDefaultElementStyle(element);
 
     /// <summary>
     /// Gets or sets the binding for the hyperlink content.

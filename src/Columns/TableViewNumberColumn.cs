@@ -19,11 +19,7 @@ public partial class TableViewNumberColumn : TableViewBoundColumn
     /// <returns>A TextBlock element.</returns>
     public override FrameworkElement GenerateElement(TableViewCell cell, object? dataItem)
     {
-        var textBlock = new TextBlock
-        {
-            TextAlignment = TextAlignment.Right,
-            Margin = new Thickness(12, 0, 12, 0),
-        };
+        var textBlock = new TextBlock();
         textBlock.SetBinding(TextBlock.TextProperty, Binding);
 
         return textBlock;
@@ -44,6 +40,12 @@ public partial class TableViewNumberColumn : TableViewBoundColumn
 #endif
         return numberBox;
     }
+
+    /// <inheritdoc/>
+    internal override Style? GetDefaultElementStyle(FrameworkElement element) => element is TextBlock ? TableViewColumnStyles.NumberTextBlock : null;
+
+    /// <inheritdoc/>
+    internal override Style? GetDefaultEditingElementStyle(FrameworkElement element) => element is NumberBox ? TableViewColumnStyles.NumberBox : null;
 
     /// <inheritdoc/>
     protected internal override object? PrepareCellForEdit(TableViewCell cell, RoutedEventArgs routedEvent)

@@ -21,6 +21,7 @@ public class TableViewNumberColumnTests
         var element = (TextBlock)column.GenerateElement(new TableViewCell(), null);
         var editingElement = (NumberBox)column.GenerateEditingElement(new TableViewCell(), null);
         editingElement.Value = 42.5;
+        element.Style = column.GetDefaultElementStyle(element);
 
         Assert.AreEqual(TextAlignment.Right, element.TextAlignment);
         Assert.AreEqual(new Thickness(12, 0, 12, 0), element.Margin);

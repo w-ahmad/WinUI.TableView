@@ -30,8 +30,6 @@ public partial class TableViewToggleSwitchColumn : TableViewBoundColumn
         {
             OnContent = OnContent,
             OffContent = OffContent,
-            UseSystemFocusVisuals = false,
-            Margin = new Thickness(12, 0, 12, 0)
         };
 
         toggleSwitch.SetBinding(ToggleSwitch.IsOnProperty, Binding);
@@ -54,6 +52,9 @@ public partial class TableViewToggleSwitchColumn : TableViewBoundColumn
             UpdateToggleButtonState(toggleSwitch);
         }
     }
+
+    /// <inheritdoc/>
+    internal override Style? GetDefaultElementStyle(FrameworkElement element) => element is ToggleSwitch ? TableViewColumnStyles.ToggleSwitch : null;
 
     /// <inheritdoc/>
     protected internal override object? PrepareCellForEdit(TableViewCell cell, RoutedEventArgs routedEvent)

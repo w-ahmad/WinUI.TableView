@@ -49,6 +49,7 @@ public class TableViewToggleSwitchColumnTests
         var toggleSwitch = (ToggleSwitch)column.GenerateElement(new TableViewCell(), null);
 
         Assert.IsFalse(toggleSwitch.IsHitTestVisible);
+        toggleSwitch.Style = column.GetDefaultElementStyle(toggleSwitch);
         Assert.AreEqual(new Thickness(12, 0, 12, 0), toggleSwitch.Margin);
     }
 }

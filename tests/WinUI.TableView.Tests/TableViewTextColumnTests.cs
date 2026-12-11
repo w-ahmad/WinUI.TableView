@@ -25,6 +25,7 @@ public class TableViewTextColumnTests
         try
         {
             element.DataContext = item;
+            element.Style = column.GetDefaultElementStyle(element);
             await UnitTestApp.Current.MainWindow.LoadTestContentAsync(element);
             Assert.AreEqual("Alice", element.Text);
             Assert.AreEqual(new Thickness(12, 0, 12, 0), element.Margin);

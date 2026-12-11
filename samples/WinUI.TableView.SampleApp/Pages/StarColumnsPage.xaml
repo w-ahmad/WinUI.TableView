@@ -32,7 +32,7 @@
                                                 Width="*"
                                                 Binding="{Binding Department}">
                             <tv:TableViewTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock">
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource DefaultTableViewTextBlockElementStyle}">
                                     <Setter Property="HorizontalAlignment"
                                             Value="Right" />
                                     <Setter Property="TextTrimming"
@@ -84,7 +84,7 @@
         &lt;tv:TableViewTextColumn Header="Email" Width="2*" Binding="{Binding Email}" />
         &lt;tv:TableViewTextColumn Header="Department" Width="*" Binding="{Binding Department}">
             &lt;tv:TableViewTextColumn.ElementStyle>
-                &lt;Style TargetType="TextBlock">
+                &lt;Style TargetType="TextBlock" BasedOn="{StaticResource DefaultTableViewTextBlockElementStyle}">
                     &lt;Setter Property="HorizontalAlignment" Value="Right" />
                     &lt;Setter Property="TextTrimming" Value="CharacterEllipsis" />
                 &lt;/Style>
