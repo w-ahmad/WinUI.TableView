@@ -54,6 +54,7 @@ tableView.ColumnReordering += (s, e) =>
 | Property | Description |
 |---|---|
 | [`Column`](xref:WinUI.TableView.TableViewColumnReorderingEventArgs.Column) | The column being moved |
+| [`DropIndex`](xref:WinUI.TableView.TableViewColumnReorderingEventArgs.DropIndex) | The index among the visible columns where the column is dropped |
 | `Cancel` | Set `true` to prevent the reorder |
 
 ### ColumnReordered
@@ -72,7 +73,7 @@ tableView.ColumnReordered += (s, e) =>
 | Property | Description |
 |---|---|
 | [`Column`](xref:WinUI.TableView.TableViewColumnReorderedEventArgs.Column) | The column that was reordered. |
-| [`Index`](xref:WinUI.TableView.TableViewColumnReorderedEventArgs.Index) | The column's new index in the collection |
+| [`Index`](xref:WinUI.TableView.TableViewColumnReorderedEventArgs.Index) | The column's new index among the visible columns |
 
 ## Setting column order programmatically
 

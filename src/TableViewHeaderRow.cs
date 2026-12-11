@@ -937,7 +937,7 @@ public partial class TableViewHeaderRow : Control
     /// </summary>
     internal void ShowColumnDropIndicator(double position, RenderTargetBitmap headerVisuals)
     {
-        if (_columnDropIndicator is not null && FindHeader(new(position, ActualHeight / 2)) is { Column: { } dropColumn } dropHeader)
+        if (_columnDropIndicator is not null && FindHeader(position) is { Column: { } dropColumn } dropHeader)
         {
             _isValidDropTarget = true;
             _dropColumnIndex = TableView?.Columns.VisibleColumns.IndexOf(dropColumn) ?? 0;
@@ -948,22 +948,35 @@ public partial class TableViewHeaderRow : Control
             x += midPoint < position ? dropHeader.ActualWidth : 0d;
             x -= _columnDropIndicator.ActualWidth / 2;
             _dropColumnIndex += midPoint > position ? -1 : 0;
-            _columnDropIndicator.Visibility = Visibility.Visible;
+            SetColumnDropIndicatorVisibility(Visibility.Visible);
             _columnDropIndicatorTransform?.X = x;
             _dragHeaderImage?.Source = headerVisuals;
         }
         else
         {
             _isValidDropTarget = false;
-            _columnDropIndicator?.Visibility = Visibility.Collapsed;
+            SetColumnDropIndicatorVisibility(Visibility.Collapsed);
         }
+    }
+
+    private void SetColumnDropIndicatorVisibility(Visibility visibility)
+    {
+        if (_columnDropIndicator is null || _columnDropIndicator.Visibility == visibility)
+        {
+            return;
+        }
+
+        _columnDropIndicator.Visibility = visibility;
+
+        // Uno re-arranges the scrollable panel at its slot when the indicator changes, dropping the scroll offset.
+        InvalidateArrange();
     }
 
     internal void ColumnDropCompleted(TableViewColumn column, bool applyDrop)
     {
         if (TableView is not null && _columnDropIndicator is not null)
         {
-            _columnDropIndicator.Visibility = Visibility.Collapsed;
+            SetColumnDropIndicatorVisibility(Visibility.Collapsed);
             var isValidDropTarget = _isValidDropTarget;
             _isValidDropTarget = false;
 
@@ -984,7 +997,9 @@ public partial class TableViewHeaderRow : Control
             if (reorderingArgs.Cancel) return;
 
             TableView.DeselectAll();
-            TableView.Columns.Move(sourceIndex, dropIndex);
+            // sourceIndex and dropIndex are visible-column indices; Move expects indices in the full collection.
+            var columns = TableView.Columns;
+            columns.Move(columns.IndexOf(column), columns.IndexOf(columns.VisibleColumns[dropIndex]));
 
             var reorderedArgs = new TableViewColumnReorderedEventArgs(column, dropIndex);
             TableView.OnColumnReordered(reorderedArgs);
@@ -994,19 +1009,38 @@ public partial class TableViewHeaderRow : Control
     /// <summary>
     /// Finds the header at the specified position.
     /// </summary>
-    private TableViewColumnHeader? FindHeader(Point position)
+    private TableViewColumnHeader? FindHeader(double x)
     {
-        var transformedPoint = TransformToVisual(null).TransformPoint(position);
-#if WINDOWS
-        return VisualTreeHelper.FindElementsInHostCoordinates(transformedPoint, this)
-#else
-        return VisualTreeHelper.FindElementsInHostCoordinates(transformedPoint, TableView, true)
-                               .OfType<ContentPresenter>()
-                               .Where(x => x.Name is "ContentPresenter")
-                               .Select(x => x.FindAscendant<TableViewColumnHeader>() is { } header ? header : default)
-#endif
-                               .OfType<TableViewColumnHeader>()
-                               .FirstOrDefault();
+        if (_frozenHeadersPanel is null || _scrollableHeadersPanel is null || x < 0d || x > ActualWidth)
+        {
+            return null;
+        }
+
+        // The scrollable panel is clipped at the frozen panel's right edge, so that edge decides which panel is hit.
+        var frozenX = _frozenHeadersPanel.TransformToVisual(this).TransformPoint(new Point(0, 0)).X;
+        var panel = _frozenHeadersPanel;
+        var panelX = frozenX;
+
+        if (x >= frozenX + _frozenHeadersPanel.ActualWidth)
+        {
+            panel = _scrollableHeadersPanel;
+            panelX = panel.TransformToVisual(this).TransformPoint(new Point(0, 0)).X;
+        }
+
+        foreach (var child in panel.Children)
+        {
+            if (child is TableViewColumnHeader { Visibility: Visibility.Visible } header)
+            {
+                var left = panelX + header.ActualOffset.X;
+
+                if (x >= left && x < left + header.ActualSize.X)
+                {
+                    return header;
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

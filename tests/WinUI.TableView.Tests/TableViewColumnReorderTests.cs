@@ -121,6 +121,120 @@ public class TableViewColumnReorderTests
             "The moved column's header must sit at the column's new position");
     }
 
+    [UITestMethod]
+    public async Task Drop_WithLeadingColumnCollapsed_MovesDraggedColumn()
+    {
+        var tableView = await CreateTableViewAsync();
+        var (hidden, first, second) = (tableView.Columns[0], tableView.Columns[1], tableView.Columns[2]);
+        hidden.Visibility = Visibility.Collapsed;
+        tableView.UpdateLayout();
+
+        TableViewColumn? reordered = null;
+        tableView.ColumnReordered += (_, e) => reordered = e.Column;
+
+        DragHeaderOnto(tableView, second, first, offsetFromCenter: -6);
+
+        CollectionAssert.AreEqual(new[] { hidden, second, first }, tableView.Columns.ToArray(),
+            "The dragged column must move, and the collapsed column must stay in place");
+        Assert.AreSame(second, reordered, "ColumnReordered must report the dragged column");
+    }
+
+    [UITestMethod]
+    public async Task Drop_AcrossCollapsedMiddleColumn_MovesDraggedColumn()
+    {
+        var tableView = await CreateTableViewAsync();
+        var (first, hidden, last) = (tableView.Columns[0], tableView.Columns[1], tableView.Columns[2]);
+        hidden.Visibility = Visibility.Collapsed;
+        tableView.UpdateLayout();
+
+        DragHeaderOnto(tableView, first, last, offsetFromCenter: 6);
+
+        CollectionAssert.AreEqual(new[] { last, first }, tableView.Columns.VisibleColumns.ToArray(),
+            "Dragging right across a collapsed column must reorder the visible columns");
+        tableView.UpdateLayout();
+
+        DragHeaderOnto(tableView, first, last, offsetFromCenter: -6);
+
+        CollectionAssert.AreEqual(new[] { first, last }, tableView.Columns.VisibleColumns.ToArray(),
+            "Dragging left across a collapsed column must reorder the visible columns");
+    }
+
+    [UITestMethod]
+    public async Task Drop_OnHeaderLeftPadding_MovesDraggedColumn()
+    {
+        var tableView = await CreateTableViewAsync();
+        var (target, dragged) = (tableView.Columns[0], tableView.Columns[2]);
+
+        DragHeaderOnto(tableView, dragged, target, offsetFromCenter: 2 - (target.HeaderControl!.ActualWidth / 2));
+
+        Assert.AreSame(dragged, tableView.Columns[0],
+            "Dropping on a header's left padding must move the dragged column before it");
+    }
+
+    [UITestMethod]
+    public async Task Drop_OnFrozenHeaderOverScrolledHeader_UsesFrozenHeader()
+    {
+        // Frozen header spans x 0-300; scrolled by 400, column 1 spans x -100-200 and lies under it.
+        // The drop point is left of the frozen header's midpoint but right of the scrolled header's, so only the frozen header wins.
+        var tableView = await CreateTableViewAsync(columnCount: 4, columnWidth: 300, frozenColumnCount: 1);
+        var (frozen, scrolled, dragged) = (tableView.Columns[0], tableView.Columns[1], tableView.Columns[3]);
+
+        tableView.SetValue(TableView.HorizontalOffsetProperty, 400d);
+        tableView.UpdateLayout();
+
+        var headerRow = tableView.FindDescendant<TableViewHeaderRow>()!;
+        var frozenLeft = frozen.HeaderControl!.TransformToVisual(headerRow).TransformPoint(new Point(0, 0)).X;
+        var frozenMid = frozenLeft + (frozen.HeaderControl.ActualWidth / 2);
+        var scrolledLeft = scrolled.HeaderControl!.TransformToVisual(headerRow).TransformPoint(new Point(0, 0)).X;
+        var scrolledMid = scrolledLeft + (scrolled.HeaderControl.ActualWidth / 2);
+        var dropX = frozenMid - 50;
+
+        Assert.IsTrue(tableView.HorizontalOffset > 0d, "Precondition: the table scrolled horizontally");
+        Assert.IsTrue(scrolledMid < dropX, "Precondition: the drop point lies past the scrolled header's midpoint");
+        Assert.IsTrue(dropX < frozenMid, "Precondition: the drop point lies before the frozen header's midpoint");
+
+        DragHeaderOnto(tableView, dragged, frozen, offsetFromCenter: -50);
+
+        Assert.AreSame(dragged, tableView.Columns[0],
+            "A drop over a frozen header must use the frozen header, not the scrolled one under it");
+    }
+
+    [UITestMethod]
+    public async Task DropIndicator_WhileScrolled_KeepsHeadersScrolled()
+    {
+        var tableView = await CreateTableViewAsync(columnCount: 4, columnWidth: 300);
+        tableView.SetValue(TableView.HorizontalOffsetProperty, 400d);
+        tableView.UpdateLayout();
+
+        var headerRow = tableView.FindDescendant<TableViewHeaderRow>()!;
+        var header = tableView.Columns[2].HeaderControl!;
+        double HeaderX() => header.TransformToVisual(headerRow).TransformPoint(new Point(0, 0)).X;
+        var scrolledX = HeaderX();
+
+        Assert.IsTrue(tableView.HorizontalOffset > 0d, "Precondition: the table scrolled horizontally");
+
+        headerRow.ShowColumnDropIndicator(scrolledX + (header.ActualWidth / 2) + 6, new RenderTargetBitmap());
+        tableView.UpdateLayout();
+
+        Assert.AreEqual(scrolledX, HeaderX(), 0.5, "Showing the drop indicator must keep the headers scrolled");
+
+        headerRow.ColumnDropCompleted(tableView.Columns[1], applyDrop: false);
+        tableView.UpdateLayout();
+
+        Assert.AreEqual(scrolledX, HeaderX(), 0.5, "Hiding the drop indicator must keep the headers scrolled");
+    }
+
+    private static void DragHeaderOnto(TableView tableView, TableViewColumn dragged, TableViewColumn target, double offsetFromCenter)
+    {
+        var headerRow = tableView.FindDescendant<TableViewHeaderRow>()!;
+        var targetHeader = target.HeaderControl!;
+        var targetX = targetHeader.TransformToVisual(headerRow).TransformPoint(new Point(0, 0)).X;
+        var position = targetX + (targetHeader.ActualWidth / 2) + offsetFromCenter;
+
+        headerRow.ShowColumnDropIndicator(position, new RenderTargetBitmap());
+        headerRow.ColumnDropCompleted(dragged, applyDrop: true);
+    }
+
 #if WINDOWS
     [UITestMethod]
     public async Task DropOnOriginalPosition_ThenResize_CellsFollowHeaderWidth()
@@ -184,17 +298,6 @@ public class TableViewColumnReorderTests
         AssertCellsMatchWidth(tableView, column, newWidth);
     }
 
-    private static void DragHeaderOnto(TableView tableView, TableViewColumn dragged, TableViewColumn target, double offsetFromCenter)
-    {
-        var headerRow = tableView.FindDescendant<TableViewHeaderRow>()!;
-        var targetHeader = target.HeaderControl!;
-        var targetX = targetHeader.TransformToVisual(headerRow).TransformPoint(new Point(0, 0)).X;
-        var position = targetX + (targetHeader.ActualWidth / 2) + offsetFromCenter;
-
-        headerRow.ShowColumnDropIndicator(position, new RenderTargetBitmap());
-        headerRow.ColumnDropCompleted(dragged, applyDrop: true);
-    }
-
     private static void AssertCellsMatchWidth(TableView tableView, TableViewColumn column, double expectedWidth)
     {
         var cells = tableView.FindDescendants().OfType<TableViewRow>()
@@ -220,22 +323,32 @@ public class TableViewColumnReorderTests
         return changes;
     }
 
-    private async Task<TableView> CreateTableViewAsync()
+    private async Task<TableView> CreateTableViewAsync(int columnCount = 3, double? columnWidth = null, int frozenColumnCount = 0)
     {
         var tableView = new TableView
         {
             Width = 800,
             Height = 400,
-            AutoGenerateColumns = false
+            AutoGenerateColumns = false,
+            FrozenColumnCount = frozenColumnCount
         };
 
-        foreach (var path in new[] { nameof(ReorderTestItem.Name), nameof(ReorderTestItem.Value), nameof(ReorderTestItem.Description) })
+        var paths = new[] { nameof(ReorderTestItem.Name), nameof(ReorderTestItem.Value), nameof(ReorderTestItem.Description) };
+
+        for (var i = 0; i < columnCount; i++)
         {
-            tableView.Columns.Add(new TableViewTextColumn
+            var column = new TableViewTextColumn
             {
-                Header = path,
-                Binding = new Binding { Path = new PropertyPath(path) }
-            });
+                Header = i < paths.Length ? paths[i] : $"{paths[i % paths.Length]}{i}",
+                Binding = new Binding { Path = new PropertyPath(paths[i % paths.Length]) }
+            };
+
+            if (columnWidth is { } width)
+            {
+                column.Width = new GridLength(width);
+            }
+
+            tableView.Columns.Add(column);
         }
 
         tableView.ItemsSource = new[]

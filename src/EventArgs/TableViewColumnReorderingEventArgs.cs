@@ -11,7 +11,7 @@ public partial class TableViewColumnReorderingEventArgs : CancelEventArgs
     /// Initializes a new instance of the <see cref="TableViewColumnReorderingEventArgs"/> class.
     /// </summary>
     /// <param name="column">The column being reordered.</param>
-    /// <param name="dropIndex">The index where the column is being dropped.</param>
+    /// <param name="dropIndex">The index, among the visible columns, where the column is being dropped.</param>
     public TableViewColumnReorderingEventArgs(TableViewColumn column, int dropIndex)
     {
         Column = column;
@@ -24,7 +24,7 @@ public partial class TableViewColumnReorderingEventArgs : CancelEventArgs
     public TableViewColumn Column { get; }
 
     /// <summary>
-    /// Gets the index where the column is being dropped.
+    /// Gets the index, among the visible columns, where the column is being dropped.
     /// </summary>
     public int DropIndex { get; }
 }
