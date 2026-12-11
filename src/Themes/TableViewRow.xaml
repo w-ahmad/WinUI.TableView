@@ -325,7 +325,9 @@
 
                             <!--  Transparent rather than only scaled away while hidden: the renderers skip a transparent
                                   element, while one scaled to nothing is still walked and drawn every frame the rows move.  -->
+                            <!--  Tag carries the resource for the row's code, which skips the indicator states when it is False.  -->
                             <Border x:Name="SelectionIndicator"
+                                    Tag="{ThemeResource TableViewRowSelectionIndicatorVisualEnabled}"
                                     Opacity="0"
                                     Margin="4,0,0,0"
                                     Width="3"

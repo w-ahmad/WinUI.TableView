@@ -189,6 +189,8 @@ Hover and selection are shown with outlines in the highlight color instead of fi
 
 The outline's resources are `TableViewRowHighlightBorderBrush`, `TableViewRowHighlightBorderThickness` and `TableViewCellSelectedBorderBrush`. To change the look, override them, or the `TableViewRowBackground*` and `TableViewCellBackground*` brushes, in the `HighContrast` theme dictionary of your app's resources. A fill you bring back sits behind the cell content, so check the controls in your cells against it.
 
+If an app hides the selection indicator (see [Selection indicator](selection.md#selection-indicator)), a selected row keeps the outline and the band.
+
 On Uno Platform the high contrast look needs Uno 7 or later; earlier versions do not select the `HighContrast` theme dictionary.
 
 ## Notes and limitations

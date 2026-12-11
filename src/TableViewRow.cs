@@ -31,6 +31,8 @@ public partial class TableViewRow : ContentControl
     private readonly Thickness _selectionIndicatorMargin = new(4, 0, 0, 0);
     private Border? _selectionBackground;
     private Border? _selectionIndicator;
+    private long _selectionIndicatorTagToken;
+    private bool _isSelectionIndicatorEnabled = true;
     private bool _ensureCells = true;
     private bool _isPointerOver;
     private bool _isPressed;
@@ -288,7 +290,10 @@ public partial class TableViewRow : ContentControl
         _cellPresenterForeground = Foreground;
         RowPresenter = GetTemplateChild("RowPresenter") as TableViewRowPresenter;
         _selectionBackground = GetTemplateChild(Selection_Background) as Border;
+        _selectionIndicator?.UnregisterPropertyChangedCallback(TagProperty, _selectionIndicatorTagToken);
         _selectionIndicator = GetTemplateChild("SelectionIndicator") as Border;
+        _selectionIndicatorTagToken = _selectionIndicator?.RegisterPropertyChangedCallback(TagProperty, OnSelectionIndicatorTagChanged) ?? 0;
+        _isSelectionIndicatorEnabled = _selectionIndicator?.Tag is not false;
 
         ApplyRowHeights();
 
@@ -460,7 +465,7 @@ public partial class TableViewRow : ContentControl
         };
 
         VisualStates.GoToState(this, useTransitions, state);
-        VisualStates.GoToState(this, useTransitions, (IsSelected, _isPressed) switch
+        VisualStates.GoToState(this, useTransitions, (IsSelected && _isSelectionIndicatorEnabled, _isPressed) switch
         {
             (true, true) => VisualStates.StateSelectionIndicatorPressed,
             (true, _) => VisualStates.StateSelectionIndicatorShown,
@@ -470,6 +475,20 @@ public partial class TableViewRow : ContentControl
         VisualStates.GoToState(this, useTransitions, TableView is { SelectionMode: ListViewSelectionMode.Multiple }
             ? VisualStates.StateMultiSelectEnabled
             : VisualStates.StateMultiSelectDisabled);
+    }
+
+    /// <summary>
+    /// Picks up the TableViewRowSelectionIndicatorVisualEnabled resource the template carries on the indicator's Tag.
+    /// </summary>
+    private void OnSelectionIndicatorTagChanged(DependencyObject sender, DependencyProperty dp)
+    {
+        var isEnabled = _selectionIndicator?.Tag is not false;
+
+        if (isEnabled != _isSelectionIndicatorEnabled)
+        {
+            _isSelectionIndicatorEnabled = isEnabled;
+            UpdateVisualStates(useTransitions: false);
+        }
     }
 
     /// <summary>
