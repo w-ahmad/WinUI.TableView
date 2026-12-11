@@ -160,6 +160,7 @@ Enable AOT and set the CsWinRT warning level to catch any remaining issues at bu
 - Only WinUI (Windows App SDK) targets support Native AOT publishing. Uno Platform targets have their own AOT characteristics — consult the [Uno Platform documentation](https://platform.uno/docs/articles/uno-development/aot-compilation.html) for those targets.
 - `AutoGenerateColumns="True"` uses reflection to discover properties. This works with the attribute in place, but for maximum AOT compatibility prefer explicit columns (`AutoGenerateColumns="False"`).
 - `SortMemberPath` uses reflection-based property access when set. Ensure the model has the attribute when using `SortMemberPath`.
+- [`TableViewComboBoxColumn.ItemsSource`](xref:WinUI.TableView.TableViewComboBoxColumn.ItemsSource) takes any collection, but one that is not a list (such as a `HashSet<T>` or `SortedSet<T>`) is copied each time a cell enters edit mode. Prefer `List<T>` or `ObservableCollection<T>`; see [Performance guidance](performance.md#collection-type).
 - [Grouping](grouping.md) is built on the same `SortDescription`-derived reflection path as sorting - grouping by a bound column's property (rather than its rendered cell content) needs the same model attribute.
 
 ## Related articles

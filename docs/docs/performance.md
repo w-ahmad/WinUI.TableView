@@ -31,6 +31,12 @@ For the best performance with large collections:
 - Use `List<T>` or `ObservableCollection<T>` as the source type.
 - Avoid `IQueryable<T>` sources that trigger database queries for every property access.
 - If your collection has tens of thousands of items, consider loading data in pages and using a virtualized source.
+- For a [`TableViewComboBoxColumn`](xref:WinUI.TableView.TableViewComboBoxColumn), also give
+  [`ItemsSource`](xref:WinUI.TableView.TableViewComboBoxColumn.ItemsSource) a list (`List<T>`,
+  `ObservableCollection<T>`). In an app published with Native AOT, a collection that is not a list, such as a
+  `HashSet<T>` or `SortedSet<T>`, is copied each time a cell enters edit mode. That costs a few milliseconds
+  for 100,000 items, and the open editor does not show later changes. An `ObservableCollection<T>` is used as it
+  is, and keeps an open editor up to date.
 
 ## INotifyPropertyChanged
 
