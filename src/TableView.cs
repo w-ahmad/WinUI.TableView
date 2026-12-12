@@ -40,6 +40,7 @@ public partial class TableView : Control
     private TableViewCell? _editingCell;
     private bool _commitEditWhenFocusLeaves;
     private bool _isCommitRefusalSettling;
+    private bool _isEndingEdit;
     private FocusListener? _focusListener;
     private bool _isReattachingItemsSource;
     private List<object>? _selectionBeforeReattachReset;
@@ -103,7 +104,8 @@ public partial class TableView : Control
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
         AddHandler(KeyDownEvent, new KeyEventHandler((_, _) => ResumeCommitOnFocusLeave()), true);
-        AddHandler(PointerPressedEvent, new PointerEventHandler((_, _) => ResumeCommitOnFocusLeave()), true);
+        AddHandler(PointerPressedEvent, new PointerEventHandler(OnPointerPressedHandledToo), true);
+        AddHandler(TappedEvent, new TappedEventHandler(OnTappedHandledToo), true);
 #if !WINDOWS
         AddHandler(PointerReleasedEvent, new PointerEventHandler(OnTouchReleased), true);
         foreach (var property in new[] { RowHeightProperty, RowMinHeightProperty, RowMaxHeightProperty })
@@ -1116,19 +1118,16 @@ public partial class TableView : Control
         {
             var isEditing = IsEditing;
 
-            var newSlot = CurrentCellSlot ?? new();
-
-            do
-            {
-                newSlot = GetNextSlot(newSlot, shiftKey);
-
-            } while (isEditing && !Columns.VisibleColumns[newSlot.Column].CanEditCells);
+            var newSlot = GetNextEnterSlot(CurrentCellSlot ?? new(), shiftKey, isEditing);
 
             if (isEditing && currentCell is not null)
             {
                 if (!EndCellEditing(TableViewEditAction.Commit, currentCell)) return;
 
-                if (CurrentCellSlot == newSlot || GetOrRealizeCellFromSlot(newSlot) is not { } nextCell || !nextCell.BeginCellEditing(e))
+                if (CurrentCellSlot == newSlot
+                    || !Columns.VisibleColumns[newSlot.Column].CanEditCells
+                    || GetOrRealizeCellFromSlot(newSlot) is not { } nextCell
+                    || !nextCell.BeginCellEditing(e))
                 {
                     SetIsEditing(false);
                 }
@@ -1348,23 +1347,38 @@ public partial class TableView : Control
     /// </summary>
     internal bool EndCellEditing(TableViewEditAction editAction, TableViewCell cell)
     {
-        var editingElement = cell.Content as FrameworkElement;
-        var endingArgs = new TableViewCellEditEndingEventArgs(cell, cell.Row?.Content, cell.Column!, editingElement!, editAction);
-        OnCellEditEnding(endingArgs);
-        if (endingArgs.Cancel)
+        // A handler of the events below can end the edit again, for example by making the column read-only.
+        if (_isEndingEdit)
         {
-            // Don't ask again on focus changes, such as into a dialog the handler opened, until the user is back in the table.
-            _commitEditWhenFocusLeaves = false;
-            _isCommitRefusalSettling = DispatcherQueue?.TryEnqueue(EndCommitRefusal) is true;
             return false;
         }
 
-        cell.EndEditing(editAction);
+        _isEndingEdit = true;
 
-        var endArgs = new TableViewCellEditEndedEventArgs(cell, cell.Row?.Content, cell.Column!, editAction);
-        OnCellEditEnded(endArgs);
+        try
+        {
+            var editingElement = cell.Content as FrameworkElement;
+            var endingArgs = new TableViewCellEditEndingEventArgs(cell, cell.Row?.Content, cell.Column!, editingElement!, editAction);
+            OnCellEditEnding(endingArgs);
+            if (endingArgs.Cancel)
+            {
+                // Don't ask again on focus changes, such as into a dialog the handler opened, until the user is back in the table.
+                _commitEditWhenFocusLeaves = false;
+                _isCommitRefusalSettling = DispatcherQueue?.TryEnqueue(EndCommitRefusal) is true;
+                return false;
+            }
 
-        return true;
+            cell.EndEditing(editAction);
+
+            var endArgs = new TableViewCellEditEndedEventArgs(cell, cell.Row?.Content, cell.Column!, editAction);
+            OnCellEditEnded(endArgs);
+
+            return true;
+        }
+        finally
+        {
+            _isEndingEdit = false;
+        }
     }
 
     /// <summary>
@@ -1402,6 +1416,40 @@ public partial class TableView : Control
     private void EndCommitRefusal()
     {
         _isCommitRefusalSettling = false;
+    }
+
+    private void OnPointerPressedHandledToo(object sender, PointerRoutedEventArgs e)
+    {
+        if (e.Handled && e.Pointer.PointerDeviceType is not Microsoft.UI.Input.PointerDeviceType.Touch)
+        {
+            CommitEditOnHandledPress(e.OriginalSource);
+        }
+
+        ResumeCommitOnFocusLeave();
+    }
+
+    private void OnTappedHandledToo(object sender, TappedRoutedEventArgs e)
+    {
+        if (e.Handled && e.PointerDeviceType is Microsoft.UI.Input.PointerDeviceType.Touch)
+        {
+            CommitEditOnHandledPress(e.OriginalSource);
+        }
+    }
+
+    /// <summary>
+    /// Commits the open edit for a press in a row that a control there handled, such as a button in row details,
+    /// so the table's own commit on the press never ran.
+    /// </summary>
+    internal void CommitEditOnHandledPress(object? originalSource)
+    {
+        if (IsEditing
+            && !_isCommitRefusalSettling
+            && originalSource is DependencyObject source
+            && (source.FindAscendant<TableViewRow>() is not null || source.FindAscendant<TableViewGroupHeaderRow>() is not null)
+            && !IsInEditingCell(source))
+        {
+            TryCommitEdit();
+        }
     }
 
     /// <summary>
@@ -1746,9 +1794,10 @@ public partial class TableView : Control
         StopAutoScroll();
         StopColumnTimers();
 
-        if (IsEditing)
+        if (!TryCommitEdit())
         {
-            _editingCell?.EndEditing(TableViewEditAction.Commit);
+            // The table is going away, so an edit whose commit was refused is discarded.
+            _editingCell?.EndEditing(TableViewEditAction.Cancel);
             SetIsEditing(false);
         }
 
@@ -1908,6 +1957,32 @@ public partial class TableView : Control
             var xOffset = HorizontalOffset + (mouseWheelDelta / 4.0);
             SetValue(HorizontalOffsetProperty, Math.Clamp(xOffset, 0, _scrollViewer.ScrollableWidth));
         }
+    }
+
+    /// <summary>
+    /// Gets the cell Enter moves to: the next row, wrapping to the next column. With <paramref name="editableOnly"/>,
+    /// columns that can't edit are skipped, unless none can.
+    /// </summary>
+    internal TableViewCellSlot GetNextEnterSlot(TableViewCellSlot slot, bool backwards, bool editableOnly)
+    {
+        var columns = Columns.VisibleColumns;
+
+        if (editableOnly)
+        {
+            editableOnly = false;
+
+            for (var i = 0; i < columns.Count && !editableOnly; i++)
+            {
+                editableOnly = columns[i].CanEditCells;
+            }
+        }
+
+        do
+        {
+            slot = GetNextSlot(slot, backwards);
+        } while (editableOnly && !columns[slot.Column].CanEditCells);
+
+        return slot;
     }
 
     /// <summary>

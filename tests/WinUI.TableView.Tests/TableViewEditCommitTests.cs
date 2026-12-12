@@ -7,6 +7,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
 using System.Linq;
 using System.Threading.Tasks;
+using WinUI.TableView.Extensions;
 using static WinUI.TableView.Tests.TableViewRowHostTestHelpers;
 
 namespace WinUI.TableView.Tests;
@@ -416,7 +417,71 @@ public class TableViewEditCommitTests
         }
         finally
         {
+            // Unloading asks the handler, which opens the dialog again.
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
             dialog.IsOpen = false;
+        }
+    }
+
+    [UITestMethod]
+    public async Task PressHandledByAControlInRowDetails_CommitsTheEdit()
+    {
+        var (tableView, _, _) = await CreateWithRowDetailsTextBoxesAsync();
+
+        try
+        {
+            await BeginEditAsync(tableView, "Edited");
+
+            tableView.CommitEditOnHandledPress(GetRowDetailsTextBox(tableView, 1));
+
+            Assert.IsFalse(tableView.IsEditing);
+            Assert.AreEqual("Edited", ((HostItem)tableView.Items[0]).Name);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
+    public async Task PressHandledByTheEditor_KeepsTheEditOpen()
+    {
+        var (tableView, _, _) = await CreateWithRowDetailsTextBoxesAsync();
+
+        try
+        {
+            var cell = await BeginEditAsync(tableView, "Edited");
+
+            tableView.CommitEditOnHandledPress(cell.Content);
+
+            Assert.IsTrue(tableView.IsEditing);
+            Assert.IsInstanceOfType<TextBox>(cell.Content);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
+    public async Task HandledPressAfterTheSamePressWasRefused_IsNotAskedAgain()
+    {
+        var (tableView, _, _) = await CreateWithRowDetailsTextBoxesAsync();
+
+        try
+        {
+            await BeginEditAsync(tableView, "Edited");
+            var ending = 0;
+            tableView.CellEditEnding += (_, e) => { ending++; e.Cancel = true; };
+
+            Assert.IsFalse(tableView.TryCommitEdit());
+            tableView.CommitEditOnHandledPress(GetRowDetailsTextBox(tableView, 1));
+
+            Assert.AreEqual(1, ending);
+            Assert.IsTrue(tableView.IsEditing);
+        }
+        finally
+        {
             await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
         }
     }
@@ -524,6 +589,140 @@ public class TableViewEditCommitTests
         Assert.AreEqual("Edited", ((HostItem)tableView.Items[0]).Name);
     }
 
+    [UITestMethod]
+    public async Task Unloading_CommitsTheEditThroughCellEditEnding()
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+        await BeginEditAsync(tableView, "Edited");
+        var ending = 0;
+        var ended = 0;
+        tableView.CellEditEnding += (_, e) => { ending++; Assert.AreEqual(TableViewEditAction.Commit, e.EditAction); };
+        tableView.CellEditEnded += (_, _) => ended++;
+
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+
+        Assert.IsFalse(tableView.IsEditing);
+        Assert.AreEqual(1, ending);
+        Assert.AreEqual(1, ended);
+        Assert.AreEqual("Edited", ((HostItem)tableView.Items[0]).Name);
+    }
+
+    [UITestMethod]
+    public async Task Unloading_WithARefusedCommit_DiscardsTheEdit()
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+        var cell = await BeginEditAsync(tableView, "Invalid");
+        var ending = 0;
+        var ended = 0;
+        tableView.CellEditEnding += (_, e) => { ending++; e.Cancel = true; };
+        tableView.CellEditEnded += (_, _) => ended++;
+
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+
+        Assert.IsFalse(tableView.IsEditing);
+        Assert.AreEqual(1, ending);
+        Assert.AreEqual(0, ended);
+        Assert.AreEqual("Item 0", ((HostItem)tableView.Items[0]).Name);
+        Assert.IsNotInstanceOfType<TextBox>(cell.Content);
+    }
+
+    [UITestMethod]
+    public Task ColumnMadeReadOnlyByCellEditEnded_EndsTheEditOnce()
+    {
+        return AssertReadOnlyChangeEndsTheEditOnceAsync(duringEnding: false, (_, column) => column.IsReadOnly = true);
+    }
+
+    [UITestMethod]
+    public Task TableMadeReadOnlyByCellEditEnded_EndsTheEditOnce()
+    {
+        return AssertReadOnlyChangeEndsTheEditOnceAsync(duringEnding: false, (tableView, _) => tableView.IsReadOnly = true);
+    }
+
+    [UITestMethod]
+    public Task ColumnMadeReadOnlyByCellEditEnding_EndsTheEditOnce()
+    {
+        return AssertReadOnlyChangeEndsTheEditOnceAsync(duringEnding: true, (_, column) => column.IsReadOnly = true);
+    }
+
+    [UITestMethod]
+    public Task TableMadeReadOnlyByCellEditEnding_EndsTheEditOnce()
+    {
+        return AssertReadOnlyChangeEndsTheEditOnceAsync(duringEnding: true, (tableView, _) => tableView.IsReadOnly = true);
+    }
+
+    [UITestMethod]
+    public async Task EnterSlot_WithOneEditableColumn_SkipsTheOthersAndWraps()
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync(table => table.Columns[1].IsReadOnly = true);
+
+        try
+        {
+            Assert.AreEqual(new TableViewCellSlot(1, 0), tableView.GetNextEnterSlot(new TableViewCellSlot(0, 0), backwards: false, editableOnly: true));
+            Assert.AreEqual(new TableViewCellSlot(0, 0), tableView.GetNextEnterSlot(new TableViewCellSlot(2, 0), backwards: false, editableOnly: true));
+            Assert.AreEqual(new TableViewCellSlot(2, 0), tableView.GetNextEnterSlot(new TableViewCellSlot(0, 0), backwards: true, editableOnly: true));
+            Assert.AreEqual(new TableViewCellSlot(0, 1), tableView.GetNextEnterSlot(new TableViewCellSlot(2, 0), backwards: false, editableOnly: false));
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    [UITestMethod]
+    public async Task EnterSlot_WithNoEditableColumn_MovesToTheNextCell()
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync(table =>
+        {
+            table.Columns[0].IsReadOnly = true;
+            table.Columns[1].IsReadOnly = true;
+        });
+
+        try
+        {
+            Assert.AreEqual(new TableViewCellSlot(2, 0), tableView.GetNextEnterSlot(new TableViewCellSlot(1, 0), backwards: false, editableOnly: true));
+            Assert.AreEqual(new TableViewCellSlot(0, 0), tableView.GetNextEnterSlot(new TableViewCellSlot(1, 0), backwards: true, editableOnly: true));
+            Assert.AreEqual(new TableViewCellSlot(0, 0), tableView.GetNextEnterSlot(new TableViewCellSlot(2, 1), backwards: false, editableOnly: true));
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
+    private static async Task AssertReadOnlyChangeEndsTheEditOnceAsync(bool duringEnding, System.Action<TableView, TableViewColumn> makeReadOnly)
+    {
+        var (tableView, _, _) = await TableViewTabNavigationTests.CreateBetweenButtonsAsync();
+
+        try
+        {
+            var cell = await BeginEditAsync(tableView, "Edited");
+            var ending = 0;
+            var ended = 0;
+            tableView.CellEditEnding += (_, e) =>
+            {
+                ending++;
+                if (duringEnding) makeReadOnly(tableView, e.Column);
+            };
+            tableView.CellEditEnded += (_, e) =>
+            {
+                ended++;
+                if (!duringEnding) makeReadOnly(tableView, e.Column);
+            };
+
+            Assert.IsTrue(tableView.TryCommitEdit());
+
+            Assert.AreEqual(1, ending);
+            Assert.AreEqual(1, ended);
+            Assert.IsFalse(tableView.IsEditing);
+            Assert.AreEqual("Edited", ((HostItem)tableView.Items[0]).Name);
+            Assert.IsNotInstanceOfType<TextBox>(cell.Content);
+        }
+        finally
+        {
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+        }
+    }
+
     private static async Task<TableViewCell> BeginEditAsync(TableView tableView, string text)
     {
         tableView.CurrentCellSlot = new TableViewCellSlot(0, 0);
@@ -566,6 +765,24 @@ public class TableViewEditCommitTests
         await Task.Delay(300);
 
         return (tableView, comboBox);
+    }
+
+    private static async Task<(TableView TableView, Button Before, Button After)> CreateWithRowDetailsTextBoxesAsync()
+    {
+        var result = await TableViewTabNavigationTests.CreateBetweenButtonsAsync(table =>
+        {
+            table.RowDetailsTemplate = (DataTemplate)Microsoft.UI.Xaml.Markup.XamlReader.Load(
+                "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><TextBox Tag='Details' /></DataTemplate>");
+            table.RowDetailsVisibilityMode = TableViewRowDetailsVisibilityMode.Visible;
+        });
+
+        await SettleAsync(result.TableView);
+        return result;
+    }
+
+    private static TextBox GetRowDetailsTextBox(TableView tableView, int index)
+    {
+        return tableView.Rows.First(row => row.Index == index).FindDescendants().OfType<TextBox>().First(box => Equals(box.Tag, "Details"));
     }
 
     private static void RequireFocus(bool focused)

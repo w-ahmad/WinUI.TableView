@@ -93,6 +93,62 @@ public class TableViewKeyboardRoutingTests
     }
 
     [UITestMethod]
+    public async Task EnterAndShiftEnter_WhileEditingWithOneEditableColumn_EditTheNextCellInIt()
+    {
+        var (tableView, _, _) = await CreateTableViewBetweenButtonsAsync(table => table.Columns[1].IsReadOnly = true);
+        await BeginEditAtAsync(tableView, new TableViewCellSlot(2, 0));
+
+        await PressAsync(tableView, VirtualKey.Enter);
+
+        Assert.AreEqual(new TableViewCellSlot(0, 0), tableView.CurrentCellSlot, "Enter on the last row wraps to the first");
+        Assert.IsTrue(tableView.IsEditing);
+
+        await PressAsync(tableView, VirtualKey.Enter, VirtualKey.Shift);
+
+        Assert.AreEqual(new TableViewCellSlot(2, 0), tableView.CurrentCellSlot, "Shift+Enter on the first row wraps to the last");
+        Assert.IsTrue(tableView.IsEditing);
+    }
+
+    [UITestMethod]
+    public Task Enter_WhileEditingWithNoEditableColumn_CommitsAndMovesDown()
+    {
+        return AssertEnterWithNoEditableColumnAsync(VirtualKey.Enter, null, new TableViewCellSlot(2, 0));
+    }
+
+    [UITestMethod]
+    public Task ShiftEnter_WhileEditingWithNoEditableColumn_CommitsAndMovesUp()
+    {
+        return AssertEnterWithNoEditableColumnAsync(VirtualKey.Enter, VirtualKey.Shift, new TableViewCellSlot(0, 0));
+    }
+
+    private async Task AssertEnterWithNoEditableColumnAsync(VirtualKey key, VirtualKey? modifier, TableViewCellSlot expected)
+    {
+        var (tableView, _, _) = await CreateTableViewBetweenButtonsAsync(table => table.Columns[1].IsReadOnly = true);
+        await BeginEditAtAsync(tableView, new TableViewCellSlot(1, 0));
+        tableView.CellEditEnding += (_, e) => e.Cancel = e.EditAction is TableViewEditAction.Cancel;
+        tableView.Columns[0].IsReadOnly = true;
+        Assert.IsTrue(tableView.IsEditing, "Precondition: the handler refused to cancel the edit");
+
+        await PressAsync(tableView, key, modifier);
+
+        Assert.IsFalse(tableView.IsEditing);
+        Assert.AreEqual(expected, tableView.CurrentCellSlot);
+        Assert.AreEqual("Edited", ((HostItem)tableView.Items[1]).Name);
+    }
+
+    private static async Task BeginEditAtAsync(TableView tableView, TableViewCellSlot slot)
+    {
+        await FocusCellAsync(tableView, slot);
+        var cell = tableView.GetCellFromSlot(slot)!;
+        Assert.IsTrue(cell.BeginCellEditing(new RoutedEventArgs()));
+        await SettleAsync(tableView);
+        var textBox = (TextBox)cell.Content;
+        textBox.Text = "Edited";
+        RequireFocus(textBox.Focus(FocusState.Programmatic));
+        await SettleAsync(tableView);
+    }
+
+    [UITestMethod]
     public async Task ArrowKeys_InAControlInsideACell_StayWithTheControl()
     {
         var tableView = await CreateTableViewAsync();
