@@ -658,14 +658,9 @@ public abstract partial class TableViewColumn : DependencyObject
     {
         if (d is TableViewColumn column)
         {
-            if (column.TableView is TableView tableView &&
-                tableView.IsReadOnly &&
-                tableView.IsEditing &&
-                tableView.CurrentCellSlot is not null &&
-                tableView.GetCellFromSlot(tableView.CurrentCellSlot.Value) is { } currentCell &&
-                tableView.EndCellEditing(TableViewEditAction.Cancel, currentCell))
+            if (column.IsReadOnly)
             {
-                tableView.SetIsEditing(false);
+                column.TableView?.CancelEdit(column);
             }
 
             column.OwningCollection?.HandleColumnPropertyChanged(column, nameof(IsReadOnly));

@@ -152,6 +152,12 @@ public partial class TableViewGroupHeaderRow : ContentControl
     {
         base.OnPointerPressed(e);
 
+        // Touch commits on the tap instead, since the press may start a scroll.
+        if (e.Pointer.PointerDeviceType is not Microsoft.UI.Input.PointerDeviceType.Touch)
+        {
+            TableView?.TryCommitEdit();
+        }
+
         // A header is not a data row: pressing it must not start a row selection or a drag rectangle, which is
         // what the table does with a press that reaches it unhandled.
         e.Handled = true;
@@ -165,6 +171,14 @@ public partial class TableViewGroupHeaderRow : ContentControl
     protected override void OnTapped(TappedRoutedEventArgs e)
     {
         base.OnTapped(e);
+
+        // Only a touch tap commits here (the table never sees a tap this handles); a refused mouse press left the edit open.
+        if (TableView is { IsEditing: true } tableView
+            && (e.PointerDeviceType is not Microsoft.UI.Input.PointerDeviceType.Touch || !tableView.TryCommitEdit()))
+        {
+            e.Handled = true;
+            return;
+        }
 
         if (!e.Handled
             && TableView?.SemanticZoomOwner is not null

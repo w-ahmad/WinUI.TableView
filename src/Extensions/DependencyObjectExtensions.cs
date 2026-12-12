@@ -95,6 +95,22 @@ internal static class DependencyObjectExtensions
     }
 
     /// <summary>
+    /// Gets whether the element is <paramref name="ancestor"/> or inside it in the visual tree.
+    /// </summary>
+    internal static bool IsWithin(this DependencyObject element, DependencyObject ancestor)
+    {
+        for (DependencyObject? current = element; current is not null; current = VisualTreeHelper.GetParent(current))
+        {
+            if (ReferenceEquals(current, ancestor))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Gets the element's <see cref="Control.TabIndex"/>, or <see cref="int.MaxValue"/> when it is not a control.
     /// </summary>
     internal static int GetTabIndex(this DependencyObject element)

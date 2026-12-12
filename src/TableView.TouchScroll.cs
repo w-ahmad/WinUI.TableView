@@ -117,9 +117,14 @@ public partial class TableView
     {
         base.OnTapped(e);
 
-        if (e.PointerDeviceType is not PointerDeviceType.Touch || _touchPressedElement is not { } element) return;
+        if (e.PointerDeviceType is not PointerDeviceType.Touch) return;
 
+        var element = _touchPressedElement;
         _touchPressedElement = null;
+
+        // A touch press may start a scroll, so a tap rather than the press commits the edit; a tap in the editor doesn't.
+        if ((!IsInEditingCell(e.OriginalSource) && !TryCommitEdit()) || element is null) return;
+
         SetSelectionStart(element);
         SelectPressed(SelectionMode is ListViewSelectionMode.Multiple);
     }

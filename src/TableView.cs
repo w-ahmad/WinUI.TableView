@@ -38,6 +38,10 @@ public partial class TableView : Control
     private bool _isItemsSourceSuspended;
     private bool _isRowNumbersRefreshQueued;
     private TableViewCell? _editingCell;
+    private bool _commitEditWhenFocusLeaves;
+    private bool _isCommitRefusalSettling;
+    private bool _isEndingEdit;
+    private FocusListener? _focusListener;
     private bool _isReattachingItemsSource;
     private List<object>? _selectionBeforeReattachReset;
     private List<object>? _selectedItemsRemovedWhileReattaching;
@@ -99,6 +103,9 @@ public partial class TableView : Control
 
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+        AddHandler(KeyDownEvent, new KeyEventHandler((_, _) => ResumeCommitOnFocusLeave()), true);
+        AddHandler(PointerPressedEvent, new PointerEventHandler(OnPointerPressedHandledToo), true);
+        AddHandler(TappedEvent, new TappedEventHandler(OnTappedHandledToo), true);
 #if !WINDOWS
         AddHandler(PointerReleasedEvent, new PointerEventHandler(OnTouchReleased), true);
         foreach (var property in new[] { RowHeightProperty, RowMinHeightProperty, RowMaxHeightProperty })
@@ -611,6 +618,11 @@ public partial class TableView : Control
             return RememberTouchPressedElement(pressedElement, canvasPoint);
         }
 
+        if (!IsInEditingCell(e.OriginalSource) && !TryCommitEdit())
+        {
+            return true;
+        }
+
         if (SelectionMode is ListViewSelectionMode.None                                 // Skip selection when SelectionMode is None
             || IsDragSelecting                                                          // Skip selection when a drag is already in progress
             || canvasPoint is null                                                      // Skip selection when canvasPoint is null (e.g., pointer is outside the scroll canvas)
@@ -1065,7 +1077,9 @@ public partial class TableView : Control
     /// </summary>
     private void HandleNavigations(KeyRoutedEventArgs e, bool shiftKey, bool ctrlKey)
     {
-        var currentCell = CurrentCellSlot.HasValue ? GetCellFromSlot(CurrentCellSlot.Value) : default;
+        var currentCell = IsEditing && _editingCell is not null
+            ? _editingCell
+            : CurrentCellSlot.HasValue ? GetCellFromSlot(CurrentCellSlot.Value) : default;
 
         if (e.Key is VirtualKey.F2 && currentCell is { IsReadOnly: false } && !IsEditing)
         {
@@ -1104,19 +1118,16 @@ public partial class TableView : Control
         {
             var isEditing = IsEditing;
 
-            var newSlot = CurrentCellSlot ?? new();
-
-            do
-            {
-                newSlot = GetNextSlot(newSlot, shiftKey);
-
-            } while (isEditing && !Columns.VisibleColumns[newSlot.Column].CanEditCells);
+            var newSlot = GetNextEnterSlot(CurrentCellSlot ?? new(), shiftKey, isEditing);
 
             if (isEditing && currentCell is not null)
             {
                 if (!EndCellEditing(TableViewEditAction.Commit, currentCell)) return;
 
-                if (CurrentCellSlot == newSlot || GetOrRealizeCellFromSlot(newSlot) is not { } nextCell || !nextCell.BeginCellEditing(e))
+                if (CurrentCellSlot == newSlot
+                    || !Columns.VisibleColumns[newSlot.Column].CanEditCells
+                    || GetOrRealizeCellFromSlot(newSlot) is not { } nextCell
+                    || !nextCell.BeginCellEditing(e))
                 {
                     SetIsEditing(false);
                 }
@@ -1154,7 +1165,7 @@ public partial class TableView : Control
             MakeSelection(newSlot, shiftKey);
             e.Handled = true;
         }
-        else if (e.Key is VirtualKey.Home or VirtualKey.End)
+        else if (e.Key is VirtualKey.Home or VirtualKey.End && !IsEditing)
         {
             var row = ctrlKey ? (e.Key == VirtualKey.Home ? 0 : _collectionView.Count - 1) : CurrentCellSlot?.Row;
             var column = e.Key == VirtualKey.Home ? 0 : Columns.VisibleColumns.Count - 1;
@@ -1163,7 +1174,7 @@ public partial class TableView : Control
             MakeSelection(newSlot, shiftKey);
             e.Handled = true;
         }
-        else if (e.Key is VirtualKey.PageDown or VirtualKey.PageUp)
+        else if (e.Key is VirtualKey.PageDown or VirtualKey.PageUp && !IsEditing)
         {
             var pageSize = CalculateAvailablePageSize();
 
@@ -1336,20 +1347,229 @@ public partial class TableView : Control
     /// </summary>
     internal bool EndCellEditing(TableViewEditAction editAction, TableViewCell cell)
     {
-        var editingElement = cell.Content as FrameworkElement;
-        var endingArgs = new TableViewCellEditEndingEventArgs(cell, cell.Row?.Content, cell.Column!, editingElement!, editAction);
-        OnCellEditEnding(endingArgs);
-        if (endingArgs.Cancel)
+        // A handler of the events below can end the edit again, for example by making the column read-only.
+        if (_isEndingEdit)
         {
             return false;
         }
 
-        cell.EndEditing(editAction);
+        _isEndingEdit = true;
 
-        var endArgs = new TableViewCellEditEndedEventArgs(cell, cell.Row?.Content, cell.Column!, editAction);
-        OnCellEditEnded(endArgs);
+        try
+        {
+            var editingElement = cell.Content as FrameworkElement;
+            var endingArgs = new TableViewCellEditEndingEventArgs(cell, cell.Row?.Content, cell.Column!, editingElement!, editAction);
+            OnCellEditEnding(endingArgs);
+            if (endingArgs.Cancel)
+            {
+                // Don't ask again on focus changes, such as into a dialog the handler opened, until the user is back in the table.
+                _commitEditWhenFocusLeaves = false;
+                _isCommitRefusalSettling = DispatcherQueue?.TryEnqueue(EndCommitRefusal) is true;
+                return false;
+            }
 
+            cell.EndEditing(editAction);
+
+            var endArgs = new TableViewCellEditEndedEventArgs(cell, cell.Row?.Content, cell.Column!, editAction);
+            OnCellEditEnded(endArgs);
+
+            return true;
+        }
+        finally
+        {
+            _isEndingEdit = false;
+        }
+    }
+
+    /// <summary>
+    /// Commits the open edit, whichever cell holds it and whether or not that cell is still current.
+    /// </summary>
+    /// <param name="keepOpenFor">A cell whose own edit is left open.</param>
+    /// <returns><see langword="false"/> when a handler refused the commit; otherwise <see langword="true"/>.</returns>
+    internal bool TryCommitEdit(TableViewCell? keepOpenFor = null)
+    {
+        if (!IsEditing)
+        {
+            return true;
+        }
+
+        if (_editingCell is not { } cell)
+        {
+            SetIsEditing(false);
+            return true;
+        }
+
+        if (ReferenceEquals(cell, keepOpenFor))
+        {
+            return true;
+        }
+
+        if (!EndCellEditing(TableViewEditAction.Commit, cell))
+        {
+            return false;
+        }
+
+        SetIsEditing(false);
         return true;
+    }
+
+    private void EndCommitRefusal()
+    {
+        _isCommitRefusalSettling = false;
+    }
+
+    private void OnPointerPressedHandledToo(object sender, PointerRoutedEventArgs e)
+    {
+        if (e.Handled && e.Pointer.PointerDeviceType is not Microsoft.UI.Input.PointerDeviceType.Touch)
+        {
+            CommitEditOnHandledPress(e.OriginalSource);
+        }
+
+        ResumeCommitOnFocusLeave();
+    }
+
+    private void OnTappedHandledToo(object sender, TappedRoutedEventArgs e)
+    {
+        if (e.Handled && e.PointerDeviceType is Microsoft.UI.Input.PointerDeviceType.Touch)
+        {
+            CommitEditOnHandledPress(e.OriginalSource);
+        }
+    }
+
+    /// <summary>
+    /// Commits the open edit for a press in a row that a control there handled, such as a button in row details,
+    /// so the table's own commit on the press never ran.
+    /// </summary>
+    internal void CommitEditOnHandledPress(object? originalSource)
+    {
+        if (IsEditing
+            && !_isCommitRefusalSettling
+            && originalSource is DependencyObject source
+            && (source.FindAscendant<TableViewRow>() is not null || source.FindAscendant<TableViewGroupHeaderRow>() is not null)
+            && !IsInEditingCell(source))
+        {
+            TryCommitEdit();
+        }
+    }
+
+    /// <summary>
+    /// Lets focus leaving the table commit the edit again after a refused commit, on the user's next key or press in the table.
+    /// The input that caused the refusal doesn't count.
+    /// </summary>
+    internal void ResumeCommitOnFocusLeave()
+    {
+        if (IsEditing && !_isCommitRefusalSettling)
+        {
+            _commitEditWhenFocusLeaves = true;
+        }
+    }
+
+    /// <summary>
+    /// Gets whether an input event's source is inside the cell that is editing, including the editor's own popups.
+    /// </summary>
+    internal bool IsInEditingCell(object? source)
+    {
+        if (_editingCell is not { } cell || source is not DependencyObject element)
+        {
+            return false;
+        }
+
+        if (element.IsWithin(cell))
+        {
+            return true;
+        }
+
+        if (XamlRoot is { } xamlRoot)
+        {
+            // A popup's content is a visual tree of its own, so a drop-down in the editor's template isn't reached above.
+            foreach (var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(xamlRoot))
+            {
+                if (popup.Child is { } child && element.IsWithin(child))
+                {
+                    return popup.IsWithin(cell);
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Watches focus while a cell is editing; focus can leave from the editor's popups, which are outside the table.
+    /// </summary>
+    private void OnFocusManagerGotFocus(object? sender, FocusManagerGotFocusEventArgs e)
+    {
+        if (e.NewFocusedElement is DependencyObject focused && focused.IsWithin(this))
+        {
+            _commitEditWhenFocusLeaves = true;
+            return;
+        }
+
+        if (_commitEditWhenFocusLeaves)
+        {
+            // Where focus went is only settled once the change that moved it has finished.
+            DispatcherQueue?.TryEnqueue(CommitEditIfFocusLeft);
+        }
+    }
+
+    /// <summary>
+    /// Commits the open edit when focus has moved out of the table and out of the editor's popups.
+    /// </summary>
+    private void CommitEditIfFocusLeft()
+    {
+        if (!IsEditing
+            || !_commitEditWhenFocusLeaves
+            || _editingCell is not { } cell
+            || XamlRoot is not { } xamlRoot
+            || FocusManager.GetFocusedElement(xamlRoot) is not DependencyObject focused
+            || focused.IsWithin(this))
+        {
+            return;
+        }
+
+        var popups = VisualTreeHelper.GetOpenPopupsForXamlRoot(xamlRoot);
+        var element = focused;
+
+        // A popup can open inside another, such as the overflow of a context menu's command bar, so look outward.
+        for (var depth = 0; depth < popups.Count && FindPopupContaining(element, popups) is { } popup; depth++)
+        {
+            if (IsEditorPopup(popup, cell))
+            {
+                return;
+            }
+
+            if ((VisualTreeHelper.GetParent(popup) ?? popup.Parent) is not { } parent)
+            {
+                break;
+            }
+
+            element = parent;
+        }
+
+        TryCommitEdit();
+    }
+
+    private static Popup? FindPopupContaining(DependencyObject element, IReadOnlyList<Popup> popups)
+    {
+        foreach (var popup in popups)
+        {
+            if (element.IsWithin(popup) || (popup.Child is { } child && element.IsWithin(child)))
+            {
+                return popup;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Gets whether a popup belongs to the edit: a drop-down in the editor's template, or a flyout opened over the
+    /// table, such as a picker or a context menu. A dialog or popup that hosts the table is not one.
+    /// </summary>
+    private bool IsEditorPopup(Popup popup, TableViewCell cell)
+    {
+        return popup.IsWithin(cell)
+            || (popup.IsLightDismissEnabled && (popup.Child is not { } child || !this.IsWithin(child)));
     }
 
     /// <summary>
@@ -1574,9 +1794,11 @@ public partial class TableView : Control
         StopAutoScroll();
         StopColumnTimers();
 
-        if (IsEditing && CurrentCellSlot.HasValue && GetCellFromSlot(CurrentCellSlot.Value) is { } currentCell)
+        if (!TryCommitEdit())
         {
-            currentCell.EndEditing(TableViewEditAction.Commit);
+            // The table is going away, so an edit whose commit was refused is discarded.
+            _editingCell?.EndEditing(TableViewEditAction.Cancel);
+            SetIsEditing(false);
         }
 
         SuspendItemsSource();
@@ -1735,6 +1957,32 @@ public partial class TableView : Control
             var xOffset = HorizontalOffset + (mouseWheelDelta / 4.0);
             SetValue(HorizontalOffsetProperty, Math.Clamp(xOffset, 0, _scrollViewer.ScrollableWidth));
         }
+    }
+
+    /// <summary>
+    /// Gets the cell Enter moves to: the next row, wrapping to the next column. With <paramref name="editableOnly"/>,
+    /// columns that can't edit are skipped, unless none can.
+    /// </summary>
+    internal TableViewCellSlot GetNextEnterSlot(TableViewCellSlot slot, bool backwards, bool editableOnly)
+    {
+        var columns = Columns.VisibleColumns;
+
+        if (editableOnly)
+        {
+            editableOnly = false;
+
+            for (var i = 0; i < columns.Count && !editableOnly; i++)
+            {
+                editableOnly = columns[i].CanEditCells;
+            }
+        }
+
+        do
+        {
+            slot = GetNextSlot(slot, backwards);
+        } while (editableOnly && !columns[slot.Column].CanEditCells);
+
+        return slot;
     }
 
     /// <summary>
@@ -3773,6 +4021,59 @@ public partial class TableView : Control
 
         IsEditing = value;
         UpdateCornerButtonState();
+
+        if (value)
+        {
+            // An edit begun while focus is elsewhere waits for focus to come into the table before it can leave.
+            _commitEditWhenFocusLeaves = this.IsFocusWithin();
+            _focusListener ??= new FocusListener(this);
+            FocusManager.GotFocus += _focusListener.OnGotFocus;
+        }
+        else if (_focusListener is not null)
+        {
+            FocusManager.GotFocus -= _focusListener.OnGotFocus;
+        }
+    }
+
+    /// <summary>
+    /// Cancels the open edit, or only an edit in the given column.
+    /// </summary>
+    internal void CancelEdit(TableViewColumn? column = null)
+    {
+        if (!IsEditing)
+        {
+            return;
+        }
+
+        if (_editingCell is not { } cell)
+        {
+            SetIsEditing(false);
+        }
+        else if ((column is null || ReferenceEquals(cell.Column, column)) && EndCellEditing(TableViewEditAction.Cancel, cell))
+        {
+            SetIsEditing(false);
+        }
+    }
+
+    /// <summary>
+    /// Forwards <see cref="FocusManager.GotFocus"/> to the table without the static event keeping the table alive,
+    /// in case it is torn down mid-edit without <see cref="FrameworkElement.Unloaded"/>.
+    /// </summary>
+    private sealed class FocusListener(TableView owner)
+    {
+        private readonly WeakReference<TableView> _owner = new(owner);
+
+        public void OnGotFocus(object? sender, FocusManagerGotFocusEventArgs e)
+        {
+            if (_owner.TryGetTarget(out var owner))
+            {
+                owner.OnFocusManagerGotFocus(sender, e);
+            }
+            else
+            {
+                FocusManager.GotFocus -= OnGotFocus;
+            }
+        }
     }
 
     /// <summary>

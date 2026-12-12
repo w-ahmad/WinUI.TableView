@@ -37,6 +37,8 @@ Make a single column read-only:
 <tv:TableViewTextColumn Header="ID" Binding="{Binding Id}" IsReadOnly="True" />
 ```
 
+Making the table, or the column of the cell being edited, read-only cancels the open edit.
+
 ## Editing lifecycle
 
 The editing lifecycle fires four events in order:
@@ -174,6 +176,7 @@ tableView.CellDoubleTapped += (s, e) =>
 
 - [`TableViewCheckBoxColumn`](xref:WinUI.TableView.TableViewCheckBoxColumn) and [`TableViewToggleSwitchColumn`](xref:WinUI.TableView.TableViewToggleSwitchColumn) use `UseSingleElement = true`. The checkbox or toggle responds to clicks directly and commits the value without a separate edit mode.
 - The [`Binding`](xref:WinUI.TableView.TableViewBoundColumn.Binding) on bound columns is automatically set to `TwoWay` with `UpdateSourceTrigger = Explicit`. Changes are written back to the source only when [`CellEditEnding`](xref:WinUI.TableView.TableView.CellEditEnding) runs with `Commit`.
+- Pressing or tapping another cell, a row, a group header, a control in row details, or the empty area of the table commits the open edit, and so does moving focus to a control outside the table. A drop-down, picker, or context menu opened from the editing control keeps the edit open. When a `CellEditEnding` handler cancels the commit, focus moving elsewhere, such as into a dialog the handler shows, doesn't try again until focus has been back in the table. Unloading the table commits the open edit the same way; if the handler cancels that commit, the edit is discarded.
 - Pressing **Tab** commits the current cell and moves to the next editable cell. From the last editable cell (or the first, with **Shift+Tab**) it commits the edit and moves focus out of the table.
 
 ## Related articles

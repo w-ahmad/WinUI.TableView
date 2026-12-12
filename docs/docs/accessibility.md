@@ -129,6 +129,8 @@ Uses `AutomationProperties.Name` if set on the `TableViewRowHeader`, otherwise d
 | **Ctrl+Shift+A** | Deselect all |
 | **Ctrl+C** | Copy to clipboard |
 
+While a cell is being edited, the arrow keys, **Home**, **End**, **Page Up** and **Page Down** are left to the editor and don't move the current cell.
+
 **Tab** steps through cells only when there are cells to step through: the table is editable and `SelectionUnit` is not `Row`, or a cell is being edited. Otherwise, for example in a read-only table or one that selects whole rows, **Tab** and **Shift+Tab** move focus straight to the next or previous control, so keyboard focus is never held inside the table. The same happens when focus is in the table but not on the current cell, for example on a control in another cell.
 
 This relies on the default `TabNavigation="Once"`. `Local` behaves the same way. Setting `TabNavigation="Cycle"` on the `TableView` keeps focus inside the table: **Tab** on the last cell moves to the first cell, **Shift+Tab** on the first cell moves to the last, so **Tab** alone never leaves it. **Ctrl+Tab** and **Ctrl+Shift+Tab** still move focus to the control after or before the table.
