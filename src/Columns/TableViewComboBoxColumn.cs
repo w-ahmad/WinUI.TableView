@@ -16,7 +16,7 @@ namespace WinUI.TableView;
 public partial class TableViewComboBoxColumn : TableViewBoundColumn
 {
 #if WINDOWS
-    private BindableListAdapter? _itemsSourceAdapter;
+    internal BindableListAdapter? _itemsSourceAdapter;
 #endif
 
     /// <summary>
@@ -107,6 +107,13 @@ public partial class TableViewComboBoxColumn : TableViewBoundColumn
 #endif
     }
 
+    private static void OnItemsSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+#if WINDOWS
+        ((TableViewComboBoxColumn)d)._itemsSourceAdapter = null;
+#endif
+    }
+
     /// <inheritdoc/>
     protected internal override object? PrepareCellForEdit(TableViewCell cell, RoutedEventArgs routedEvent)
     {
@@ -136,8 +143,9 @@ public partial class TableViewComboBoxColumn : TableViewBoundColumn
     /// </summary>
     /// <remarks>
     /// A list such as <see cref="List{T}"/> or <see cref="System.Collections.ObjectModel.ObservableCollection{T}"/>
-    /// works best. In an app published with Native AOT, a collection that is not a list is copied each time a cell
-    /// enters edit mode, and the open editor does not show later changes to it.
+    /// works best. In an app published with Native AOT, WinUI cannot use every collection as it is. A collection
+    /// it cannot use that is not a list is copied each time a cell enters edit mode, and the open editor does not
+    /// show later changes to it.
     /// </remarks>
     public object? ItemsSource
     {
@@ -211,7 +219,7 @@ public partial class TableViewComboBoxColumn : TableViewBoundColumn
     /// <summary>
     /// Identifies the ItemsSource dependency property.
     /// </summary>
-    public static readonly DependencyProperty ItemsSourceProperty = DependencyProperty.Register(nameof(ItemsSource), typeof(object), typeof(TableViewComboBoxColumn), new PropertyMetadata(default));
+    public static readonly DependencyProperty ItemsSourceProperty = DependencyProperty.Register(nameof(ItemsSource), typeof(object), typeof(TableViewComboBoxColumn), new PropertyMetadata(default, OnItemsSourceChanged));
 
     /// <summary>
     /// Identifies the IsEditable dependency property.

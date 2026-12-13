@@ -182,5 +182,22 @@ public class TableViewComboBoxColumnTests
             await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(comboBox);
         }
     }
+
+    [UITestMethod]
+    public void ItemsSourceChange_ReleasesTheAdapterOfTheOldSource()
+    {
+        var options = new ObservableCollection<string> { "a" };
+        var column = new TableViewComboBoxColumn { ItemsSource = options };
+
+        // The test host never needs an adapter, so one is put in place.
+        column._itemsSourceAdapter = BindableListAdapter.Create(options);
+        column.ItemsSource = null;
+        Assert.IsNull(column._itemsSourceAdapter);
+
+        column.ItemsSource = options;
+        column._itemsSourceAdapter = BindableListAdapter.Create(options);
+        column.SetValue(TableViewComboBoxColumn.ItemsSourceProperty, new SortedSet<string> { "b" });
+        Assert.IsNull(column._itemsSourceAdapter);
+    }
 #endif
 }
