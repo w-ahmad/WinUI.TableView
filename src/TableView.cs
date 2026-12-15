@@ -38,7 +38,7 @@ public partial class TableView : Control
     private bool _isItemsSourceSuspended;
     private bool _isRowNumbersRefreshQueued;
     private TableViewCell? _editingCell;
-    private bool _isEndingEdit;
+    private EditEndState _editEndState;
     private bool _isReattachingItemsSource;
     private List<object>? _selectionBeforeReattachReset;
     private List<object>? _selectedItemsRemovedWhileReattaching;
@@ -85,6 +85,13 @@ public partial class TableView : Control
     private TableViewRow? _dragStartRow;
     private TableViewCell? _dragStartCell;
 #endif
+
+    private enum EditEndState
+    {
+        None,
+        Ending,
+        RowReleased
+    }
 
     /// <summary>
     /// Initializes a new instance of the TableView class.
@@ -1077,23 +1084,22 @@ public partial class TableView : Control
     /// </summary>
     private void HandleNavigations(KeyRoutedEventArgs e, bool shiftKey, bool ctrlKey)
     {
-        var currentCell = CurrentCellSlot.HasValue ? GetCellFromSlot(CurrentCellSlot.Value) : default;
+        var currentCell = _editingCell ?? (CurrentCellSlot.HasValue ? GetCellFromSlot(CurrentCellSlot.Value) : default);
 
         if (e.Key is VirtualKey.F2 && currentCell is { IsReadOnly: false } && !IsEditing)
         {
             e.Handled = currentCell.BeginCellEditing(e);
         }
-        else if (e.Key is VirtualKey.Escape && currentCell is not null && IsEditing)
+        else if (e.Key is VirtualKey.Escape && _editingCell is { } editorCell)
         {
-            // Transfer focus from the editing element (e.g. TextBox) to the cell
-            // itself BEFORE EndCellEditing tears down that element.  If we wait,
-            // WinUI's focus manager will move focus to the next focusable sibling
-            // the moment the editing element is removed from the visual tree, and
-            // screen readers will announce that sibling instead of the current cell.
-            currentCell.Focus(FocusState.Programmatic);
-
-            e.Handled = EndCellEditing(TableViewEditAction.Cancel, currentCell);
-            SetIsEditing(false);
+            // Keep focus in the cell while the editor is removed. A veto leaves the editor in use.
+            var editor = editorCell.Content as UIElement;
+            editorCell.Focus(FocusState.Programmatic);
+            e.Handled = true;
+            if (!EndCellEditing(TableViewEditAction.Cancel, editorCell) && IsEditing)
+            {
+                editor?.Focus(FocusState.Programmatic);
+            }
         }
         else if (e.Key is VirtualKey.Space && currentCell is not null && CurrentCellSlot.HasValue && !IsEditing)
         {
@@ -1120,29 +1126,27 @@ public partial class TableView : Control
         }
         else if (e.Key is VirtualKey.Enter)
         {
-            var isEditing = IsEditing;
-
-            var newSlot = CurrentCellSlot ?? new();
-
-            do
+            e.Handled = true;
+            var slot = CurrentCellSlot;
+            var wasEditing = IsEditing;
+            if (_editingCell is { } cell && !EndCellEditing(TableViewEditAction.Commit, cell))
             {
-                newSlot = GetNextSlot(newSlot, shiftKey);
-
-            } while (isEditing && !Columns.VisibleColumns[newSlot.Column].CanEditCells);
-
-            if (isEditing && currentCell is not null)
-            {
-                if (!EndCellEditing(TableViewEditAction.Commit, currentCell)) return;
-
-                if (CurrentCellSlot == newSlot || GetOrRealizeCellFromSlot(newSlot) is not { } nextCell || !nextCell.BeginCellEditing(e))
-                {
-                    SetIsEditing(false);
-                }
+                return;
             }
 
-            MakeSelection(newSlot, false);
+            // Validation may have rebuilt the view or changed which columns are editable.
+            if (slot != CurrentCellSlot || (wasEditing && slot is null)
+                || !TryGetNextEnterSlot(slot ?? new(), shiftKey, wasEditing, out var next))
+            {
+                return;
+            }
 
-            e.Handled = true;
+            if (wasEditing && slot != next)
+            {
+                GetOrRealizeCellFromSlot(next)?.BeginCellEditing(e);
+            }
+
+            MakeSelection(next, false);
         }
         else if ((e.Key is VirtualKey.Left or VirtualKey.Right or VirtualKey.Up or VirtualKey.Down)
                  && !IsEditing)
@@ -1225,13 +1229,23 @@ public partial class TableView : Control
 
             if (!EndCellEditing(TableViewEditAction.Commit, currentCell))
             {
-                editingElement?.Focus(FocusState.Programmatic);
+                if (IsEditing)
+                {
+                    editingElement?.Focus(FocusState.Programmatic);
+                }
+
                 return true;
             }
 
-            if (!hasNext || CurrentCellSlot == newSlot || GetOrRealizeCellFromSlot(newSlot) is not { } nextCell || !nextCell.BeginCellEditing(e))
+            // A validator can remove the destination or rebuild the view.
+            if (hasNext && (CurrentCellSlot is null || !newSlot.IsValid(this)))
             {
-                SetIsEditing(false);
+                return true;
+            }
+
+            if (hasNext && CurrentCellSlot != newSlot)
+            {
+                GetOrRealizeCellFromSlot(newSlot)?.BeginCellEditing(e);
             }
         }
 
@@ -1355,7 +1369,7 @@ public partial class TableView : Control
         base.OnLostFocus(e);
 
         // A dropdown can take focus in a separate popup tree, and window deactivation can leave no focus.
-        if (IsEditing && !_isEndingEdit && !this.IsFocusWithin() && XamlRoot?.Content?.IsFocusWithin() is true)
+        if (IsEditing && _editEndState == EditEndState.None && !this.IsFocusWithin() && XamlRoot?.Content?.IsFocusWithin() is true)
         {
             TryLeaveEditor(null);
         }
@@ -1368,61 +1382,65 @@ public partial class TableView : Control
     /// <returns>False for a press in the current editor or a refused commit. Otherwise, true.</returns>
     internal bool TryLeaveEditor(UIElement? target)
     {
-        if (_editingCell is not { } cell)
-        {
-            return true;
-        }
-
-        // Consume presses in the editor before row selection can clear its current slot.
-        if (ReferenceEquals(target, cell) || !EndCellEditing(TableViewEditAction.Commit, cell))
-        {
-            return false;
-        }
-
-        SetIsEditing(false);
-        return true;
+        return _editingCell is not { } cell
+            || (!ReferenceEquals(target, cell) && EndCellEditing(TableViewEditAction.Commit, cell));
     }
 
-    /// <summary>
-    /// Ends the editing of a cell, committing or canceling the edit based on the specified action.
-    /// </summary>
-    internal bool EndCellEditing(TableViewEditAction editAction, TableViewCell cell)
+    /// <summary>Cancels the active edit when its column or the whole table becomes read-only.</summary>
+    internal void CancelReadOnlyEdit(TableViewColumn? column = null)
     {
-        if (_isEndingEdit)
+        if (_editingCell is { } cell && (column is null || ReferenceEquals(cell.Column, column)))
+        {
+            EndCellEditing(TableViewEditAction.Cancel, cell);
+        }
+    }
+
+    /// <summary>Identifies the row whose editor still owns the pending value during validation.</summary>
+    internal TableViewRow? EndingEditRow => _editEndState == EditEndState.None ? null : _editingCell?.Row;
+
+    /// <summary>
+    /// Ends the edit once all validators have run. A released row cannot retain a refused edit.
+    /// </summary>
+    internal bool EndCellEditing(TableViewEditAction editAction, TableViewCell cell, bool releasingRow = false)
+    {
+        if (_editEndState != EditEndState.None)
         {
             return false;
         }
 
-        _isEndingEdit = true;
+        var factory = _rowElementFactory;
+        var completed = false;
+        _editEndState = releasingRow ? EditEndState.RowReleased : EditEndState.Ending;
         try
         {
-            return EndCellEditingCore(editAction, cell);
+            var editor = cell.Content as FrameworkElement;
+            var args = new TableViewCellEditEndingEventArgs(cell, cell.Row?.Content, cell.Column!, editor!, editAction);
+            OnCellEditEnding(args);
+            if (args.Cancel)
+            {
+                if (_editEndState == EditEndState.RowReleased)
+                {
+                    cell.EndEditing(TableViewEditAction.Cancel);
+                }
+
+                return false;
+            }
+
+            cell.EndEditing(editAction);
+            completed = true;
+            OnCellEditEnded(new TableViewCellEditEndedEventArgs(cell, args.DataItem, args.Column, editAction));
+            return true;
         }
         finally
         {
-            _isEndingEdit = false;
+            if (completed || _editEndState == EditEndState.RowReleased)
+            {
+                SetIsEditing(false);
+            }
+
+            _editEndState = EditEndState.None;
+            factory?.ReturnDeferredRow();
         }
-    }
-
-    /// <summary>
-    /// Raises CellEditEnding and, if allowed, completes the edit and raises CellEditEnded.
-    /// </summary>
-    private bool EndCellEditingCore(TableViewEditAction editAction, TableViewCell cell)
-    {
-        var editingElement = cell.Content as FrameworkElement;
-        var endingArgs = new TableViewCellEditEndingEventArgs(cell, cell.Row?.Content, cell.Column!, editingElement!, editAction);
-        OnCellEditEnding(endingArgs);
-        if (endingArgs.Cancel)
-        {
-            return false;
-        }
-
-        cell.EndEditing(editAction);
-
-        var endArgs = new TableViewCellEditEndedEventArgs(cell, cell.Row?.Content, cell.Column!, editAction);
-        OnCellEditEnded(endArgs);
-
-        return true;
     }
 
     /// <summary>
@@ -1647,10 +1665,8 @@ public partial class TableView : Control
         StopAutoScroll();
         StopColumnTimers();
 
-        if (IsEditing && CurrentCellSlot.HasValue && GetCellFromSlot(CurrentCellSlot.Value) is { } currentCell)
-        {
-            currentCell.EndEditing(TableViewEditAction.Commit);
-        }
+        CancelTouchTap();
+        EndEditOfReleasedRow();
 
         SuspendItemsSource();
         SuspendRowsHost();
@@ -1810,38 +1826,45 @@ public partial class TableView : Control
         }
     }
 
-    /// <summary>
-    /// Gets the cell slot an Enter away from the current slot, wrapping to the next or previous column.
-    /// </summary>
-    private TableViewCellSlot GetNextSlot(TableViewCellSlot? currentSlot, bool isShiftKeyDown)
+    /// <summary>Moves vertically on Enter, skipping entire read-only columns when editing.</summary>
+    private bool TryGetNextEnterSlot(TableViewCellSlot slot, bool backwards, bool editableOnly, out TableViewCellSlot next)
     {
         var rows = Items.Count;
-        var columns = Columns.VisibleColumns.Count;
-        var currentRow = currentSlot?.Row ?? SelectedIndex;
-        var currentColumn = currentSlot?.Column ?? -1;
-        var nextRow = currentRow;
-        var nextColumn = currentColumn;
-
-        if (nextRow == -1 && nextColumn == -1)
+        var columns = Columns.VisibleColumns;
+        next = default;
+        if (rows == 0 || columns.Count == 0 || (editableOnly && IsReadOnly))
         {
-            nextRow = nextColumn = 0;
-        }
-        else
-        {
-            nextRow += isShiftKeyDown ? -1 : 1;
-            if (nextRow < 0)
-            {
-                nextRow = rows - 1;
-                nextColumn = (nextColumn - 1 + columns) % columns;
-            }
-            else if (nextRow >= rows)
-            {
-                nextRow = 0;
-                nextColumn = (nextColumn + 1) % columns;
-            }
+            return false;
         }
 
-        return new TableViewCellSlot(nextRow, nextColumn);
+        if (slot is { Row: -1, Column: -1 } && !editableOnly)
+        {
+            return true;
+        }
+
+        var step = backwards ? -1 : 1;
+        var row = slot.Row + step;
+        var column = slot.Column;
+        if (row < 0 || row >= rows)
+        {
+            row = backwards ? rows - 1 : 0;
+            column = (column + step + columns.Count) % columns.Count;
+        }
+
+        // Every row in a column shares its editability. Visit each column at most once.
+        for (var i = 0; i < columns.Count && (uint)column < (uint)columns.Count; i++)
+        {
+            if (!editableOnly || columns[column].CanEditCells)
+            {
+                next = new TableViewCellSlot(row, column);
+                return true;
+            }
+
+            column = (column + step + columns.Count) % columns.Count;
+            row = backwards ? rows - 1 : 0;
+        }
+
+        return false;
     }
 
     /// <summary>

@@ -614,19 +614,22 @@ public partial class TableView
             return;
         }
 
+        // A validator can release the row before later validators have decided the outcome.
+        if (_editEndState != EditEndState.None)
+        {
+            _editEndState = EditEndState.RowReleased;
+            return;
+        }
+
         // A commit can re-sort the item; the view must not change mid-layout.
         _collectionView.DeferItemChanges();
 
         try
         {
-            if (!EndCellEditing(TableViewEditAction.Commit, cell))
-            {
-                cell.EndEditing(TableViewEditAction.Cancel);
-            }
+            EndCellEditing(TableViewEditAction.Commit, cell, releasingRow: true);
         }
         finally
         {
-            SetIsEditing(false);
             DispatcherQueue?.TryEnqueue(_collectionView.ApplyDeferredItemChanges);
         }
     }

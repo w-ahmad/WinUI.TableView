@@ -25,6 +25,7 @@ internal sealed partial class TableViewRowElementFactory
 {
     private readonly TableView _tableView;
     private readonly Stack<TableViewRow> _rowPool = new();
+    private TableViewRow? _deferredRow;
     private readonly List<TableViewGroupHeaderRow> _groupHeaderPool = [];
 
     /// <summary>
@@ -149,6 +150,16 @@ internal sealed partial class TableViewRowElementFactory
         }
     }
 
+    /// <summary>Returns the one row held out of the pool while its edit was ending.</summary>
+    internal void ReturnDeferredRow()
+    {
+        if (_deferredRow is { } row)
+        {
+            _deferredRow = null;
+            _rowPool.Push(row);
+        }
+    }
+
     /// <summary>
     /// Takes back a row or group header the repeater no longer shows, pooling it for reuse.
     /// </summary>
@@ -161,7 +172,15 @@ internal sealed partial class TableViewRowElementFactory
                 // shown at once, and a row left out of it would stay one of the repeater's children, still listening
                 // to the table's columns, without ever being shown again.
                 row.PrepareForRecycle();
-                _rowPool.Push(row);
+                // A synchronous layout inside CellEditEnding must not rebind the pending editor.
+                if (ReferenceEquals(row, _tableView.EndingEditRow))
+                {
+                    _deferredRow = row;
+                }
+                else
+                {
+                    _rowPool.Push(row);
+                }
 
                 break;
 

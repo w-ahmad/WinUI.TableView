@@ -82,8 +82,9 @@ public partial class TableView
             e.Complete();
             return;
         }
-#if !WINDOWS
 
+        CancelTouchTap();
+#if !WINDOWS
         _isTouchIndicator = true;
 #endif
     }
@@ -95,12 +96,21 @@ public partial class TableView
         SetValue(HorizontalOffsetProperty, Math.Clamp(HorizontalOffset - e.Delta.Translation.X, 0, _scrollViewer.ScrollableWidth));
     }
 
-    private bool RememberTouchPressedElement(UIElement pressedElement, Windows.Foundation.Point? canvasPoint)
+    /// <summary>Discards the pending tap when a touch gesture becomes a pan or the table unloads.</summary>
+    internal void CancelTouchTap() => _touchPressedElement = null;
+
+    /// <summary>Records a potential tap without changing selection during a swipe.</summary>
+    internal bool RememberTouchPressedElement(UIElement pressedElement, Windows.Foundation.Point? canvasPoint)
     {
         _touchPressedElement = null;
 
-        if (SelectionMode is ListViewSelectionMode.None
-            || canvasPoint is null
+        if (SelectionMode is ListViewSelectionMode.None && !IsEditing
+            && pressedElement is not TableViewCell { IsReadOnly: false, Column: TableViewCheckBoxColumn or TableViewToggleSwitchColumn })
+        {
+            return false;
+        }
+
+        if (canvasPoint is null
             || canvasPoint.Value.Y < 0
             || pressedElement == this
             || canvasPoint.Value.X < CellsHorizontalOffset)
@@ -117,23 +127,33 @@ public partial class TableView
     {
         base.OnTapped(e);
 
-        if (e.PointerDeviceType is not PointerDeviceType.Touch || _touchPressedElement is not { } element) return;
+        if (e.PointerDeviceType is PointerDeviceType.Touch && HandleTouchTap(e))
+        {
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Processes a recognized tap on the element recorded at touch down.</summary>
+    internal bool HandleTouchTap(RoutedEventArgs e)
+    {
+        if (_touchPressedElement is not { } element) return false;
 
         _touchPressedElement = null;
 
         if (IsEditing && !TryLeaveEditor(element))
         {
-            e.Handled = true;
-            return;
+            return true;
         }
 
         if (element is TableViewCell cell && cell.TryToggle(e))
         {
-            e.Handled = true;
-            return;
+            return true;
         }
+
+        if (SelectionMode is ListViewSelectionMode.None) return false;
 
         SetSelectionStart(element);
         SelectPressed(SelectionMode is ListViewSelectionMode.Multiple);
+        return false;
     }
 }

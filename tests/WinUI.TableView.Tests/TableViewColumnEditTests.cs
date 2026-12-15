@@ -49,6 +49,47 @@ public class TableViewColumnEditTests
         return cell;
     }
 
+    /// <summary>A checkbox tap can edit without selection.</summary>
+    [UITestMethod]
+    public Task Touch_CheckBoxWithoutSelection() => TouchWithoutSelectionAsync(new TableViewCheckBoxColumn());
+
+    /// <summary>A switch tap can edit without selection.</summary>
+    [UITestMethod]
+    public Task Touch_SwitchWithoutSelection() => TouchWithoutSelectionAsync(new TableViewToggleSwitchColumn());
+
+    /// <summary>Checks a press without a tap, one completed tap, and a read-only tap.</summary>
+    private async Task TouchWithoutSelectionAsync(TableViewBoundColumn column)
+    {
+        var cell = await LoadAsync(column);
+        var table = _table!;
+        table.SelectionMode = ListViewSelectionMode.None;
+        table.CurrentCellSlot = null;
+        var point = new Windows.Foundation.Point(100, 10);
+        Assert.IsTrue(table.RememberTouchPressedElement(cell, point));
+        table.CancelTouchTap();
+        Assert.IsFalse(table.HandleTouchTap(new RoutedEventArgs()));
+        Assert.IsFalse(table.IsEditing);
+        Assert.IsFalse(IsOn(cell));
+
+        table.RememberTouchPressedElement(cell, point);
+        Assert.IsTrue(table.HandleTouchTap(new RoutedEventArgs()));
+        Assert.IsFalse(table.HandleTouchTap(new RoutedEventArgs()));
+        Assert.IsTrue(table.IsEditing);
+        Assert.IsTrue(IsOn(cell));
+        Assert.AreEqual(0, table.SelectedItems.Count);
+        Assert.IsTrue(table.TryLeaveEditor(null));
+        Assert.IsTrue(_item.IsEnabled);
+
+        // The display control gets its binding when the replacement joins the visual tree.
+        await WaitForLayoutAsync(table);
+        Assert.IsTrue(IsOn(cell));
+        column.IsReadOnly = true;
+        table.RememberTouchPressedElement(cell, point);
+        Assert.IsFalse(table.HandleTouchTap(new RoutedEventArgs()));
+        Assert.IsFalse(table.IsEditing);
+        Assert.IsTrue(IsOn(cell));
+    }
+
     /// <summary>Checks that pressing another cell saves the selected time to the bound item.</summary>
     [UITestMethod]
     public async Task Time_LeavingCellWritesSelectedTime()

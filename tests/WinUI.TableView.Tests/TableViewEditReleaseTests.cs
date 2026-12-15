@@ -9,6 +9,10 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
+#if WINDOWS
+using Windows.System;
+using static WinUI.TableView.Tests.TableViewKeyboardRoutingTests;
+#endif
 using static WinUI.TableView.Tests.TableViewRowHostTestHelpers;
 
 namespace WinUI.TableView.Tests;
@@ -131,6 +135,190 @@ public class TableViewEditReleaseTests
         Assert.AreEqual("Item 0000", items[0].Name);
         Assert.AreSame(outside, FocusManager.GetFocusedElement(table.XamlRoot));
     }
+
+    /// <summary>Sorting during validation must write to the original item exactly once.</summary>
+    [UITestMethod]
+    public Task Validation_SortAndCommit() => RebuildDuringValidationAsync(false, false);
+
+    /// <summary>A later subscriber can veto an edit even after a sort has recycled its row.</summary>
+    [UITestMethod]
+    public Task Validation_SortThenVeto() => RebuildDuringValidationAsync(false, true);
+
+    /// <summary>Replacing the source cannot redirect a pending edit to the replacement item.</summary>
+    [UITestMethod]
+    public Task Validation_ReplaceAndCommit() => RebuildDuringValidationAsync(true, false);
+
+    /// <summary>Replacing the source must still allow a later subscriber to veto the edit.</summary>
+    [UITestMethod]
+    public Task Validation_ReplaceThenVeto() => RebuildDuringValidationAsync(true, true);
+
+    /// <summary>Forces a layout during validation to exercise synchronous row reuse.</summary>
+    private async Task RebuildDuringValidationAsync(bool replace, bool veto)
+    {
+        var (table, items) = await CreateTableViewAsync(20);
+        var original = items[0];
+        var replacement = new Item { Name = "Other" };
+        await BeginEditAsync(table, "Edited");
+        var ending = 0;
+        var ended = 0;
+        object? committedItem = null;
+        table.CellEditEnding += (_, _) =>
+        {
+            ending++;
+            if (replace)
+            {
+                table.ItemsSource = new[] { replacement };
+            }
+            else
+            {
+                table.SortDescriptions.Add(new SortDescription(nameof(Item.Name), SortDirection.Descending));
+            }
+
+            table.UpdateLayout();
+        };
+        table.CellEditEnding += (_, e) => e.Cancel = veto;
+        table.CellEditEnded += (_, e) =>
+        {
+            ended++;
+            committedItem = e.DataItem;
+        };
+
+        Assert.AreEqual(!veto, table.TryLeaveEditor(null));
+        await SettleAsync(table);
+        Assert.AreEqual(veto ? "Item 0000" : "Edited", original.Name);
+        Assert.AreEqual(veto ? 1 : 2, original.Writes);
+        Assert.AreEqual(1, replacement.Writes);
+        Assert.IsTrue(items.Skip(1).All(item => item.Writes == 1));
+        Assert.AreEqual(1, ending);
+        Assert.AreEqual(veto ? 0 : 1, ended);
+        Assert.AreSame(veto ? null : original, committedItem);
+        Assert.IsFalse(table.IsEditing);
+        AssertRowsShowTheirItems(table);
+    }
+
+    /// <summary>Unloading asks for validation and commits only once.</summary>
+    [UITestMethod]
+    public Task Unload_AcceptsCommit() => UnloadAndReloadAsync(false, false);
+
+    /// <summary>Unloading discards a rejected value and removes its editor.</summary>
+    [UITestMethod]
+    public Task Unload_RejectsCommit() => UnloadAndReloadAsync(true, false);
+
+    /// <summary>The tracked editor survives loss of the current slot until unload.</summary>
+    [UITestMethod]
+    public Task Unload_NoCurrentSlot() => UnloadAndReloadAsync(false, true);
+
+    /// <summary>Checks the edit lifecycle and starts another edit after reloading the same table.</summary>
+    private async Task UnloadAndReloadAsync(bool veto, bool clearSlot)
+    {
+        var (table, items) = await CreateTableViewAsync(10);
+        await BeginEditAsync(table, "Edited");
+        var ending = 0;
+        var ended = 0;
+        table.CellEditEnding += (_, e) =>
+        {
+            ending++;
+            e.Cancel = veto;
+        };
+        table.CellEditEnded += (_, _) => ended++;
+        if (clearSlot)
+        {
+            table.CurrentCellSlot = null;
+        }
+
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(table);
+        _tableView = null;
+        Assert.AreEqual(veto ? "Item 0000" : "Edited", items[0].Name);
+        Assert.AreEqual(veto ? 1 : 2, items[0].Writes);
+        Assert.AreEqual(1, ending);
+        Assert.AreEqual(veto ? 0 : 1, ended);
+        Assert.IsFalse(table.IsEditing);
+
+        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(table);
+        _tableView = table;
+        await SettleAsync(table);
+        Assert.IsFalse(table.Rows.SelectMany(r => r.Cells).Any(c => c.Content is TextBox));
+        await BeginEditAsync(table, "Next");
+    }
+
+    /// <summary>A read-only change in another column must leave the pending edit alone.</summary>
+    [UITestMethod]
+    public async Task ReadOnly_UnrelatedColumnKeepsActiveEdit()
+    {
+        var (table, _) = await CreateTableViewAsync(2);
+        table.Columns.Add(new TableViewTextColumn());
+        await BeginEditAsync(table, "Pending");
+        table.Columns[1].IsReadOnly = true;
+        Assert.IsTrue(table.IsEditing);
+        Assert.AreEqual("Pending", ((TextBox)table.GetCellFromSlot(new(0, 0))!.Content).Text);
+    }
+
+    /// <summary>Making just the active column read-only requests cancellation.</summary>
+    [UITestMethod]
+    public async Task ReadOnly_EndsActiveEdit()
+    {
+        var (table, items) = await CreateTableViewAsync(2);
+        await BeginEditAsync(table, "Pending");
+        table.Columns[0].IsReadOnly = true;
+        Assert.IsFalse(table.IsEditing);
+        Assert.AreEqual("Item 0000", items[0].Name);
+    }
+
+#if WINDOWS
+    /// <summary>Even if validation keeps a read-only editor open, Enter must terminate.</summary>
+    [UITestMethod]
+    public Task Enter_NoEditableColumns() => EnterWithoutDestinationAsync(false);
+
+    /// <summary>Reverse navigation also terminates with no writable destination.</summary>
+    [UITestMethod]
+    public Task ShiftEnter_NoEditableColumns() => EnterWithoutDestinationAsync(true);
+
+    /// <summary>Refuses the read-only transition's cancellation but accepts an explicit commit.</summary>
+    private async Task EnterWithoutDestinationAsync(bool backwards)
+    {
+        var (table, items) = await CreateTableViewAsync(2);
+        await BeginEditAsync(table, "Pending");
+        table.CellEditEnding += (_, e) => e.Cancel = e.EditAction == TableViewEditAction.Cancel;
+        table.Columns[0].IsReadOnly = true;
+        Assert.IsTrue(table.IsEditing);
+        await PressAsync(table, VirtualKey.Enter, backwards ? VirtualKey.Shift : null);
+        Assert.IsFalse(table.IsEditing);
+        Assert.AreEqual("Pending", items[0].Name);
+    }
+
+    /// <summary>Enter wraps past a read-only column in both directions.</summary>
+    [UITestMethod]
+    public async Task Enter_WrapsToOnlyEditableColumn()
+    {
+        var (table, _) = await CreateTableViewAsync(2);
+        table.Columns.Add(new TableViewTextColumn { IsReadOnly = true });
+        await BeginEditAsync(table, "Pending");
+        await PressAsync(table, VirtualKey.Enter, VirtualKey.Shift);
+        Assert.AreEqual(new TableViewCellSlot(1, 0), table.CurrentCellSlot);
+        await PressAsync(table, VirtualKey.Enter);
+        Assert.AreEqual(new TableViewCellSlot(0, 0), table.CurrentCellSlot);
+        Assert.IsTrue(table.IsEditing);
+    }
+
+    /// <summary>Escape keeps focus and the pending value on a veto, then allows a later commit.</summary>
+    [UITestMethod]
+    public async Task Escape_VetoKeepsEditorUntilCommit()
+    {
+        var (table, items) = await CreateTableViewAsync(2);
+        await BeginEditAsync(table, "Pending");
+        var cell = table.GetCellFromSlot(new(0, 0))!;
+        var editor = (TextBox)cell.Content;
+        table.CellEditEnding += (_, e) => e.Cancel = e.EditAction == TableViewEditAction.Cancel;
+        await PressAsync(table, VirtualKey.Escape);
+        Assert.IsTrue(table.IsEditing);
+        Assert.AreSame(editor, FocusManager.GetFocusedElement(table.XamlRoot));
+        Assert.AreEqual("Pending", editor.Text);
+        Assert.IsFalse(table.GetCellFromSlot(new(1, 0))!.BeginCellEditing(new RoutedEventArgs()));
+        Assert.IsTrue(table.TryLeaveEditor(null));
+        Assert.AreEqual("Pending", items[0].Name);
+        Assert.IsFalse(table.IsEditing);
+    }
+#endif
 
     [UITestMethod]
     public async Task SortingWhileEditing_CommitsTheEdit()
@@ -264,11 +452,14 @@ public class TableViewEditReleaseTests
     {
         public event PropertyChangedEventHandler? PropertyChanged;
 
+        public int Writes { get; private set; }
+
         public string Name
         {
             get;
             set
             {
+                Writes++;
                 field = value;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Name)));
             }

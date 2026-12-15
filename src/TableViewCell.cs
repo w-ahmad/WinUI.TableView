@@ -612,6 +612,11 @@ public partial class TableViewCell : ContentControl
     /// successfully started; otherwise, <see langword="false"/> if the operation was canceled.</returns>
     internal bool BeginCellEditing(RoutedEventArgs editingArgs)
     {
+        if (TableView?.IsEditing is true || IsReadOnly)
+        {
+            return false;
+        }
+
         var args = new TableViewBeginningEditEventArgs(this, Row?.Content, Column!, editingArgs);
         TableView?.OnBeginningEdit(args);
 
