@@ -247,6 +247,7 @@ partial class TableView
     /// <summary>
     /// Occurs just before a cell edit is committed or canceled, and allows the action to be canceled.
     /// </summary>
+    /// <remarks>Row selection and moving focus outside the table also request a commit.</remarks>
     public event EventHandler<TableViewCellEditEndingEventArgs>? CellEditEnding;
 
     /// <summary>

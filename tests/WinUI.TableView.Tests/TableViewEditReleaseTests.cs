@@ -1,8 +1,10 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -26,6 +28,108 @@ public class TableViewEditReleaseTests
         {
             await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(_tableView);
         }
+    }
+
+    /// <summary>Checks that the edit events identify the original cell before Ctrl-selection moves to another row.</summary>
+    [UITestMethod]
+    public async Task RowPress_CommitsBeforeChangingTheCurrentCell()
+    {
+        var (table, items) = await CreateTableViewAsync(20);
+        table.SelectionUnit = TableViewSelectionUnit.Row;
+        await BeginEditAsync(table, "Edited");
+        var events = new List<string>();
+        table.CellEditEnding += (_, e) => events.Add($"Ending {e.EditAction} {table.CurrentCellSlot?.Row}");
+        table.CellEditEnded += (_, e) => events.Add($"Ended {e.EditAction}");
+
+        var row = table.Rows.First(r => r.Index == 1);
+        Assert.IsTrue(table.TryLeaveEditor(row));
+        table.MakeSelection(new TableViewCellSlot(row.Index, -1), shiftKey: false, ctrlKey: true);
+        Assert.IsTrue(row.IsSelected);
+
+        CollectionAssert.AreEqual(new[] { "Ending Commit 0", "Ended Commit" }, events);
+        Assert.IsFalse(table.IsEditing);
+        Assert.AreEqual("Edited", items[0].Name);
+        Assert.IsFalse(table.Rows.SelectMany(r => r.Cells).Any(c => c.Content is TextBox));
+        table.CurrentCellSlot = new TableViewCellSlot(row.Index, 0);
+        Assert.IsTrue(row.Cells[0].BeginCellEditing(new RoutedEventArgs()));
+        await WaitForLayoutAsync(table);
+        Assert.IsTrue(table.IsEditing);
+        Assert.IsInstanceOfType<TextBox>(row.Cells[0].Content);
+    }
+
+    /// <summary>Checks that refusing a row press leaves the pending value in the current editor.</summary>
+    [UITestMethod]
+    public async Task RowPress_RefusedCommitKeepsTheEditor()
+    {
+        var (table, items) = await CreateTableViewAsync(20);
+        table.SelectionUnit = TableViewSelectionUnit.Row;
+        await BeginEditAsync(table, "Edited");
+        var row = table.Rows.First(r => r.Index == 0);
+        var attempts = 0;
+        table.CellEditEnding += (_, e) =>
+        {
+            attempts++;
+            e.Cancel = true;
+        };
+
+        Assert.IsFalse(table.TryLeaveEditor(row.Cells[0]));
+        Assert.AreEqual(0, attempts);
+        Assert.IsFalse(table.TryLeaveEditor(row));
+        Assert.AreEqual(1, attempts);
+        Assert.IsTrue(table.IsEditing);
+        Assert.AreEqual(0, table.CurrentCellSlot?.Row);
+        Assert.AreEqual("Edited", ((TextBox)row.Cells[0].Content).Text);
+        Assert.AreEqual("Item 0000", items[0].Name);
+    }
+
+    /// <summary>Checks that leaving the table commits once without reclaiming focus.</summary>
+    [UITestMethod]
+    public async Task OutsideFocus_CommitsOnceAndKeepsFocusOutside()
+    {
+        var outside = new TextBox();
+        var (table, items) = await CreateTableViewAsync(20, outside);
+        await BeginEditAsync(table, "Edited");
+        var ended = 0;
+        table.CellEditEnded += (_, _) => ended++;
+        Assert.IsTrue(table.Rows.First(r => r.Index == 0).Cells[0].Focus(FocusState.Programmatic));
+        await SettleAsync(table);
+        Assert.IsTrue(table.IsEditing);
+
+        Assert.IsTrue(outside.Focus(FocusState.Programmatic));
+        await SettleAsync(table);
+
+        Assert.AreSame(outside, FocusManager.GetFocusedElement(table.XamlRoot));
+        Assert.IsFalse(table.IsEditing);
+        Assert.AreEqual("Edited", items[0].Name);
+        Assert.AreEqual(1, ended);
+    }
+
+    /// <summary>Checks that a refused commit preserves the draft while focus stays outside.</summary>
+    [UITestMethod]
+    public async Task OutsideFocus_RefusedCommitKeepsThePendingValue()
+    {
+        var outside = new TextBox();
+        var (table, items) = await CreateTableViewAsync(20, outside);
+        await BeginEditAsync(table, "Pending");
+        var editor = (TextBox)table.Rows.First(r => r.Index == 0).Cells[0].Content;
+        Assert.IsTrue(editor.Focus(FocusState.Programmatic));
+        await SettleAsync(table);
+        Assert.AreSame(editor, FocusManager.GetFocusedElement(table.XamlRoot));
+        var attempts = 0;
+        table.CellEditEnding += (_, e) =>
+        {
+            attempts++;
+            e.Cancel = true;
+        };
+
+        Assert.IsTrue(outside.Focus(FocusState.Programmatic));
+        await SettleAsync(table);
+
+        Assert.AreEqual(1, attempts);
+        Assert.IsTrue(table.IsEditing);
+        Assert.AreEqual("Pending", editor.Text);
+        Assert.AreEqual("Item 0000", items[0].Name);
+        Assert.AreSame(outside, FocusManager.GetFocusedElement(table.XamlRoot));
     }
 
     [UITestMethod]
@@ -128,7 +232,8 @@ public class TableViewEditReleaseTests
         await WaitForLayoutAsync(tableView);
     }
 
-    private async Task<(TableView, ObservableCollection<Item>)> CreateTableViewAsync(int itemCount)
+    /// <summary>Loads an editable table with an optional external focus target.</summary>
+    private async Task<(TableView, ObservableCollection<Item>)> CreateTableViewAsync(int itemCount, TextBox? outside = null)
     {
         var items = new ObservableCollection<Item>(Enumerable.Range(0, itemCount).Select(i => new Item { Name = $"Item {i:D4}" }));
         var tableView = new TableView
@@ -149,7 +254,7 @@ public class TableViewEditReleaseTests
         });
 
         _tableView = tableView;
-        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(tableView);
+        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(outside is null ? tableView : new StackPanel { Children = { tableView, outside } });
         await WaitForLayoutAsync(tableView);
 
         return (tableView, items);

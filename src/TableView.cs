@@ -38,6 +38,7 @@ public partial class TableView : Control
     private bool _isItemsSourceSuspended;
     private bool _isRowNumbersRefreshQueued;
     private TableViewCell? _editingCell;
+    private bool _isEndingEdit;
     private bool _isReattachingItemsSource;
     private List<object>? _selectionBeforeReattachReset;
     private List<object>? _selectedItemsRemovedWhileReattaching;
@@ -611,6 +612,17 @@ public partial class TableView : Control
             return RememberTouchPressedElement(pressedElement, canvasPoint);
         }
 
+        if (IsEditing && !TryLeaveEditor(pressedElement))
+        {
+            return true;
+        }
+
+        if (pressedElement is TableViewCell cell && pointerPoint.Properties.IsLeftButtonPressed
+            && !ctrlKey && !isShiftKey && cell.TryToggle(e))
+        {
+            return true;
+        }
+
         if (SelectionMode is ListViewSelectionMode.None                                 // Skip selection when SelectionMode is None
             || IsDragSelecting                                                          // Skip selection when a drag is already in progress
             || canvasPoint is null                                                      // Skip selection when canvasPoint is null (e.g., pointer is outside the scroll canvas)
@@ -1085,6 +1097,12 @@ public partial class TableView : Control
         }
         else if (e.Key is VirtualKey.Space && currentCell is not null && CurrentCellSlot.HasValue && !IsEditing)
         {
+            if (!shiftKey && !ctrlKey && currentCell.TryToggle(e))
+            {
+                e.Handled = true;
+                return;
+            }
+
             if (!currentCell.IsSelected)
             {
                 MakeSelection(CurrentCellSlot.Value, shiftKey, ctrlKey);
@@ -1331,10 +1349,65 @@ public partial class TableView : Control
         return rowHeight > 0 ? Math.Max(1, (int)Math.Floor(availableHeight / rowHeight)) : 1;
     }
 
+    /// <inheritdoc/>
+    protected override void OnLostFocus(RoutedEventArgs e)
+    {
+        base.OnLostFocus(e);
+
+        // A dropdown can take focus in a separate popup tree, and window deactivation can leave no focus.
+        if (IsEditing && !_isEndingEdit && !this.IsFocusWithin() && XamlRoot?.Content?.IsFocusWithin() is true)
+        {
+            TryLeaveEditor(null);
+        }
+    }
+
+    /// <summary>
+    /// Requests a commit before a selection change or when focus leaves the table.
+    /// </summary>
+    /// <param name="target">The pressed element, or null when focus leaves the table.</param>
+    /// <returns>False for a press in the current editor or a refused commit. Otherwise, true.</returns>
+    internal bool TryLeaveEditor(UIElement? target)
+    {
+        if (_editingCell is not { } cell)
+        {
+            return true;
+        }
+
+        // Consume presses in the editor before row selection can clear its current slot.
+        if (ReferenceEquals(target, cell) || !EndCellEditing(TableViewEditAction.Commit, cell))
+        {
+            return false;
+        }
+
+        SetIsEditing(false);
+        return true;
+    }
+
     /// <summary>
     /// Ends the editing of a cell, committing or canceling the edit based on the specified action.
     /// </summary>
     internal bool EndCellEditing(TableViewEditAction editAction, TableViewCell cell)
+    {
+        if (_isEndingEdit)
+        {
+            return false;
+        }
+
+        _isEndingEdit = true;
+        try
+        {
+            return EndCellEditingCore(editAction, cell);
+        }
+        finally
+        {
+            _isEndingEdit = false;
+        }
+    }
+
+    /// <summary>
+    /// Raises CellEditEnding and, if allowed, completes the edit and raises CellEditEnded.
+    /// </summary>
+    private bool EndCellEditingCore(TableViewEditAction editAction, TableViewCell cell)
     {
         var editingElement = cell.Content as FrameworkElement;
         var endingArgs = new TableViewCellEditEndingEventArgs(cell, cell.Row?.Content, cell.Column!, editingElement!, editAction);

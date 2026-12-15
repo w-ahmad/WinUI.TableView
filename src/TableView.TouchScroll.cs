@@ -120,6 +120,19 @@ public partial class TableView
         if (e.PointerDeviceType is not PointerDeviceType.Touch || _touchPressedElement is not { } element) return;
 
         _touchPressedElement = null;
+
+        if (IsEditing && !TryLeaveEditor(element))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (element is TableViewCell cell && cell.TryToggle(e))
+        {
+            e.Handled = true;
+            return;
+        }
+
         SetSelectionStart(element);
         SelectPressed(SelectionMode is ListViewSelectionMode.Multiple);
     }

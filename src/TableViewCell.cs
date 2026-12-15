@@ -494,27 +494,9 @@ public partial class TableViewCell : ContentControl
     }
 
     /// <inheritdoc/>
-    protected override void OnTapped(TappedRoutedEventArgs e)
-    {
-        base.OnTapped(e);
-
-        if (!TryEndCurrentCellEdit())
-        {
-            e.Handled = true;
-            return;
-        }
-    }
-
-    /// <inheritdoc/>
     protected override void OnPointerPressed(PointerRoutedEventArgs e)
     {
         base.OnPointerPressed(e);
-
-        if (!TryEndCurrentCellEdit())
-        {
-            e.Handled = true;
-            return;
-        }
 
         e.Handled = TableView?.OnAnyPointerPressed(this, e) ?? false;
     }
@@ -530,26 +512,6 @@ public partial class TableViewCell : ContentControl
         }
 
         TableView?.EndDragSelection();
-    }
-
-    /// <summary>
-    /// Tries to end the current edit operation, if any.
-    /// </summary>
-    /// <returns>True if an edit operation was successfully ended, or there is no edit operation.
-    /// False if the current edit operation can not be ended.</returns>
-    private bool TryEndCurrentCellEdit()
-    {
-        if ((TableView?.IsEditing ?? false) &&
-             TableView.CurrentCellSlot != Slot &&
-             TableView.CurrentCellSlot.HasValue &&
-             TableView.GetCellFromSlot(TableView.CurrentCellSlot.Value) is { } currentCell)
-        {
-            if (!TableView.EndCellEditing(TableViewEditAction.Commit, currentCell)) return false;
-
-            TableView.SetIsEditing(false);
-        }
-
-        return true;
     }
 
     /// <inheritdoc/>
@@ -578,6 +540,71 @@ public partial class TableViewCell : ContentControl
     }
 
     /// <summary>
+    /// Updates hit testing and tab navigation for the control based on read-only and edit state.
+    /// </summary>
+    internal void UpdateElementInteractionState(TableViewColumn column, Control control)
+    {
+        // A replacement control can be created while the previous edit is still ending.
+        var interactive = column.TableView?.IsReadOnly is false && !column.IsReadOnly
+            && (Row is null || (ReferenceEquals(Content, control) && IsCurrent && column.TableView.IsEditing));
+        control.IsHitTestVisible = interactive;
+        control.IsTabStop = interactive;
+    }
+
+    /// <summary>
+    /// Starts a checkbox or switch edit and applies the first toggle for a press, tap, or Space key.
+    /// </summary>
+    internal bool TryToggle(RoutedEventArgs args)
+    {
+        // Once editing starts, the control handles subsequent toggles itself.
+        if (Column is not (TableViewCheckBoxColumn or TableViewToggleSwitchColumn)
+            || IsReadOnly || TableView is not { IsEditing: false } table
+            || Content is not Control { IsEnabled: true } control || control is not (CheckBox or ToggleSwitch))
+        {
+            return false;
+        }
+
+        // A press in the cell padding selects the cell. Space works anywhere in the current cell.
+        var point = args switch
+        {
+            PointerRoutedEventArgs pointer => pointer.GetCurrentPoint(control).Position,
+            TappedRoutedEventArgs tap => tap.GetPosition(control),
+            _ => (Point?)null
+        };
+
+        if (point is { } position && !new Rect(0, 0, control.ActualWidth, control.ActualHeight).Contains(position))
+        {
+            return false;
+        }
+
+        // Make the first click select and edit the same cell.
+        if (!IsCurrent)
+        {
+            table.MakeSelection(Slot, false);
+            table.CurrentCellSlot = Slot;
+        }
+
+        // Selection and edit handlers can replace the control or prevent the edit.
+        if (!IsCurrent || IsReadOnly || !ReferenceEquals(Content, control)
+            || !BeginCellEditing(args) || !table.IsEditing || !ReferenceEquals(Content, control))
+        {
+            return true;
+        }
+
+        // Wait until the editor has captured the original value so Escape can restore it.
+        if (control is CheckBox checkBox)
+        {
+            checkBox.IsChecked = checkBox.IsChecked != true;
+        }
+        else if (control is ToggleSwitch toggle)
+        {
+            toggle.IsOn = !toggle.IsOn;
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Initiates editing mode for the current cell, raising the beginning edit event and allowing cancellation.
     /// </summary>
     /// <param name="editingArgs">The event data associated with the editing request. Cannot be null.</param>
@@ -603,7 +630,10 @@ public partial class TableViewCell : ContentControl
     internal void PrepareForEdit(RoutedEventArgs editingArgs)
     {
         var editingElement = SetEditingElement();
-        Content = editingElement;
+        if (!ReferenceEquals(Content, editingElement))
+        {
+            Content = editingElement;
+        }
 
         if (TableView is not null)
         {
@@ -611,25 +641,44 @@ public partial class TableViewCell : ContentControl
             TableView.UpdateCornerButtonState();
         }
 
-        if (editingElement is { IsHitTestVisible: true })
+        if (Column is TableViewCheckBoxColumn or TableViewToggleSwitchColumn
+            && editingElement is Control control && control is CheckBox or ToggleSwitch)
+        {
+            // The display control is reused. Capture its original value before the initiating input toggles it.
+            control.IsHitTestVisible = true;
+            control.IsTabStop = true;
+            PrepareEditingElement(control, editingArgs);
+        }
+        else if (editingElement is { IsHitTestVisible: true })
         {
             _editingArgs = editingArgs;
             editingElement.Loaded += OnEditingElementLoaded;
         }
     }
 
+    /// <summary>
+    /// Prepares a newly created editor once it can receive focus.
+    /// </summary>
     private void OnEditingElementLoaded(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement editingElement)
         {
             editingElement.Loaded -= OnEditingElementLoaded;
-            editingElement.Focus(FocusState.Pointer);
-            _editingArgs ??= new RoutedEventArgs();
-
-            var args = new TableViewPreparingCellForEditEventArgs(this, Row?.Content, Column!, editingElement, _editingArgs);
-            _uneditedValue = Column?.PrepareCellForEdit(this, _editingArgs);
-            TableView?.OnPreparingCellForEdit(args);
+            var editingArgs = _editingArgs ?? new RoutedEventArgs();
+            _editingArgs = null;
+            PrepareEditingElement(editingElement, editingArgs);
         }
+    }
+
+    /// <summary>
+    /// Focuses the editor and captures the original value before raising PreparingCellForEdit.
+    /// </summary>
+    private void PrepareEditingElement(FrameworkElement editingElement, RoutedEventArgs editingArgs)
+    {
+        editingElement.Focus(FocusState.Pointer);
+        var args = new TableViewPreparingCellForEditEventArgs(this, Row?.Content, Column!, editingElement, editingArgs);
+        _uneditedValue = Column?.PrepareCellForEdit(this, editingArgs);
+        TableView?.OnPreparingCellForEdit(args);
     }
 
     /// <summary>
@@ -656,11 +705,14 @@ public partial class TableViewCell : ContentControl
 
     internal void EndEditing(TableViewEditAction editAction)
     {
+#if !WINDOWS
+        var restoreFocus = IsCurrent && TableView?.IsFocusWithin() is true;
+#endif
         Column?.EndCellEditing(this, Row?.Content, editAction, _uneditedValue);
         SetElement();
 
 #if !WINDOWS
-        if (IsCurrent)
+        if (restoreFocus)
         {
             // Uno moves focus out of the table when the focused editor is removed; this is where it went.
             var focusedAtEnd = XamlRoot is { } xamlRoot ? FocusManager.GetFocusedElement(xamlRoot) : null;

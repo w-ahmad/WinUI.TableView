@@ -103,7 +103,7 @@ public partial class TableViewTimeColumn : TableViewBoundColumn
         {
             if (editAction == TableViewEditAction.Commit)
             {
-                var bindingExpression = timePicker.GetBindingExpression(TimePicker.SelectedTimeProperty);
+                var bindingExpression = timePicker.GetBindingExpression(TableViewTimePicker.SelectedTimeProperty);
                 bindingExpression?.UpdateSource();
             }
         }
