@@ -115,12 +115,13 @@ public class TableViewSelectionIndicatorTests
 
         var rows = new HashSet<TableViewRow>(RealizedRows(tableView));
 
-        await ScrollToAsync(tableView, 500 * 40d);
-        await ScrollToAsync(tableView, 0d);
-        await ScrollToAsync(tableView, 500 * 40d);
+        await tableView.ScrollRowIntoView(510);
+        await tableView.ScrollRowIntoView(0);
+        await tableView.ScrollRowIntoView(510);
+        await WaitForLayoutAsync(tableView);
 
         var selected = RealizedRows(tableView).Where(x => x.IsSelected).ToList();
-        Assert.IsTrue(selected.Count > 0);
+        Assert.IsTrue(selected.Any(row => row.Index == 510), "Selected row 510 should be realized after scrolling.");
         Assert.IsTrue(selected.Any(rows.Contains), "no row was reused");
 
         foreach (var row in selected)
