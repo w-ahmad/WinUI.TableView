@@ -52,7 +52,7 @@ A selected row shows a short accent bar, the selection indicator, at its leading
 </tv:TableView>
 ```
 
-The selection highlight and the check boxes of `Multiple` selection mode stay. With `SelectionMode="None"` no selection visuals are drawn at all.
+The default row style uses this resource for `TableViewRow.SelectionIndicatorVisualEnabled`. Hiding the bar keeps the selection highlight and the check boxes in `Multiple` mode.
 
 ## Reading selected items
 

@@ -31,7 +31,6 @@ public partial class TableViewRow : ContentControl
     private readonly Thickness _selectionIndicatorMargin = new(4, 0, 0, 0);
     private Border? _selectionBackground;
     private Border? _selectionIndicator;
-    private long _selectionIndicatorTagToken;
     private bool _isSelectionIndicatorEnabled = true;
     private bool _ensureCells = true;
     private bool _isPointerOver;
@@ -40,6 +39,22 @@ public partial class TableViewRow : ContentControl
     private bool _isApplyingSelection;
     private Brush? _cellPresenterBackground;
     private Brush? _cellPresenterForeground;
+
+    /// <summary>
+    /// Identifies the <see cref="SelectionIndicatorVisualEnabled"/> dependency property.
+    /// </summary>
+    public static readonly DependencyProperty SelectionIndicatorVisualEnabledProperty = DependencyProperty.Register(
+        nameof(SelectionIndicatorVisualEnabled), typeof(bool), typeof(TableViewRow), new PropertyMetadata(true, OnSelectionIndicatorVisualEnabledChanged));
+
+    /// <summary>
+    /// Gets or sets whether a selected row shows its leading accent bar.
+    /// The default style uses the <c>TableViewRowSelectionIndicatorVisualEnabled</c> theme resource.
+    /// </summary>
+    public bool SelectionIndicatorVisualEnabled
+    {
+        get => _isSelectionIndicatorEnabled;
+        set => SetValue(SelectionIndicatorVisualEnabledProperty, value);
+    }
 
     /// <summary>
     /// Identifies the <see cref="IsSelected"/> dependency property.
@@ -290,10 +305,7 @@ public partial class TableViewRow : ContentControl
         _cellPresenterForeground = Foreground;
         RowPresenter = GetTemplateChild("RowPresenter") as TableViewRowPresenter;
         _selectionBackground = GetTemplateChild(Selection_Background) as Border;
-        _selectionIndicator?.UnregisterPropertyChangedCallback(TagProperty, _selectionIndicatorTagToken);
         _selectionIndicator = GetTemplateChild("SelectionIndicator") as Border;
-        _selectionIndicatorTagToken = _selectionIndicator?.RegisterPropertyChangedCallback(TagProperty, OnSelectionIndicatorTagChanged) ?? 0;
-        _isSelectionIndicatorEnabled = _selectionIndicator?.Tag is not false;
 
         ApplyRowHeights();
 
@@ -465,7 +477,7 @@ public partial class TableViewRow : ContentControl
         };
 
         VisualStates.GoToState(this, useTransitions, state);
-        VisualStates.GoToState(this, useTransitions, (IsSelected && _isSelectionIndicatorEnabled, _isPressed) switch
+        VisualStates.GoToState(this, useTransitions, (IsSelected && SelectionIndicatorVisualEnabled, _isPressed) switch
         {
             (true, true) => VisualStates.StateSelectionIndicatorPressed,
             (true, _) => VisualStates.StateSelectionIndicatorShown,
@@ -475,20 +487,6 @@ public partial class TableViewRow : ContentControl
         VisualStates.GoToState(this, useTransitions, TableView is { SelectionMode: ListViewSelectionMode.Multiple }
             ? VisualStates.StateMultiSelectEnabled
             : VisualStates.StateMultiSelectDisabled);
-    }
-
-    /// <summary>
-    /// Picks up the TableViewRowSelectionIndicatorVisualEnabled resource the template carries on the indicator's Tag.
-    /// </summary>
-    private void OnSelectionIndicatorTagChanged(DependencyObject sender, DependencyProperty dp)
-    {
-        var isEnabled = _selectionIndicator?.Tag is not false;
-
-        if (isEnabled != _isSelectionIndicatorEnabled)
-        {
-            _isSelectionIndicatorEnabled = isEnabled;
-            UpdateVisualStates(useTransitions: false);
-        }
     }
 
     /// <summary>
@@ -872,6 +870,17 @@ public partial class TableViewRow : ContentControl
     {
         return TableView?.GridLinesVisibility is TableViewGridLinesVisibility.All or TableViewGridLinesVisibility.Horizontal
             ? TableView.HorizontalGridLinesStrokeThickness : 0d;
+    }
+
+    private static void OnSelectionIndicatorVisualEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var row = (TableViewRow)d;
+        row._isSelectionIndicatorEnabled = (bool)e.NewValue;
+
+        if (row.IsSelected)
+        {
+            row.UpdateVisualStates(useTransitions: false);
+        }
     }
 
     private static void OnIsSelectedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)

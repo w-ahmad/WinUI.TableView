@@ -24,9 +24,39 @@ public class TableViewSelectionIndicatorTests
     private const string IndicatorStates = "SelectionIndicatorStates";
 
     [UITestMethod]
+    public async Task PageThemeChange_UpdatesIndicatorOnSelectedRow()
+    {
+        var tableView = CreateTableView(50);
+        var page = new Page { RequestedTheme = ElementTheme.Light, Content = tableView };
+        page.Resources.ThemeDictionaries["Light"] = new ResourceDictionary { [ResourceKey] = true };
+        page.Resources.ThemeDictionaries["Dark"] = new ResourceDictionary { [ResourceKey] = false };
+        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(page);
+        await WaitForLayoutAsync(tableView);
+
+        tableView.SelectRange(new ItemIndexRange(2, 1));
+        await WaitForLayoutAsync(tableView);
+
+        var row = GetRow(tableView, 2);
+        Assert.AreEqual(1d, GetIndicator(row).Opacity);
+
+        page.RequestedTheme = ElementTheme.Dark;
+        await WaitForLayoutAsync(tableView);
+        AssertIndicatorHidden(row, "dark theme");
+        Assert.IsTrue(row.IsSelected);
+
+        page.RequestedTheme = ElementTheme.Light;
+        await WaitForLayoutAsync(tableView);
+        Assert.AreEqual(1d, GetIndicator(row).Opacity);
+
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(page);
+    }
+
+    [UITestMethod]
     public async Task SelectedRow_ShowsTheIndicator_ByDefault()
     {
-        var tableView = await CreateTableViewAsync(itemCount: 50, indicatorEnabled: null);
+        var tableView = CreateTableView(itemCount: 50);
+        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(tableView);
+        await WaitForLayoutAsync(tableView);
 
         tableView.SelectRange(new ItemIndexRange(2, 1));
         await WaitForLayoutAsync(tableView);
@@ -45,7 +75,9 @@ public class TableViewSelectionIndicatorTests
     [UITestMethod]
     public async Task ResourceSetToFalse_InTableViewResources_HidesTheIndicator()
     {
-        var tableView = await CreateTableViewAsync(itemCount: 50, indicatorEnabled: false);
+        var tableView = CreateTableView(itemCount: 50, indicatorEnabled: false);
+        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(tableView);
+        await WaitForLayoutAsync(tableView);
 
         tableView.SelectRange(new ItemIndexRange(2, 1));
         await WaitForLayoutAsync(tableView);
@@ -74,7 +106,9 @@ public class TableViewSelectionIndicatorTests
     [UITestMethod]
     public async Task ResourceSetToFalse_IsHonoredByReusedRows()
     {
-        var tableView = await CreateTableViewAsync(itemCount: 2_000, indicatorEnabled: false);
+        var tableView = CreateTableView(itemCount: 2_000, indicatorEnabled: false);
+        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(tableView);
+        await WaitForLayoutAsync(tableView);
         tableView.SelectRange(new ItemIndexRange(0, 5));
         tableView.SelectRange(new ItemIndexRange(500, 20));
         await WaitForLayoutAsync(tableView);
@@ -139,7 +173,7 @@ public class TableViewSelectionIndicatorTests
         return [.. tableView.FindDescendants().OfType<TableViewRow>().Where(row => row.Index >= 0)];
     }
 
-    private static async Task<TableView> CreateTableViewAsync(int itemCount, bool? indicatorEnabled)
+    private static TableView CreateTableView(int itemCount, bool? indicatorEnabled = null)
     {
         var tableView = new TableView
         {
@@ -164,9 +198,6 @@ public class TableViewSelectionIndicatorTests
 
         tableView.ItemsSource = new ObservableCollection<HostItem>(
             Enumerable.Range(0, itemCount).Select(i => new HostItem { Id = i, Name = $"Item {i}" }));
-
-        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(tableView);
-        await WaitForLayoutAsync(tableView);
 
         return tableView;
     }
