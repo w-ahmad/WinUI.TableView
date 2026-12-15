@@ -1247,8 +1247,6 @@ public partial class TableView
             {
                 tableView._dragRectangle.Visibility = Visibility.Collapsed;
             }
-
-            tableView._dragStartPoint = null;
         }
     }
 
