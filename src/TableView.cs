@@ -647,20 +647,8 @@ public partial class TableView : Control
             return ExtendSelectionTo(pressedElement, ctrlKey);
         }
 
-        _lastDragCanvasPoint = null;
-        CurrentCellSlot = null;
-        SelectionStartCellSlot = null;
-        SelectionStartRowIndex = null;
-        _lastDragSelectionRowRange = null;
-        _lastDragSelectionCellRange = null;
-        LastSelectionUnit = TableViewSelectionUnit.Row;
-#if !WINDOWS
-        _dragStartCell = pressedElement as TableViewCell;
-        _dragStartRow = (pressedElement as TableViewRow) ?? pressedElement?.FindAscendant<TableViewRow>();
-#endif
         pressedElement ??= this; // If not, default to the TableView itself
-
-        SetSelectionStart(pressedElement);
+        BeginPointerSelection(pressedElement);
 
         if (SelectionMode is ListViewSelectionMode.Single)
         {
@@ -715,6 +703,23 @@ public partial class TableView : Control
         }
 
         return true;
+    }
+
+    internal void BeginPointerSelection(UIElement pressedElement)
+    {
+        _lastDragCanvasPoint = null;
+        if (pressedElement is not TableViewCell { IsCurrent: true })
+        {
+            CurrentCellSlot = null;
+        }
+
+        _lastDragSelectionRowRange = null;
+        _lastDragSelectionCellRange = null;
+#if !WINDOWS
+        _dragStartCell = pressedElement as TableViewCell;
+        _dragStartRow = (pressedElement as TableViewRow) ?? pressedElement.FindAscendant<TableViewRow>();
+#endif
+        SetSelectionStart(pressedElement);
     }
 
     /// <summary>
@@ -807,7 +812,7 @@ public partial class TableView : Control
     /// <summary>
     /// Makes selection based on the current drag rectangle, selecting either rows or cells depending on the last selection unit.
     /// </summary>
-    private void MakeSelectionInDragRect()
+    internal void MakeSelectionInDragRect()
     {
         if (LastSelectionUnit is not TableViewSelectionUnit.Cell)
         {
