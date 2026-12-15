@@ -8,6 +8,7 @@ namespace WinUI.TableView;
 /// <summary>
 /// Represents a column in a TableView that displays a CheckBox.
 /// </summary>
+/// <remarks>Click the control or press Space to toggle it. Press F2 to begin editing without toggling.</remarks>
 [StyleTypedProperty(Property = nameof(ElementStyle), StyleTargetType = typeof(CheckBox))]
 public partial class TableViewCheckBoxColumn : TableViewBoundColumn
 {
@@ -30,7 +31,7 @@ public partial class TableViewCheckBoxColumn : TableViewBoundColumn
         var checkBox = new CheckBox();
 
         checkBox.SetBinding(ToggleButton.IsCheckedProperty, Binding);
-        UpdateCheckBoxState(checkBox);
+        cell.UpdateElementInteractionState(this, checkBox);
 
         return checkBox;
     }
@@ -49,7 +50,7 @@ public partial class TableViewCheckBoxColumn : TableViewBoundColumn
     {
         if (cell?.Content is CheckBox checkBox)
         {
-            UpdateCheckBoxState(checkBox);
+            cell.UpdateElementInteractionState(this, checkBox);
         }
     }
 
@@ -75,14 +76,5 @@ public partial class TableViewCheckBoxColumn : TableViewBoundColumn
                 bindingExpression?.UpdateSource();
             }
         }
-    }
-
-    /// <summary>
-    /// Updates the state of the CheckBox element.
-    /// </summary>
-    /// <param name="checkBox">The CheckBox element to update.</param>
-    private void UpdateCheckBoxState(CheckBox checkBox)
-    {
-        checkBox.IsHitTestVisible = TableView?.IsReadOnly is false && !IsReadOnly;
     }
 }

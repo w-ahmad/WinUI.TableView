@@ -1,6 +1,6 @@
 ﻿# Editing
 
-`TableView` supports in-place cell editing. Double-tapping a cell, or pressing **F2** when a cell has focus, enters edit mode. The column provides the editing control. Pressing **Enter** or tabbing out commits the change; pressing **Escape** cancels it.
+`TableView` supports in-place cell editing. Double-tapping a cell, or pressing **F2** when a cell has focus, enters edit mode. The column provides the editing control. Press **Enter** or **Tab** to commit the change, or **Escape** to cancel it. Selecting another cell, pressing a row (including **Ctrl+click**), or moving focus to another control outside the table also requests a commit. If a `CellEditEnding` handler refuses a row press, selection stays unchanged.
 
 ## When to use it
 
@@ -96,7 +96,11 @@ tableView.PreparingCellForEdit += (s, e) =>
 
 ### CellEditEnding
 
-Fires just before the edit is committed or cancelled. Setting `e.Cancel = true` keeps the cell in edit mode:
+Fires before a commit or cancellation. Setting `e.Cancel = true` keeps the editor open while its row is available. For example, refusing **Escape** returns focus to the editor with the pending value intact.
+
+When the table unloads or a row leaves the view, the table requests a commit. If a handler refuses it, the table discards the pending value because the editor cannot stay open. If a handler sorts the view or replaces `ItemsSource`, the table waits for all handlers before applying an accepted edit to the original item.
+
+This example rejects a price of zero or less.
 
 ```csharp
 tableView.CellEditEnding += (s, e) =>
@@ -123,7 +127,7 @@ tableView.CellEditEnding += (s, e) =>
 | [`Column`](xref:WinUI.TableView.TableViewCellEditEndingEventArgs.Column) | The column containing the cell |
 | [`EditingElement`](xref:WinUI.TableView.TableViewCellEditEndingEventArgs.EditingElement) | The editing control |
 | [`EditAction`](xref:WinUI.TableView.TableViewCellEditEndingEventArgs.EditAction) | `Commit` or `Cancel` |
-| `Cancel` | Set `true` to stay in edit mode |
+| `Cancel` | Set `true` to refuse the action. The editor stays open if its row remains available. |
 
 ### CellEditEnded
 
@@ -172,7 +176,7 @@ tableView.CellDoubleTapped += (s, e) =>
 
 ## Notes and limitations
 
-- [`TableViewCheckBoxColumn`](xref:WinUI.TableView.TableViewCheckBoxColumn) and [`TableViewToggleSwitchColumn`](xref:WinUI.TableView.TableViewToggleSwitchColumn) use `UseSingleElement = true`. The checkbox or toggle responds to clicks directly and commits the value without a separate edit mode.
+- [`TableViewCheckBoxColumn`](xref:WinUI.TableView.TableViewCheckBoxColumn) and [`TableViewToggleSwitchColumn`](xref:WinUI.TableView.TableViewToggleSwitchColumn) use `UseSingleElement = true`. Even with `SelectionMode="None"`, click or tap the control once or press **Space** in its cell to start editing and toggle the value. **F2** starts editing without changing it. With the default binding, the change stays pending until you commit the edit. **Escape** restores the original value.
 - The [`Binding`](xref:WinUI.TableView.TableViewBoundColumn.Binding) on bound columns is automatically set to `TwoWay` with `UpdateSourceTrigger = Explicit`. Changes are written back to the source only when [`CellEditEnding`](xref:WinUI.TableView.TableView.CellEditEnding) runs with `Commit`.
 - Pressing **Tab** commits the current cell and moves to the next editable cell. From the last editable cell (or the first, with **Shift+Tab**) it commits the edit and moves focus out of the table.
 

@@ -47,7 +47,7 @@ Displays a right-aligned `TextBlock` and edits with a `NumberBox`.
 
 ## TableViewCheckBoxColumn
 
-Displays a `CheckBox`. Uses a single element for both display and editing (no separate edit mode toggle). The checkbox is read-only when the column or `TableView` is read-only.
+Displays a `CheckBox`. A single click starts editing and toggles the checkbox. The checkbox is read-only when the column or `TableView` is read-only.
 
 ```xml
 <tv:TableViewCheckBoxColumn Header="In Stock" Binding="{Binding InStock}" />
@@ -287,7 +287,7 @@ The same styles suit a column type of your own that shows one of these elements:
 
 ## Notes and limitations
 
-- [`TableViewCheckBoxColumn`](xref:WinUI.TableView.TableViewCheckBoxColumn) and [`TableViewToggleSwitchColumn`](xref:WinUI.TableView.TableViewToggleSwitchColumn) use a single element (`UseSingleElement = true`). The same element is used in both read and edit mode; clicking the control directly commits the change.
+- [`TableViewCheckBoxColumn`](xref:WinUI.TableView.TableViewCheckBoxColumn) and [`TableViewToggleSwitchColumn`](xref:WinUI.TableView.TableViewToggleSwitchColumn) use a single element (`UseSingleElement = true`). Clicking the control or pressing **Space** starts an edit and toggles the value. Press **Enter** or **Tab** to commit, or **Escape** to cancel.
 - [`TableViewTemplateColumn`](xref:WinUI.TableView.TableViewTemplateColumn) does not support sorting or filtering by default. Set [`OperationContentBinding`](xref:WinUI.TableView.TableViewColumn.OperationContentBinding) to enable these features.
 - [`TableViewDateColumn`](xref:WinUI.TableView.TableViewDateColumn) and [`TableViewTimeColumn`](xref:WinUI.TableView.TableViewTimeColumn) automatically detect the property type (`DateOnly`, `DateTime`, `DateTimeOffset`, `TimeOnly`, `TimeSpan`) and configure the picker accordingly.
 

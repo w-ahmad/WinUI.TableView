@@ -392,7 +392,8 @@ public class TableViewKeyboardRoutingTests
         }
     }
 
-    private static async Task PressAsync(TableView tableView, VirtualKey key, VirtualKey? modifier = null, VirtualKey? secondModifier = null)
+    /// <summary>Posts a key press with optional modifiers to the test window and waits for layout to settle.</summary>
+    internal static async Task PressAsync(TableView tableView, VirtualKey key, VirtualKey? modifier = null, VirtualKey? secondModifier = null)
     {
         var input = FindInputWindow();
         var scanCode = MapVirtualKey((uint)key, 0);

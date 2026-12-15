@@ -7,6 +7,7 @@ namespace WinUI.TableView;
 /// <summary>
 /// Represents a column in a TableView that displays a ToggleSwitch.
 /// </summary>
+/// <remarks>Click the control or press Space to toggle it. Press F2 to begin editing without toggling.</remarks>
 [StyleTypedProperty(Property = nameof(ElementStyle), StyleTargetType = typeof(ToggleSwitch))]
 public partial class TableViewToggleSwitchColumn : TableViewBoundColumn
 {
@@ -39,7 +40,7 @@ public partial class TableViewToggleSwitchColumn : TableViewBoundColumn
         }
 
         toggleSwitch.SetBinding(ToggleSwitch.IsOnProperty, Binding);
-        UpdateToggleButtonState(toggleSwitch);
+        cell.UpdateElementInteractionState(this, toggleSwitch);
 
         return toggleSwitch;
     }
@@ -55,7 +56,7 @@ public partial class TableViewToggleSwitchColumn : TableViewBoundColumn
     {
         if (cell?.Content is ToggleSwitch toggleSwitch)
         {
-            UpdateToggleButtonState(toggleSwitch);
+            cell.UpdateElementInteractionState(this, toggleSwitch);
         }
     }
 
@@ -81,15 +82,6 @@ public partial class TableViewToggleSwitchColumn : TableViewBoundColumn
                 bindingExpression?.UpdateSource();
             }
         }
-    }
-
-    /// <summary>
-    /// Updates the state of the ToggleSwitch element.
-    /// </summary>
-    /// <param name="toggleSwitch">The ToggleSwitch element to update.</param>
-    private void UpdateToggleButtonState(ToggleSwitch toggleSwitch)
-    {
-        toggleSwitch.IsHitTestVisible = TableView?.IsReadOnly is false && !IsReadOnly;
     }
 
     /// <summary>
