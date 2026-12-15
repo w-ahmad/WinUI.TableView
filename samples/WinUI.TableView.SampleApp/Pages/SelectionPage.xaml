@@ -38,6 +38,9 @@
                                   OnContent="True"
                                   OffContent="False"
                                   IsOn="{Binding IsReadOnly, Mode=TwoWay, ElementName=tableView}" />
+                    <ToggleSwitch x:Name="hideIndicator"
+                                  Header="Hide selection indicator"
+                                  Toggled="OnIndicatorToggled" />
                     <ToggleSwitch Header="ShowDragRectangle"
                                   OnContent="True"
                                   OffContent="False"
@@ -89,7 +92,9 @@
               IsReadOnly="$(IsReadOnly)"
               ShowDragRectangle="$(ShowDragRectangle)"
               SelectionChanged="OnSelectionChanged"
-              CellSelectionChanged="OnCellSelectionChanged" />
+              CellSelectionChanged="OnCellSelectionChanged">
+    $(IndicatorResources)
+&lt;/tv:TableView>
                 </x:String>
             </controls:SamplePresenter.Xaml>
             <controls:SamplePresenter.CSharp>
@@ -118,6 +123,14 @@ tableView.DeselectAll();
                                            Value="{x:Bind tableView.SelectionUnit, Mode=OneWay}" />
                 <controls:CodeSubstitution Key="IsReadOnly"
                                            Value="{x:Bind tableView.IsReadOnly, Mode=OneWay}" />
+                <controls:CodeSubstitution Key="IndicatorResources"
+                                           IsEnabled="{x:Bind hideIndicator.IsOn, Mode=OneWay}">
+                    <controls:CodeSubstitution.Value>
+                        <x:String xml:space="preserve">&lt;tv:TableView.Resources>
+        &lt;x:Boolean x:Key="TableViewRowSelectionIndicatorVisualEnabled">False&lt;/x:Boolean>
+    &lt;/tv:TableView.Resources></x:String>
+                    </controls:CodeSubstitution.Value>
+                </controls:CodeSubstitution>
                 <controls:CodeSubstitution Key="ShowDragRectangle"
                                            Value="{x:Bind tableView.ShowDragRectangle, Mode=OneWay}" />
             </controls:SamplePresenter.Substitutions>

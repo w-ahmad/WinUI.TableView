@@ -40,6 +40,20 @@
 
 ![Cell selection in action](../images/cell-selection.gif)
 
+## Selection indicator
+
+A selected row shows a short accent bar, the selection indicator, at its leading edge in the row header area. To keep selection but hide the indicator, set the `TableViewRowSelectionIndicatorVisualEnabled` theme resource to `False` in the table's, page's or app's resources:
+
+```xml
+<tv:TableView>
+    <tv:TableView.Resources>
+        <x:Boolean x:Key="TableViewRowSelectionIndicatorVisualEnabled">False</x:Boolean>
+    </tv:TableView.Resources>
+</tv:TableView>
+```
+
+The default row style uses this resource for `TableViewRow.SelectionIndicatorVisualEnabled`. Hiding the bar keeps the selection highlight and the check boxes in `Multiple` mode.
+
 ## Reading selected items
 
 For row selection, use the familiar selection properties:

@@ -18,6 +18,7 @@
            TargetType="local:TableViewRow">
         <Setter Property="Background" Value="{ThemeResource TableViewRowBackground}" />
         <Setter Property="Foreground" Value="{ThemeResource TableViewRowForeground}" />
+        <Setter Property="SelectionIndicatorVisualEnabled" Value="{ThemeResource TableViewRowSelectionIndicatorVisualEnabled}" />
         <Setter Property="TabNavigation" Value="Local" />
         <Setter Property="IsTabStop" Value="False" />
         <win:Setter Property="IsHoldingEnabled" Value="True" />
