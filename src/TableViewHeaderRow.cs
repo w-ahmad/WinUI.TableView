@@ -66,6 +66,14 @@ public partial class TableViewHeaderRow : Control
         _selectAllButton?.Tapped -= OnSelectAllButtonClicked;
         _selectAllCheckBox?.Checked -= OnSelectAllCheckBoxChecked;
         _selectAllCheckBox?.Unchecked -= OnSelectAllCheckBoxUnchecked;
+#if WINDOWS
+        if (_optionsButton?.Flyout is { } oldFlyout)
+        {
+            oldFlyout.Opened -= OnOptionsFlyoutOpened;
+            oldFlyout.Closed -= OnOptionsFlyoutClosed;
+            if (oldFlyout.IsOpen) OnOptionsFlyoutClosed(oldFlyout, null);
+        }
+#endif
 
         _cornerButtonPanel = GetTemplateChild("CornerButtonPanel") as Panel;
         _optionsButton = GetTemplateChild("optionsButton") as Button;
@@ -87,6 +95,10 @@ public partial class TableViewHeaderRow : Control
         _selectAllButton?.Tapped += OnSelectAllButtonClicked;
         _selectAllCheckBox?.Checked += OnSelectAllCheckBoxChecked;
         _selectAllCheckBox?.Unchecked += OnSelectAllCheckBoxUnchecked;
+#if WINDOWS
+        _optionsButton?.Flyout?.Opened += OnOptionsFlyoutOpened;
+        _optionsButton?.Flyout?.Closed += OnOptionsFlyoutClosed;
+#endif
 
         if (TableView.Columns is not null)
         {

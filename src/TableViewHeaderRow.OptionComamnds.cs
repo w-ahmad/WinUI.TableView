@@ -1,6 +1,9 @@
 ﻿using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+#if WINDOWS
+using System.Runtime.InteropServices;
+#endif
 using Windows.ApplicationModel.DataTransfer;
 
 namespace WinUI.TableView;
@@ -148,15 +151,36 @@ partial class TableViewHeaderRow
 
     private void CanExecutePasteCommand(XamlUICommand sender, CanExecuteRequestedEventArgs e)
     {
-        e.CanExecute = false;
-        var canExecute = TableView?.CanPaste is true && TableView?.IsEditing is false && TableView?.IsReadOnly is false;
-
-        if (canExecute)
-        {
-            var content = Clipboard.GetContent();
-            e.CanExecute = canExecute && content.Contains(StandardDataFormats.Text);
-        }
+        e.CanExecute = TableView is { CanPaste: true, IsEditing: false, IsReadOnly: false } && HasClipboardText();
     }
+
+#if WINDOWS
+    private const uint UnicodeTextFormat = 13; // CF_UNICODETEXT
+
+    // WinUI queries the command during layout. Clipboard.GetContent can pump messages and reenter XAML here.
+    private static bool HasClipboardText() => IsClipboardFormatAvailable(UnicodeTextFormat) != 0;
+
+    [LibraryImport("user32.dll")]
+    private static partial int IsClipboardFormatAvailable(uint format);
+
+    private void OnOptionsFlyoutOpened(object? sender, object args)
+    {
+        Clipboard.ContentChanged += OnClipboardContentChanged;
+        _pasteCommand.NotifyCanExecuteChanged();
+    }
+
+    private void OnOptionsFlyoutClosed(object? sender, object? args)
+    {
+        Clipboard.ContentChanged -= OnClipboardContentChanged;
+    }
+
+    private void OnClipboardContentChanged(object? sender, object args)
+    {
+        DispatcherQueue.TryEnqueue(() => _pasteCommand.NotifyCanExecuteChanged());
+    }
+#else
+    private static bool HasClipboardText() => Clipboard.GetContent().Contains(StandardDataFormats.Text);
+#endif
 
     private void CanExecuteClearSortingCommand(XamlUICommand sender, CanExecuteRequestedEventArgs e)
     {

@@ -1117,7 +1117,7 @@ public partial class TableView : ListView
     /// <summary>
     /// Handles shortcut keys.
     /// </summary>
-    private bool HandleShortKeys(bool shiftKey, bool ctrlKey, VirtualKey key)
+    internal bool HandleShortKeys(bool shiftKey, bool ctrlKey, VirtualKey key)
     {
         if (key == VirtualKey.A && ctrlKey && !shiftKey)
         {
