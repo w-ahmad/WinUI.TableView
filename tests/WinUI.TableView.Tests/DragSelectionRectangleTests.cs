@@ -24,6 +24,52 @@ public class DragSelectionRectangleTests
     }
 
     [UITestMethod]
+    public Task DragAcrossCells_SelectsRange_WhenShowDragRectangleIsFalse()
+        => VerifyCellDragAsync(hideDuringDrag: false);
+
+    [UITestMethod]
+    public Task DragAcrossCells_SelectsRange_WhenRectangleIsHiddenDuringDrag()
+        => VerifyCellDragAsync(hideDuringDrag: true);
+
+    private static async Task VerifyCellDragAsync(bool hideDuringDrag)
+    {
+        var tv = CreateTableView();
+        tv.SelectionUnit = TableViewSelectionUnit.Cell;
+        tv.ShowDragRectangle = hideDuringDrag;
+        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(tv);
+
+        try
+        {
+            Point CellCenter(int row, int column)
+            {
+                var cell = tv.GetCellFromSlot(new TableViewCellSlot(row, column))!;
+                return cell.TransformToVisual(tv.DragRectangleCanvas).TransformPoint(
+                    new Point(cell.ActualWidth / 2, cell.ActualHeight / 2));
+            }
+
+            tv.LastSelectionUnit = TableViewSelectionUnit.Cell;
+            tv.SelectionStartCellSlot = new TableViewCellSlot(1, 0);
+            tv.StartDragSelection(CellCenter(1, 0));
+            tv.MakeSelectionInDragRect();
+            await Task.Yield();
+
+            tv.ShowDragRectangle = false;
+            tv.UpdateDragRectangleVisual(CellCenter(2, 1));
+            tv.MakeSelectionInDragRect();
+            await Task.Yield();
+
+            CollectionAssert.AreEquivalent(
+                new TableViewCellSlot[] { new(1, 0), new(1, 1), new(2, 0), new(2, 1) },
+                tv.SelectedCells.ToArray());
+        }
+        finally
+        {
+            tv.EndDragSelection();
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tv);
+        }
+    }
+
+    [UITestMethod]
     public async Task LosingPointerCapture_EndsDragSelection()
     {
         var tv = await CreateAndLoadTableView(ListViewSelectionMode.Extended);

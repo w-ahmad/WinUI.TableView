@@ -807,7 +807,7 @@ public partial class TableView : Control
     /// <summary>
     /// Makes selection based on the current drag rectangle, selecting either rows or cells depending on the last selection unit.
     /// </summary>
-    private void MakeSelectionInDragRect()
+    internal void MakeSelectionInDragRect()
     {
         if (LastSelectionUnit is not TableViewSelectionUnit.Cell)
         {
@@ -911,7 +911,7 @@ public partial class TableView : Control
     /// </summary>
     private TableViewCellSlotRange? GetCellsInDragRect()
     {
-        if (_dragRectangle is null || DragRectangleCanvas is null || _dragRectangle.Visibility != Visibility.Visible
+        if (_dragRectangle is null || DragRectangleCanvas is null
             || _dragStartPoint is null || _lastDragCanvasPoint is null)
         {
             return null;
