@@ -35,7 +35,7 @@ public partial class TableViewRowHeaderAutomationPeer : FrameworkElementAutomati
     /// <inheritdoc/>
     protected override string GetLocalizedControlTypeCore()
     {
-        return "row header";
+        return TableViewLocalizedStrings.RowHeaderControlType;
     }
 
     /// <inheritdoc/>
@@ -77,6 +77,6 @@ public partial class TableViewRowHeaderAutomationPeer : FrameworkElementAutomati
 
         // Fall back to the row number
         var rowNumber = _owner.TableViewRow?.RowNumber ?? 0;
-        return rowNumber > 0 ? $"Row {rowNumber}" : base.GetNameCore();
+        return rowNumber > 0 ? TableViewLocalizedStrings.FormatRowNumber(rowNumber) : base.GetNameCore();
     }
 }

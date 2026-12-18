@@ -58,7 +58,7 @@ public partial class TableViewRowAutomationPeer : FrameworkElementAutomationPeer
         }
 
         var rowNumber = _owner.RowNumber;
-        return rowNumber > 0 ? $"Row {rowNumber}" : "Row";
+        return rowNumber > 0 ? TableViewLocalizedStrings.FormatRowNumber(rowNumber) : TableViewLocalizedStrings.Row;
     }
 
     /// <inheritdoc/>
