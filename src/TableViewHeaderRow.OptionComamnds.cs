@@ -165,12 +165,18 @@ partial class TableViewHeaderRow
 
     private void OnOptionsFlyoutOpened(object? sender, object args)
     {
+        Unloaded += OnHeaderUnloaded;
         Clipboard.ContentChanged += OnClipboardContentChanged;
         _pasteCommand.NotifyCanExecuteChanged();
     }
 
-    private void OnOptionsFlyoutClosed(object? sender, object? args)
+    private void OnOptionsFlyoutClosed(object? sender, object args) => StopWatchingClipboard();
+
+    private void OnHeaderUnloaded(object sender, RoutedEventArgs args) => StopWatchingClipboard();
+
+    private void StopWatchingClipboard()
     {
+        Unloaded -= OnHeaderUnloaded;
         Clipboard.ContentChanged -= OnClipboardContentChanged;
     }
 

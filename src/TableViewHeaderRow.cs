@@ -71,7 +71,7 @@ public partial class TableViewHeaderRow : Control
         {
             oldFlyout.Opened -= OnOptionsFlyoutOpened;
             oldFlyout.Closed -= OnOptionsFlyoutClosed;
-            if (oldFlyout.IsOpen) OnOptionsFlyoutClosed(oldFlyout, null);
+            StopWatchingClipboard();
         }
 #endif
 
