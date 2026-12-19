@@ -43,13 +43,17 @@ public class TableViewPasteTests
             var button = table.FindDescendant<Button>(b => b.Name == "optionsButton")!;
             var menu = (MenuFlyout)button.Flyout;
             var paste = menu.Items.OfType<MenuFlyoutItem>().Single(item => item.Name == "PasteMenuItem");
-            // Preserve images, files and rich content that a plain-text restore would discard.
+
             var original = Clipboard.GetContent();
             var hasText = original.Contains(StandardDataFormats.Text);
             var canReplace = original.AvailableFormats.All(format => format == StandardDataFormats.Text);
-            var originalText = canReplace && hasText
-                ? await OnStaThreadAsync(() => Clipboard.GetContent().GetTextAsync().AsTask().GetAwaiter().GetResult())
-                : null;
+            string? originalText = null;
+            if (canReplace && hasText)
+            {
+                await OnStaThreadAsync(() => originalText = Clipboard.GetContent().GetTextAsync().AsTask().GetAwaiter().GetResult());
+            }
+
+            var clipboardChanged = false;
             var opened = new TaskCompletionSource();
             void OnOpened(object? sender, object args) => opened.TrySetResult();
             menu.Opened += OnOpened;
@@ -70,6 +74,10 @@ public class TableViewPasteTests
                     await ChangeClipboardAsync(false);
                     await ChangeClipboardAsync(true);
                 }
+                else
+                {
+                    Console.WriteLine("Skipped live Paste updates to preserve non-text clipboard formats.");
+                }
 
                 table.CanPaste = false;
                 Assert.IsFalse(paste.Command.CanExecute(null));
@@ -81,7 +89,7 @@ public class TableViewPasteTests
             {
                 menu.Opened -= OnOpened;
                 menu.Hide();
-                if (canReplace)
+                if (clipboardChanged)
                 {
                     await SetClipboardAsync(originalText);
                 }
@@ -102,6 +110,7 @@ public class TableViewPasteTests
                 try
                 {
                     await SetClipboardAsync(expected ? "TableView paste test" : null);
+                    clipboardChanged = true;
                     await changed.Task.WaitAsync(TimeSpan.FromSeconds(5));
                     Assert.IsTrue(menu.IsOpen);
                     Assert.AreEqual(expected, paste.IsEnabled);
@@ -129,30 +138,31 @@ public class TableViewPasteTests
         {
             var data = new DataPackage();
             data.SetText(text);
-            Clipboard.SetContent(data);
+            var options = new ClipboardContentOptions { IsAllowedInHistory = false, IsRoamable = false };
+            Assert.IsTrue(Clipboard.SetContentWithOptions(data, options), "Could not set clipboard text.");
             Clipboard.Flush();
         }
-        return true;
     });
 
-    // The unpackaged test host runs the UI in an MTA. Clipboard writes require an STA.
-    private static Task<T> OnStaThreadAsync<T>(Func<T> action)
+    // The unpackaged host's MTA UI thread can query formats. Read and write clipboard data on an STA.
+    private static Task OnStaThreadAsync(Action action)
     {
-        var result = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var result = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
         {
             try
             {
-                result.SetResult(action());
+                action();
+                result.SetResult();
             }
             catch (Exception ex)
             {
                 result.SetException(ex);
             }
-        });
+        }) { IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        return result.Task;
+        return result.Task.WaitAsync(TimeSpan.FromSeconds(5));
     }
 #endif
 }
