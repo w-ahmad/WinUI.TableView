@@ -67,12 +67,9 @@ public partial class TableViewHeaderRow : Control
         _selectAllCheckBox?.Checked -= OnSelectAllCheckBoxChecked;
         _selectAllCheckBox?.Unchecked -= OnSelectAllCheckBoxUnchecked;
 #if WINDOWS
-        if (_optionsButton?.Flyout is { } oldFlyout)
-        {
-            oldFlyout.Opened -= OnOptionsFlyoutOpened;
-            oldFlyout.Closed -= OnOptionsFlyoutClosed;
-            StopWatchingClipboard();
-        }
+        _optionsButton?.Flyout?.Opened -= OnOptionsFlyoutOpened;
+        _optionsButton?.Flyout?.Closed -= OnOptionsFlyoutClosed;
+        StopWatchingClipboard();
 #endif
 
         _cornerButtonPanel = GetTemplateChild("CornerButtonPanel") as Panel;
