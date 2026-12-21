@@ -34,6 +34,84 @@ public class TableViewEditReleaseTests
         }
     }
 
+    /// <summary>Idle edit operations succeed without raising events.</summary>
+    [UITestMethod]
+    public async Task ProgrammaticEdit_IdleSucceeds()
+    {
+        var (table, _) = await CreateTableViewAsync(1);
+        var events = 0;
+        table.CellEditEnding += (_, _) => events++;
+        Assert.IsTrue(table.CommitEdit());
+        Assert.IsTrue(table.CancelEdit());
+        Assert.AreEqual(0, events);
+    }
+
+    /// <summary>Programmatic commit writes the value and raises the normal events once.</summary>
+    [UITestMethod]
+    public async Task ProgrammaticCommit_CommitsOnce()
+    {
+        var (table, items) = await CreateTableViewAsync(1);
+        await BeginEditAsync(table, "Edited");
+        var events = new List<string>();
+        table.CellEditEnding += (_, e) => events.Add($"Ending {e.EditAction}");
+        table.CellEditEnded += (_, e) => events.Add($"Ended {e.EditAction}");
+        Assert.IsTrue(table.CommitEdit());
+        Assert.IsFalse(table.IsEditing);
+        Assert.AreEqual("Edited", items[0].Name);
+        CollectionAssert.AreEqual(new[] { "Ending Commit", "Ended Commit" }, events);
+    }
+
+    /// <summary>Programmatic cancellation restores the original value.</summary>
+    [UITestMethod]
+    public async Task ProgrammaticCancel_RestoresValue()
+    {
+        var (table, items) = await CreateTableViewAsync(1);
+        await BeginEditAsync(table, "Edited");
+        var events = new List<string>();
+        table.CellEditEnding += (_, e) => events.Add($"Ending {e.EditAction}");
+        table.CellEditEnded += (_, e) => events.Add($"Ended {e.EditAction}");
+        Assert.IsTrue(table.CancelEdit());
+        Assert.IsFalse(table.IsEditing);
+        Assert.AreEqual("Item 0000", items[0].Name);
+        CollectionAssert.AreEqual(new[] { "Ending Cancel", "Ended Cancel" }, events);
+    }
+
+    /// <summary>A veto leaves the editor and its draft intact for either action.</summary>
+    [UITestMethod]
+    public async Task ProgrammaticEdit_RefusalPreservesDraft()
+    {
+        var (table, items) = await CreateTableViewAsync(1);
+        await BeginEditAsync(table, "Pending");
+        var ended = 0;
+        table.CellEditEnding += (_, e) => e.Cancel = true;
+        table.CellEditEnded += (_, _) => ended++;
+        Assert.IsFalse(table.CommitEdit());
+        Assert.IsFalse(table.CancelEdit());
+        Assert.IsTrue(table.IsEditing);
+        Assert.AreEqual("Pending", ((TextBox)table.Rows.First(r => r.Index == 0).Cells[0].Content).Text);
+        Assert.AreEqual("Item 0000", items[0].Name);
+        Assert.AreEqual(0, ended);
+    }
+
+    /// <summary>Nested edit requests are rejected while validation is running.</summary>
+    [UITestMethod]
+    public async Task ProgrammaticEdit_RejectsReentrantRequests()
+    {
+        var (table, items) = await CreateTableViewAsync(1);
+        await BeginEditAsync(table, "Edited");
+        var calls = 0;
+        table.CellEditEnding += (_, _) =>
+        {
+            calls++;
+            Assert.IsFalse(table.CommitEdit());
+            Assert.IsFalse(table.CancelEdit());
+        };
+        Assert.IsTrue(table.CommitEdit());
+        Assert.AreEqual(1, calls);
+        Assert.AreEqual("Edited", items[0].Name);
+        Assert.IsFalse(table.IsEditing);
+    }
+
     /// <summary>Checks that the edit events identify the original cell before Ctrl-selection moves to another row.</summary>
     [UITestMethod]
     public async Task RowPress_CommitsBeforeChangingTheCurrentCell()

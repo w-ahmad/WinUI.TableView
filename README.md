@@ -32,7 +32,7 @@ Explore the interactive `WinUI.TableView` samples with code snippets in a Sample
 - **Auto-generating Columns**: Automatically generate columns based on the data source.
 - **Individual cell selection**: You can select any cell for the ease of access and better editing experience.
 - **Copy row or cell content**: TableView allows you to copy rows or cells content, with the option to include or exclude column headers.
-- **Editing**: Double-tap a cell or press F2 to edit it. Click a checkbox or switch once, or press Space in its cell, to toggle it. Selecting a row, moving focus outside the table, or unloading requests a commit that you can validate in `CellEditEnding`. [Learn more →](https://w-ahmad.dev/WinUI.TableView/docs/editing.html)
+- **Editing**: Double-tap a cell or press F2 to edit it. Click a checkbox or switch once, or press Space in its cell, to toggle it. Selecting a row, moving focus outside the table, or unloading requests a commit that you can validate in `CellEditEnding`. Use `CommitEdit()` and `CancelEdit()` to finish an edit programmatically. [Learn more →](https://w-ahmad.dev/WinUI.TableView/docs/editing.html)
 - **Sorting**: Offers built in column sorting. [Learn more →](https://w-ahmad.dev/WinUI.TableView/docs/sorting.html)
 - **Grouping**: Multi-level column grouping with expand/collapse and full sort integration. [Learn more →](https://w-ahmad.dev/WinUI.TableView/docs/grouping.html)
 - **Excel-like Column Filter**: TableView allows you to filter data within columns with an excel like flyout to enhance data exploration and analysis. [Learn more →](https://w-ahmad.dev/WinUI.TableView/docs/filtering.html)

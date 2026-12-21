@@ -1376,6 +1376,26 @@ public partial class TableView : Control
     }
 
     /// <summary>
+    /// Commits the active cell edit, if any.
+    /// </summary>
+    /// <returns>False if the edit is refused or an edit is already ending; otherwise, true.</returns>
+    public bool CommitEdit()
+    {
+        return _editEndState == EditEndState.None &&
+            (_editingCell is not { } cell || EndCellEditing(TableViewEditAction.Commit, cell));
+    }
+
+    /// <summary>
+    /// Cancels the active cell edit, if any.
+    /// </summary>
+    /// <returns>False if cancellation is refused or an edit is already ending; otherwise, true.</returns>
+    public bool CancelEdit()
+    {
+        return _editEndState == EditEndState.None &&
+            (_editingCell is not { } cell || EndCellEditing(TableViewEditAction.Cancel, cell));
+    }
+
+    /// <summary>
     /// Requests a commit before a selection change or when focus leaves the table.
     /// </summary>
     /// <param name="target">The pressed element, or null when focus leaves the table.</param>
