@@ -25,37 +25,27 @@ public class DragSelectionRectangleTests
 
     [UITestMethod]
     public Task DragAcrossCells_SelectsRange_WhenShowDragRectangleIsFalse()
-        => VerifyCellDragAsync(hideDuringDrag: false);
+        => VerifyCellDragAsync(startWithRectangleShown: false);
 
     [UITestMethod]
     public Task DragAcrossCells_SelectsRange_WhenRectangleIsHiddenDuringDrag()
-        => VerifyCellDragAsync(hideDuringDrag: true);
+        => VerifyCellDragAsync(startWithRectangleShown: true);
 
-    private static async Task VerifyCellDragAsync(bool hideDuringDrag)
+    private static async Task VerifyCellDragAsync(bool startWithRectangleShown)
     {
-        var tv = CreateTableView();
+        var tv = await CreateAndLoadTableView();
         tv.SelectionUnit = TableViewSelectionUnit.Cell;
-        tv.ShowDragRectangle = hideDuringDrag;
-        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(tv);
+        tv.ShowDragRectangle = startWithRectangleShown;
 
         try
         {
-            Point CellCenter(int row, int column)
-            {
-                var cell = tv.GetCellFromSlot(new TableViewCellSlot(row, column))!;
-                return cell.TransformToVisual(tv.DragRectangleCanvas).TransformPoint(
-                    new Point(cell.ActualWidth / 2, cell.ActualHeight / 2));
-            }
-
             tv.LastSelectionUnit = TableViewSelectionUnit.Cell;
             tv.SelectionStartCellSlot = new TableViewCellSlot(1, 0);
-            tv.StartDragSelection(CellCenter(1, 0));
-            tv.MakeSelectionInDragRect();
+            DragTo(tv, CellCenter(tv, 1, 0), start: true);
             await Task.Yield();
 
             tv.ShowDragRectangle = false;
-            tv.UpdateDragRectangleVisual(CellCenter(2, 1));
-            tv.MakeSelectionInDragRect();
+            DragTo(tv, CellCenter(tv, 2, 1));
             await Task.Yield();
 
             CollectionAssert.AreEquivalent(
@@ -68,6 +58,91 @@ public class DragSelectionRectangleTests
             await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tv);
         }
     }
+
+    [UITestMethod]
+    public async Task DragAcrossRows_SelectsRange_WhenShowDragRectangleIsFalse()
+    {
+        var tv = await CreateAndLoadTableView();
+        tv.SelectionUnit = TableViewSelectionUnit.Row;
+        tv.ShowDragRectangle = false;
+
+        try
+        {
+            tv.LastSelectionUnit = TableViewSelectionUnit.Row;
+            tv.SelectionStartRowIndex = 1;
+            DragTo(tv, CellCenter(tv, 1, 0), start: true);
+            DragTo(tv, CellCenter(tv, 3, 1));
+            await Task.Yield();
+
+            CollectionAssert.AreEquivalent(new[] { 1, 2, 3 }, tv.SelectedItems.Cast<int>().ToArray());
+        }
+        finally
+        {
+            tv.EndDragSelection();
+            await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tv);
+        }
+    }
+
+    [UITestMethod]
+    public async Task ShowDragRectangle_SetTrueDuringDrag_ShowsRectangleOverTheDraggedArea()
+    {
+        var tv = await CreateAndLoadTableView();
+        tv.ShowDragRectangle = false;
+        var dragRectangle = GetDragRectangle(tv);
+
+        var start = CellCenter(tv, 1, 0);
+        var end = CellCenter(tv, 2, 1);
+        DragTo(tv, start, start: true);
+        DragTo(tv, end);
+        Assert.AreEqual(Visibility.Collapsed, dragRectangle.Visibility);
+
+        tv.ShowDragRectangle = true;
+
+        Assert.AreEqual(Visibility.Visible, dragRectangle.Visibility);
+        Assert.AreEqual(start.X, Canvas.GetLeft(dragRectangle), 0.5);
+        Assert.AreEqual(start.Y, Canvas.GetTop(dragRectangle), 0.5);
+        Assert.AreEqual(end.X - start.X, dragRectangle.Width, 0.5);
+        Assert.AreEqual(end.Y - start.Y, dragRectangle.Height, 0.5);
+
+        tv.EndDragSelection();
+        Assert.AreEqual(Visibility.Collapsed, dragRectangle.Visibility);
+
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tv);
+    }
+
+    [UITestMethod]
+    public async Task ShowDragRectangle_SetTrueWithoutDrag_KeepsRectangleHidden()
+    {
+        var tv = await CreateAndLoadTableView();
+        tv.ShowDragRectangle = false;
+
+        tv.ShowDragRectangle = true;
+
+        Assert.AreEqual(Visibility.Collapsed, GetDragRectangle(tv).Visibility);
+
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tv);
+    }
+
+    private static Point CellCenter(TableView tv, int row, int column)
+    {
+        var cell = tv.GetCellFromSlot(new TableViewCellSlot(row, column))!;
+        return cell.TransformToVisual(tv.DragRectangleCanvas).TransformPoint(
+            new Point(cell.ActualWidth / 2, cell.ActualHeight / 2));
+    }
+
+    // What the table's pointer handlers do with the canvas point.
+    private static void DragTo(TableView tv, Point point, bool start = false)
+    {
+        if (start)
+            tv.StartDragSelection(point);
+        else
+            tv.UpdateDragRectangleVisual(point);
+
+        tv.MakeSelectionInDragRect();
+    }
+
+    private static Border GetDragRectangle(TableView tv)
+        => ((Panel)tv.DragRectangleCanvas!).Children.OfType<Border>().Single();
 
     [UITestMethod]
     public async Task LosingPointerCapture_EndsDragSelection()
