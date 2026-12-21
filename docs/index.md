@@ -70,7 +70,11 @@ Explore interactive samples with code snippets in the Samples App on Microsoft S
 
 ####
 
-![WinUI TableView SampleApp](https://raw.githubusercontent.com/w-ahmad/WinUI.TableView.SampleApp/main/WinUI.TableView%20SampleApp.gif)
+![WinUI.TableView Samples App home page](images/sample-app-home.png)
+
+A quick overview of the samples:
+
+![WinUI.TableView Samples App overview](images/sample-app-overview.webp)
 
 ## Key features
 
