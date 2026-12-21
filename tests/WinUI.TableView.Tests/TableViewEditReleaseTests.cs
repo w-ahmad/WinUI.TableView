@@ -321,6 +321,26 @@ public class TableViewEditReleaseTests
 #endif
 
     [UITestMethod]
+    public async Task PressCurrentCell_KeepsItCurrent()
+    {
+        var (table, _) = await CreateTableViewAsync(20);
+        table.SelectionUnit = TableViewSelectionUnit.Cell;
+        var slot = new TableViewCellSlot(1, 0);
+        table.MakeSelection(slot, shiftKey: false);
+        await SettleAsync(table);
+        var cell = table.GetCellFromSlot(slot)!;
+        var point = cell.TransformToVisual(table.DragRectangleCanvas).TransformPoint(new Windows.Foundation.Point(40, 20));
+        table.BeginPointerSelection(cell);
+        cell.Focus(FocusState.Programmatic);
+        table.StartDragSelection(point);
+        table.MakeSelectionInDragRect();
+        await Task.Yield();
+        Assert.IsTrue(cell.IsCurrent, "The current cell border should remain while pressed.");
+        table.EndDragSelection();
+        await SettleAsync(table);
+    }
+
+    [UITestMethod]
     public async Task SortingWhileEditing_CommitsTheEdit()
     {
         var (tableView, items) = await CreateTableViewAsync(20);
