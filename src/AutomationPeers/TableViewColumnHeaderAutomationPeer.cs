@@ -114,7 +114,7 @@ public partial class TableViewColumnHeaderAutomationPeer : FrameworkElementAutom
     }
 
     /// <inheritdoc/>
-    protected override object GetPatternCore(PatternInterface patternInterface)
+    protected override object? GetPatternCore(PatternInterface patternInterface)
     {
         if (patternInterface == PatternInterface.Invoke && (_owner.Column?.CanSort ?? false))
         {
