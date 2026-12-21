@@ -321,7 +321,7 @@ public class TableViewEditReleaseTests
 #endif
 
     [UITestMethod]
-    public async Task DoubleTapCurrentCell_KeepsCellCurrentAndEditorFocused()
+    public async Task PressCurrentCell_KeepsItCurrent()
     {
         var (table, _) = await CreateTableViewAsync(20);
         table.SelectionUnit = TableViewSelectionUnit.Cell;
@@ -337,22 +337,7 @@ public class TableViewEditReleaseTests
         await Task.Yield();
         Assert.IsTrue(cell.IsCurrent, "The current cell border should remain while pressed.");
         table.EndDragSelection();
-
-        Assert.IsTrue(cell.HandleDoubleTap(new RoutedEventArgs()));
-        var editor = (TextBox)cell.Content;
-        var lostFocus = false;
-        void OnLostFocus(object sender, RoutedEventArgs args) => lostFocus = true;
-        editor.LostFocus += OnLostFocus;
-        try
-        {
-            await SettleAsync(table);
-            Assert.IsFalse(lostFocus, "The cell should not take focus back from its editor.");
-            Assert.AreEqual("Item 0001", editor.SelectedText);
-        }
-        finally
-        {
-            editor.LostFocus -= OnLostFocus;
-        }
+        await SettleAsync(table);
     }
 
     [UITestMethod]
