@@ -6,6 +6,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
 using Windows.Foundation;
@@ -18,6 +19,85 @@ namespace WinUI.TableView.Tests;
 [TestClass]
 public class CollectionViewTests
 {
+    [UITestMethod]
+    public void DataView_AddRemoveClearAndReplaceSource()
+    {
+        using var table = new DataTable();
+        table.Columns.Add("Value", typeof(int));
+        table.Rows.Add(1);
+        var source = table.DefaultView;
+        var view = new CollectionView(source);
+        var original = source[0];
+        table.Rows.Add(2);
+        Assert.AreEqual(2, view.Count);
+        Assert.AreSame(original, view[0]);
+        Assert.AreSame(source[1], view[1]);
+        table.Rows.RemoveAt(0);
+        Assert.AreEqual(1, view.Count);
+        Assert.AreSame(source[0], view[0]);
+        table.Clear();
+        Assert.AreEqual(0, view.Count);
+        view.Source = new ObservableCollection<object>();
+        table.Rows.Add(3);
+        Assert.AreEqual(0, view.Count);
+    }
+
+    [UITestMethod]
+    public void DataView_EditAndSortedMoveKeepsRowsCurrent()
+    {
+        using var table = new DataTable();
+        table.Columns.Add("Value", typeof(int));
+        table.Rows.Add(1);
+        table.Rows.Add(2);
+        var source = table.DefaultView;
+        source.Sort = "Value";
+        var view = new CollectionView(source);
+        var row = source[0];
+        row["Value"] = 3;
+        Assert.AreEqual(2, view.Count);
+        Assert.AreSame(source[0], view[0]);
+        Assert.AreSame(row, view[1]);
+    }
+
+    [UITestMethod]
+    public void BindingList_ReplacementAndRemovalTrackNewItem()
+    {
+        var original = new TestItem { Value = 1 };
+        var replacement = new TestItem { Value = 2 };
+        var source = new BindingList<TestItem> { original };
+        var view = new CollectionView(source);
+        var changes = 0;
+        view.ItemPropertyChanged += (_, _) => changes++;
+
+        source[0] = replacement;
+        Assert.AreSame(replacement, view[0]);
+        original.Value = 3;
+        Assert.AreEqual(0, changes);
+        replacement.Value = 4;
+        Assert.AreEqual(1, changes);
+        source.RemoveAt(0);
+        Assert.AreEqual(0, view.Count);
+        replacement.Value = 5;
+        Assert.AreEqual(1, changes);
+    }
+
+    [UITestMethod]
+    public void DataView_DetachAndReattachObservesSubsequentChanges()
+    {
+        using var table = new DataTable();
+        table.Columns.Add("Value", typeof(int));
+        table.Rows.Add(1);
+        var view = new CollectionView(table.DefaultView);
+        view.DetachFromSource();
+        table.Rows.Add(2);
+        Assert.AreEqual(1, view.Count);
+        view.AttachToSource();
+        Assert.AreEqual(2, view.Count);
+        table.Rows.RemoveAt(0);
+        Assert.AreEqual(1, view.Count);
+        Assert.AreSame(table.DefaultView[0], view[0]);
+    }
+
     [UITestMethod]
     public void Initializes_With_Source()
     {

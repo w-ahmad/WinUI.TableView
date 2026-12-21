@@ -7,6 +7,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
 #if WINDOWS
@@ -32,6 +33,61 @@ public class TableViewEditReleaseTests
         {
             await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(_tableView);
         }
+    }
+
+    /// <summary>DataView changes and editable indexer bindings are reflected in the table.</summary>
+    [UITestMethod]
+    public async Task DataView_AddRemoveAndCommitCell()
+    {
+        using var data = new DataTable();
+        data.Columns.Add("Value", typeof(double));
+        data.Rows.Add(10d);
+        var table = new TableView { Width = 400, Height = 300, AutoGenerateColumns = false, ItemsSource = data.DefaultView };
+        table.Columns.Add(new TableViewTextColumn { Binding = new Binding { Path = new PropertyPath("[Value]"), Mode = BindingMode.TwoWay } });
+        _tableView = table;
+        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(table);
+        await WaitForLayoutAsync(table);
+        data.Rows.Add(20d);
+        await WaitForLayoutAsync(table);
+        Assert.AreEqual(2, table.CollectionView.Count);
+        table.CurrentCellSlot = new TableViewCellSlot(0, 0);
+        var cell = table.Rows.First(row => row.Index == 0).Cells[0];
+        cell.PrepareForEdit(new RoutedEventArgs());
+        await WaitForLayoutAsync(table);
+        ((TextBox)cell.Content).Text = "42.5";
+        Assert.IsTrue(table.CommitEdit());
+        Assert.AreEqual(42.5d, data.Rows[0].Field<double>("Value"));
+        data.Rows.RemoveAt(1);
+        Assert.AreEqual(1, table.CollectionView.Count);
+    }
+
+    /// <summary>Changes to other DataView rows do not discard an active cell edit.</summary>
+    [UITestMethod]
+    public async Task DataView_AddRemoveOtherRowKeepsPendingEdit()
+    {
+        using var data = new DataTable();
+        data.Columns.Add("Value", typeof(double));
+        data.Rows.Add(10d);
+        var table = new TableView { Width = 400, Height = 300, AutoGenerateColumns = false, ItemsSource = data.DefaultView };
+        table.Columns.Add(new TableViewTextColumn { Binding = new Binding { Path = new PropertyPath("[Value]"), Mode = BindingMode.TwoWay } });
+        _tableView = table;
+        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(table);
+        await WaitForLayoutAsync(table);
+        table.CurrentCellSlot = new TableViewCellSlot(0, 0);
+        var cell = table.Rows.First(row => row.Index == 0).Cells[0];
+        cell.PrepareForEdit(new RoutedEventArgs());
+        await WaitForLayoutAsync(table);
+        ((TextBox)cell.Content).Text = "42.5";
+
+        data.Rows.Add(20d);
+        await WaitForLayoutAsync(table);
+        data.Rows.RemoveAt(1);
+        await WaitForLayoutAsync(table);
+        Assert.IsTrue(table.IsEditing);
+        Assert.AreEqual("42.5", ((TextBox)cell.Content).Text);
+        table.CellEditEnding += (_, e) => e.Cancel = true;
+        Assert.IsFalse(table.CommitEdit());
+        Assert.AreEqual(10d, data.Rows[0].Field<double>("Value"));
     }
 
     /// <summary>Idle edit operations succeed without raising events.</summary>
