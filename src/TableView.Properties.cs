@@ -1240,15 +1240,12 @@ public partial class TableView
     /// </summary>
     private static void OnShowDragRectangleChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is TableView tableView && e.NewValue is false)
+        if (d is TableView { _dragRectangle: { } dragRectangle } tableView)
         {
-            // Hide the rectangle visual but don't stop drag selection or auto-scroll
-            if (tableView._dragRectangle is not null)
-            {
-                tableView._dragRectangle.Visibility = Visibility.Collapsed;
-            }
-
-            tableView._dragStartPoint = null;
+            // Only the visual changes; drag selection and auto-scroll keep running.
+            dragRectangle.Visibility = e.NewValue is true && tableView.IsDragSelecting && tableView._dragStartPoint is not null
+                ? Visibility.Visible
+                : Visibility.Collapsed;
         }
     }
 

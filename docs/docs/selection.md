@@ -188,7 +188,7 @@ tableView.CellSelectionChanged += (s, e) =>
 ## Notes and limitations
 
 - When [`SelectionUnit`](xref:WinUI.TableView.TableView.SelectionUnit) is `Row`, the `SelectedCells` collection and [`CellSelectionChanged`](xref:WinUI.TableView.TableView.CellSelectionChanged) are not used.
-- Drag selection is supported for cell selection. The selection rectangle is shown by default; disable it with `ShowDragRectangle = false`.
+- Drag selection works for rows and cells. The selection rectangle is shown by default; hide it with `ShowDragRectangle = false`. Dragging still selects without the rectangle, but a drag must then start on a row or cell, not on the empty space around them.
 - In [`CellOrRow`](xref:WinUI.TableView.TableViewSelectionUnit.CellOrRow) mode, row and cell selections are tracked independently. A selected row does not mean its cells are in `SelectedCells`.
 
 ## Related articles
