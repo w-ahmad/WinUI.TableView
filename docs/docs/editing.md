@@ -37,6 +37,10 @@ Make a single column read-only:
 <tv:TableViewTextColumn Header="ID" Binding="{Binding Id}" IsReadOnly="True" />
 ```
 
+## Programmatic commit and cancellation
+
+Call `CommitEdit()` or `CancelEdit()` before closing a dialog or replacing its data. Each returns `true` when there is no active edit or the requested action succeeds. A `CellEditEnding` handler can refuse either action, in which case the method returns `false` and the editor remains open while its row is available. These methods handle a cell edit only; they do not commit or roll back transactions maintained by the data source.
+
 ## Editing lifecycle
 
 The editing lifecycle fires four events in order:
