@@ -27,32 +27,30 @@ Explore the interactive `WinUI.TableView` samples with code snippets in a Sample
 
 ![WinUI.TableView Samples App home page](https://raw.githubusercontent.com/w-ahmad/WinUI.TableView/main/docs/images/sample-app-home.png)
 
-A quick overview of the samples:
-
-![WinUI.TableView Samples App overview](https://raw.githubusercontent.com/w-ahmad/WinUI.TableView/main/docs/images/sample-app-overview.webp)
+[▶ Watch a quick overview of the samples](https://raw.githubusercontent.com/w-ahmad/WinUI.TableView/main/docs/images/sample-app-overview.webp)
 
 ## Features
 
 - **Auto-generating Columns**: Automatically generate columns based on the data source.
 - **Individual cell selection**: You can select any cell for the ease of access and better editing experience.
 - **Copy row or cell content**: TableView allows you to copy rows or cells content, with the option to include or exclude column headers.
-- **Editing**: Double-tap a cell or press F2 to edit it. Click a checkbox or switch once, or press Space in its cell, to toggle it. Selecting a row, moving focus outside the table, or unloading requests a commit that you can validate in `CellEditEnding`. [🔗](https://w-ahmad.dev/WinUI.TableView/docs/editing.html)
-- **Sorting**: Offers built in column sorting. [🔗](https://w-ahmad.dev/WinUI.TableView/docs/sorting.html)
-- **Grouping**: Multi-level column grouping with expand/collapse and full sort integration. [🔗](https://w-ahmad.dev/WinUI.TableView/docs/grouping.html)
-- **Excel-like Column Filter**: TableView allows you to filter data within columns with an excel like flyout to enhance data exploration and analysis. [🔗](https://w-ahmad.dev/WinUI.TableView/docs/filtering.html)
-- **Export functionality**: Built-in export functionality to export data to CSV format. This feature can be enabled by setting the `ShowExportOptions = true`. [🔗](https://w-ahmad.dev/WinUI.TableView/docs/export.html)
+- **Editing**: Double-tap a cell or press F2 to edit it. Click a checkbox or switch once, or press Space in its cell, to toggle it. Selecting a row, moving focus outside the table, or unloading requests a commit that you can validate in `CellEditEnding`. [↗](https://w-ahmad.dev/WinUI.TableView/docs/editing.html)
+- **Sorting**: Offers built in column sorting. [↗](https://w-ahmad.dev/WinUI.TableView/docs/sorting.html)
+- **Grouping**: Multi-level column grouping with expand/collapse and full sort integration. [↗](https://w-ahmad.dev/WinUI.TableView/docs/grouping.html)
+- **Excel-like Column Filter**: TableView allows you to filter data within columns with an excel like flyout to enhance data exploration and analysis. [↗](https://w-ahmad.dev/WinUI.TableView/docs/filtering.html)
+- **Export functionality**: Built-in export functionality to export data to CSV format. This feature can be enabled by setting the `ShowExportOptions = true`. [↗](https://w-ahmad.dev/WinUI.TableView/docs/export.html)
 - **Grid Lines**: Display grid lines to improve data visibility and organization.
 - **Localization**: Support for multiple languages to enhance usability for global audiences.
 - **Alternate Row Colors**: Apply alternate row coloring for better readability and aesthetics.
-- **Cell & Row Context Flyout**: Provides context flyouts for cells and rows to allow quick actions. [🔗](https://w-ahmad.dev/WinUI.TableView/docs/context-flyouts.html)
-- **Row Detail Template**: Displays expandable additional content for each row using `RowDetailsTemplate`. [🔗](https://w-ahmad.dev/WinUI.TableView/docs/row-details.html)
-- **Row Headers**: Adds header for each rows to display custom content using `RowHeaderTemplate`. [🔗](https://w-ahmad.dev/WinUI.TableView/docs/row-headers.html)
-- **Editing Events**: Provides events to control and respond to cell edit lifecycle actions. [🔗](https://w-ahmad.dev/WinUI.TableView/docs/commands-events.html)
-- **Column Clipboard Binding**: Enables custom clipboard copy behavior by binding column values for copy operations. [🔗](https://w-ahmad.dev/WinUI.TableView/docs/clipboard.html)
-- **Column Reordering**: Allows users to drag and rearrange columns at runtime. [🔗](https://w-ahmad.dev/WinUI.TableView/docs/column-reordering.html)
-- **Frozen Columns**: Keeps specified number of columns fixed in place while horizontally scrolling. [🔗](https://w-ahmad.dev/WinUI.TableView/docs/frozen-columns.html)
+- **Cell & Row Context Flyout**: Provides context flyouts for cells and rows to allow quick actions. [↗](https://w-ahmad.dev/WinUI.TableView/docs/context-flyouts.html)
+- **Row Detail Template**: Displays expandable additional content for each row using `RowDetailsTemplate`. [↗](https://w-ahmad.dev/WinUI.TableView/docs/row-details.html)
+- **Row Headers**: Adds header for each rows to display custom content using `RowHeaderTemplate`. [↗](https://w-ahmad.dev/WinUI.TableView/docs/row-headers.html)
+- **Editing Events**: Provides events to control and respond to cell edit lifecycle actions. [↗](https://w-ahmad.dev/WinUI.TableView/docs/commands-events.html)
+- **Column Clipboard Binding**: Enables custom clipboard copy behavior by binding column values for copy operations. [↗](https://w-ahmad.dev/WinUI.TableView/docs/clipboard.html)
+- **Column Reordering**: Allows users to drag and rearrange columns at runtime. [↗](https://w-ahmad.dev/WinUI.TableView/docs/column-reordering.html)
+- **Frozen Columns**: Keeps specified number of columns fixed in place while horizontally scrolling. [↗](https://w-ahmad.dev/WinUI.TableView/docs/frozen-columns.html)
 - **Compact Mode Support**: Reduces row height and padding for higher data density layouts. [Fluent Compact sizing](https://learn.microsoft.com/en-us/windows/apps/design/style/spacing#fluent-compact-sizing)
-- **Conditional Cell Styling**: Applies dynamic styles to rows or cells based on data-driven conditions. [🔗](https://w-ahmad.dev/WinUI.TableView/docs/conditional-styling.html)
+- **Conditional Cell Styling**: Applies dynamic styles to rows or cells based on data-driven conditions. [↗](https://w-ahmad.dev/WinUI.TableView/docs/conditional-styling.html)
 
 > 📖 Browse the full documentation at [**w-ahmad.dev/WinUI.TableView**](https://w-ahmad.dev/WinUI.TableView/)
 
