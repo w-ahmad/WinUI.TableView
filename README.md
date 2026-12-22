@@ -27,8 +27,6 @@ Explore the interactive `WinUI.TableView` samples with code snippets in a Sample
 
 ![WinUI.TableView Samples App home page](https://raw.githubusercontent.com/w-ahmad/WinUI.TableView/main/docs/images/sample-app-home.png)
 
-[▶ Watch a quick overview of the samples](https://raw.githubusercontent.com/w-ahmad/WinUI.TableView/main/docs/images/sample-app-overview.webp)
-
 ## Features
 
 - **Auto-generating Columns**: Automatically generate columns based on the data source.
