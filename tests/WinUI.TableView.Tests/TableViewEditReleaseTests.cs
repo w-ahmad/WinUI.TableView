@@ -7,6 +7,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
 #if WINDOWS
@@ -32,6 +33,139 @@ public class TableViewEditReleaseTests
         {
             await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(_tableView);
         }
+    }
+
+    /// <summary>DataView changes and editable indexer bindings are reflected in the table.</summary>
+    [UITestMethod]
+    public async Task DataView_AddRemoveAndCommitCell()
+    {
+        using var data = new DataTable();
+        data.Columns.Add("Value", typeof(double));
+        data.Rows.Add(10d);
+        var table = new TableView { Width = 400, Height = 300, AutoGenerateColumns = false, ItemsSource = data.DefaultView };
+        table.Columns.Add(new TableViewTextColumn { Binding = new Binding { Path = new PropertyPath("[Value]"), Mode = BindingMode.TwoWay } });
+        _tableView = table;
+        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(table);
+        await WaitForLayoutAsync(table);
+        data.Rows.Add(20d);
+        await WaitForLayoutAsync(table);
+        Assert.AreEqual(2, table.CollectionView.Count);
+        table.CurrentCellSlot = new TableViewCellSlot(0, 0);
+        var cell = table.Rows.First(row => row.Index == 0).Cells[0];
+        cell.PrepareForEdit(new RoutedEventArgs());
+        await WaitForLayoutAsync(table);
+        ((TextBox)cell.Content).Text = "42.5";
+        Assert.IsTrue(table.CommitEdit());
+        Assert.AreEqual(42.5d, data.Rows[0].Field<double>("Value"));
+        data.Rows.RemoveAt(1);
+        Assert.AreEqual(1, table.CollectionView.Count);
+    }
+
+    /// <summary>Changes to other DataView rows do not discard an active cell edit.</summary>
+    [UITestMethod]
+    public async Task DataView_AddRemoveOtherRowKeepsPendingEdit()
+    {
+        using var data = new DataTable();
+        data.Columns.Add("Value", typeof(double));
+        data.Rows.Add(10d);
+        var table = new TableView { Width = 400, Height = 300, AutoGenerateColumns = false, ItemsSource = data.DefaultView };
+        table.Columns.Add(new TableViewTextColumn { Binding = new Binding { Path = new PropertyPath("[Value]"), Mode = BindingMode.TwoWay } });
+        _tableView = table;
+        await UnitTestApp.Current.MainWindow.LoadTestContentAsync(table);
+        await WaitForLayoutAsync(table);
+        table.CurrentCellSlot = new TableViewCellSlot(0, 0);
+        var cell = table.Rows.First(row => row.Index == 0).Cells[0];
+        cell.PrepareForEdit(new RoutedEventArgs());
+        await WaitForLayoutAsync(table);
+        ((TextBox)cell.Content).Text = "42.5";
+
+        data.Rows.Add(20d);
+        await WaitForLayoutAsync(table);
+        data.Rows.RemoveAt(1);
+        await WaitForLayoutAsync(table);
+        Assert.IsTrue(table.IsEditing);
+        Assert.AreEqual("42.5", ((TextBox)cell.Content).Text);
+        table.CellEditEnding += (_, e) => e.Cancel = true;
+        Assert.IsFalse(table.CommitEdit());
+        Assert.AreEqual(10d, data.Rows[0].Field<double>("Value"));
+    }
+
+    /// <summary>Idle edit operations succeed without raising events.</summary>
+    [UITestMethod]
+    public async Task ProgrammaticEdit_IdleSucceeds()
+    {
+        var (table, _) = await CreateTableViewAsync(1);
+        var events = 0;
+        table.CellEditEnding += (_, _) => events++;
+        Assert.IsTrue(table.CommitEdit());
+        Assert.IsTrue(table.CancelEdit());
+        Assert.AreEqual(0, events);
+    }
+
+    /// <summary>Programmatic commit writes the value and raises the normal events once.</summary>
+    [UITestMethod]
+    public async Task ProgrammaticCommit_CommitsOnce()
+    {
+        var (table, items) = await CreateTableViewAsync(1);
+        await BeginEditAsync(table, "Edited");
+        var events = new List<string>();
+        table.CellEditEnding += (_, e) => events.Add($"Ending {e.EditAction}");
+        table.CellEditEnded += (_, e) => events.Add($"Ended {e.EditAction}");
+        Assert.IsTrue(table.CommitEdit());
+        Assert.IsFalse(table.IsEditing);
+        Assert.AreEqual("Edited", items[0].Name);
+        CollectionAssert.AreEqual(new[] { "Ending Commit", "Ended Commit" }, events);
+    }
+
+    /// <summary>Programmatic cancellation restores the original value.</summary>
+    [UITestMethod]
+    public async Task ProgrammaticCancel_RestoresValue()
+    {
+        var (table, items) = await CreateTableViewAsync(1);
+        await BeginEditAsync(table, "Edited");
+        var events = new List<string>();
+        table.CellEditEnding += (_, e) => events.Add($"Ending {e.EditAction}");
+        table.CellEditEnded += (_, e) => events.Add($"Ended {e.EditAction}");
+        Assert.IsTrue(table.CancelEdit());
+        Assert.IsFalse(table.IsEditing);
+        Assert.AreEqual("Item 0000", items[0].Name);
+        CollectionAssert.AreEqual(new[] { "Ending Cancel", "Ended Cancel" }, events);
+    }
+
+    /// <summary>A veto leaves the editor and its draft intact for either action.</summary>
+    [UITestMethod]
+    public async Task ProgrammaticEdit_RefusalPreservesDraft()
+    {
+        var (table, items) = await CreateTableViewAsync(1);
+        await BeginEditAsync(table, "Pending");
+        var ended = 0;
+        table.CellEditEnding += (_, e) => e.Cancel = true;
+        table.CellEditEnded += (_, _) => ended++;
+        Assert.IsFalse(table.CommitEdit());
+        Assert.IsFalse(table.CancelEdit());
+        Assert.IsTrue(table.IsEditing);
+        Assert.AreEqual("Pending", ((TextBox)table.Rows.First(r => r.Index == 0).Cells[0].Content).Text);
+        Assert.AreEqual("Item 0000", items[0].Name);
+        Assert.AreEqual(0, ended);
+    }
+
+    /// <summary>Nested edit requests are rejected while validation is running.</summary>
+    [UITestMethod]
+    public async Task ProgrammaticEdit_RejectsReentrantRequests()
+    {
+        var (table, items) = await CreateTableViewAsync(1);
+        await BeginEditAsync(table, "Edited");
+        var calls = 0;
+        table.CellEditEnding += (_, _) =>
+        {
+            calls++;
+            Assert.IsFalse(table.CommitEdit());
+            Assert.IsFalse(table.CancelEdit());
+        };
+        Assert.IsTrue(table.CommitEdit());
+        Assert.AreEqual(1, calls);
+        Assert.AreEqual("Edited", items[0].Name);
+        Assert.IsFalse(table.IsEditing);
     }
 
     /// <summary>Checks that the edit events identify the original cell before Ctrl-selection moves to another row.</summary>

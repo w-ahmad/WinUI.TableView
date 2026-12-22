@@ -1393,6 +1393,12 @@ partial class TableView
     /// <inheritdoc cref="Core.TableView.ColumnReordered"/>
     public event global::System.EventHandler<TableViewColumnReorderedEventArgs> ColumnReordered;
 
+    /// <inheritdoc cref="Core.TableView.CommitEdit"/>
+    public bool CommitEdit() => _table.CommitEdit();
+
+    /// <inheritdoc cref="Core.TableView.CancelEdit"/>
+    public bool CancelEdit() => _table.CancelEdit();
+
     /// <inheritdoc cref="Core.TableView.GetSelectedContent"/>
     public string GetSelectedContent(bool includeHeaders, char separator) => _table.GetSelectedContent(includeHeaders, separator);
 

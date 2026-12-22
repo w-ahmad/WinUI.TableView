@@ -124,6 +124,10 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
         {
             sourceCV.VectorChanged += OnSourceVectorChanged;
         }
+        else if (source is IBindingList bindingList)
+        {
+            bindingList.ListChanged += OnBindingListChanged;
+        }
     }
 
     /// <summary>
@@ -138,6 +142,10 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
         else if (source is ICollectionView sourceCV)
         {
             sourceCV.VectorChanged -= OnSourceVectorChanged;
+        }
+        else if (source is IBindingList bindingList)
+        {
+            bindingList.ListChanged -= OnBindingListChanged;
         }
     }
 
@@ -379,8 +387,45 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
         CreateItemsCopy(Source);
     }
 
+    private void OnBindingListChanged(object? sender, ListChangedEventArgs e)
+    {
+        if (sender is not IBindingList list) return;
+
+        if (e.ListChangedType == ListChangedType.ItemChanged &&
+            e.NewIndex >= 0 && e.NewIndex < list.Count && e.NewIndex < _itemsCopy.Length &&
+            ItemIdentityComparer.Instance.Equals(_itemsCopy[e.NewIndex], list[e.NewIndex]))
+        {
+            if (list[e.NewIndex] is not INotifyPropertyChanged)
+            {
+                OnItemPropertyChanged(list[e.NewIndex], new PropertyChangedEventArgs(e.PropertyDescriptor?.Name));
+            }
+            return;
+        }
+
+        if (e.ListChangedType == ListChangedType.ItemAdded && e.NewIndex >= 0 && e.NewIndex < list.Count)
+        {
+            var item = list[e.NewIndex];
+            AttachPropertyChangedHandlers(new[] { item });
+            if (_deferCounter <= 0) HandleItemAdded(e.NewIndex, item);
+        }
+        else if (e.ListChangedType == ListChangedType.ItemDeleted && e.NewIndex >= 0 && e.NewIndex < _itemsCopy.Length)
+        {
+            var item = _itemsCopy[e.NewIndex];
+            DetachPropertyChangedHandlers(new[] { item });
+            if (_deferCounter <= 0) HandleItemRemoved(e.NewIndex, item);
+        }
+        else
+        {
+            DetachPropertyChangedHandlers(_itemsCopy);
+            AttachPropertyChangedHandlers(Source);
+            if (_deferCounter <= 0) HandleSourceChanged();
+        }
+
+        CreateItemsCopy(Source);
+    }
+
     /// <summary>
-    /// Creates a copy of the items from the collection if it implements ICollectionView.
+    /// Keeps a snapshot for sources whose removal notifications omit the removed item.
     /// </summary>
     private void CreateItemsCopy(IEnumerable source)
     {
@@ -388,6 +433,15 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
         {
             _itemsCopy = new object[collectionView.Count];
             collectionView.CopyTo(_itemsCopy, 0);
+        }
+        else if (source is IBindingList list)
+        {
+            _itemsCopy = new object[list.Count];
+            list.CopyTo(_itemsCopy, 0);
+        }
+        else
+        {
+            _itemsCopy = [];
         }
     }
 

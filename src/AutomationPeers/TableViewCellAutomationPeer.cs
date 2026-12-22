@@ -118,7 +118,7 @@ public partial class TableViewCellAutomationPeer : FrameworkElementAutomationPee
     }
 
     /// <inheritdoc/>
-    protected override object GetPatternCore(PatternInterface patternInterface)
+    protected override object? GetPatternCore(PatternInterface patternInterface)
     {
         return patternInterface switch
         {
