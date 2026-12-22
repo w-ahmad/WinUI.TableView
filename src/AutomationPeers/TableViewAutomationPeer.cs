@@ -48,7 +48,7 @@ public partial class TableViewAutomationPeer : FrameworkElementAutomationPeer,
     /// <inheritdoc/>
     protected override string GetLocalizedControlTypeCore()
     {
-        return "table view";
+        return TableViewLocalizedStrings.TableViewControlType;
     }
 
     /// <inheritdoc/>

@@ -42,7 +42,7 @@ public partial class TableViewCellAutomationPeer : FrameworkElementAutomationPee
     /// <inheritdoc/>
     protected override string GetLocalizedControlTypeCore()
     {
-        return "cell";
+        return TableViewLocalizedStrings.CellControlType;
     }
 
     /// <inheritdoc/>
@@ -71,7 +71,7 @@ public partial class TableViewCellAutomationPeer : FrameworkElementAutomationPee
             : string.Empty;
 
         var rowNumber = _owner.Row?.RowNumber ?? 0;
-        var rowDisplay = rowNumber > 0 ? $"Row {rowNumber}" : string.Empty;
+        var rowDisplay = rowNumber > 0 ? TableViewLocalizedStrings.FormatRowNumber(rowNumber) : string.Empty;
 
         var cellValue = _owner.Column is TableViewTemplateColumn
             ? string.Empty
