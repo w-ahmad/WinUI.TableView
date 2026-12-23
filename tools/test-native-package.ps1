@@ -78,6 +78,13 @@ function Assert([bool]$condition, [string]$what) {
     if ($condition) { Write-Host "PASS $what" } else { Write-Host "FAIL $what"; $script:failures++ }
 }
 
+# NUGET_PACKAGES wins over globalPackagesFolder, so a machine that sets it needs it redirected too.
+function Invoke-WithScratchCache([scriptblock]$build) {
+    $previous = $env:NUGET_PACKAGES
+    $env:NUGET_PACKAGES = Join-Path $scratch 'packages'
+    try { & $build } finally { $env:NUGET_PACKAGES = $previous }
+}
+
 # 1. What the package holds.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $Package))
@@ -112,7 +119,7 @@ if (-not $msbuild) { Write-Error 'No Visual Studio MSBuild was found.'; exit 1 }
 
 Write-Host 'Building the C++ app against the package ...'
 $msbuildPlatform = if ($Platform -eq 'x86') { 'Win32' } else { $Platform }
-& $msbuild $projectPath -restore -p:Configuration=Release "-p:Platform=$msbuildPlatform" -v:m -nologo -nodeReuse:false | Where-Object { $_ -match 'error|->' }
+Invoke-WithScratchCache { & $msbuild $projectPath -restore -p:Configuration=Release "-p:Platform=$msbuildPlatform" -v:m -nologo -nodeReuse:false } | Where-Object { $_ -match 'error|->' }
 Assert ($LASTEXITCODE -eq 0) "C++ app builds for $Platform with a PackageReference"
 
 $out = Join-Path $cpp $(if ($Platform -eq 'x86') { 'Release\CppSampleApp' } else { 'x64\Release\CppSampleApp' })
@@ -147,7 +154,7 @@ Set-Content (Join-Path $net 'NetConsumer.csproj') @"
 Set-Content (Join-Path $net 'Use.cs') 'public static class Use { public static object Create() => new WinUI.TableView.TableViewTextColumn(); }'
 
 Write-Host 'Building a .NET library against the package ...'
-dotnet build (Join-Path $net 'NetConsumer.csproj') -c Release -nologo -v q | Where-Object { $_ -match 'error' }
+Invoke-WithScratchCache { dotnet build (Join-Path $net 'NetConsumer.csproj') -c Release -nologo -v q } | Where-Object { $_ -match 'error' }
 Assert ($LASTEXITCODE -eq 0) '.NET library builds with a PackageReference'
 
 $netOut = Join-Path $net 'bin\Release\net10.0-windows10.0.19041.0\win-x64'
