@@ -153,7 +153,7 @@ Build and run your application. You should see the `TableView` populated with th
 
 TableView relies heavily on runtime bindings and dynamic value resolution, which are not fully compatible with IL trimming and Native AOT by default.
 
-To use TableView in Native AOT applications, bound types should be decorated with the `WinRT.GeneratedBindableCustomProperty` attribute to preserve the required binding metadata.
+In a Native AOT application, each type shown in a TableView needs two things. Mark it with the `WinRT.GeneratedBindableCustomProperty` attribute, which generates the code that bindings use to show and edit its values:
 
 ```cs
 [WinRT.GeneratedBindableCustomProperty]
@@ -162,6 +162,16 @@ public partial class Person
     public string Name { get; set; }
 
     public int Age { get; set; }
+}
+```
+
+Then keep its properties from being trimmed, with `DynamicDependency` on a method that always runs. TableView finds properties by name for auto-generated columns, sorting, filtering, grouping, copying and export, and none of these work with the first attribute alone:
+
+```cs
+[DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Person))]
+public App()
+{
+    InitializeComponent();
 }
 ```
 
