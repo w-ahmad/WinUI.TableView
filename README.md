@@ -25,7 +25,7 @@ Explore the interactive `WinUI.TableView` samples with code snippets in a Sample
 
 <br><br>
 
-![WinUI.TableView Samples App home page](https://raw.githubusercontent.com/w-ahmad/WinUI.TableView/main/docs/images/sample-app-home.png)
+![WinUI.TableView Samples App](https://raw.githubusercontent.com/w-ahmad/WinUI.TableView/main/docs/images/sample-app-home.png)
 
 ## Features
 
