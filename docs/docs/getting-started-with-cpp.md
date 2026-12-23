@@ -1,5 +1,8 @@
 # Getting Started with C++
 
+> [!IMPORTANT]
+> C++ support is experimental in v2.0: its API can change in a minor release, and it has had less testing than the .NET control. The .NET control is stable and not affected.
+
 `WinUI.TableView` is written in C#, and the same NuGet package also carries a native build of it for C++/WinRT apps. A C++ app gets the control as a WinRT component, `WinUI.TableView.Native`, in one native library per platform (x64, x86 and ARM64). The library is compiled ahead of time, so the app does not need the .NET runtime.
 
 The classes have the names this documentation uses (`TableView`, `TableViewTextColumn`, `TableViewCellSlot`, ...) in the namespace `WinUI.TableView.Native`. Most of the other pages apply as they are once the XAML namespace is changed; [what is different](#what-is-different-from-c) is listed below.
