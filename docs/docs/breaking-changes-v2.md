@@ -21,12 +21,15 @@ Everything the control declared itself is untouched, and the members most applic
 `TableView` with the same names and types, so typical XAML and C# keeps compiling:
 
 `ItemsSource`, `Items`, `SelectionMode`, `SelectedItem`, `SelectedIndex`, `SelectedItems`, `SelectedRanges`,
-`SelectRange`, `DeselectRange`, `SelectAll`, `DeselectAll`, `SelectionChanged`, `ScrollIntoView`,
+`SelectRange`, `DeselectRange`, `SelectAll`, `DeselectAll`, `SelectionChanged`, `ScrollIntoView(item)`,
 `ContainerFromIndex`, `ContainerFromItem`, `IndexFromContainer`, `ItemFromContainer`, `IncrementalLoadingTrigger`,
 `IncrementalLoadingThreshold`, `DataFetchSize`, and every `TableView*` property, method and event.
 
 `ScrollViewer.*` attached properties set on a `TableView` also still work, because they are attached properties and
 do not depend on the base class.
+
+This holds for code you compile again. A library built against v1.x has to be
+[rebuilt against v2.0](#libraries-built-against-v1x).
 
 ## What changed
 
@@ -43,6 +46,15 @@ do not depend on the base class.
 | `Header`, `HeaderTemplate`, `Footer`, `FooterTemplate` | inherited | **removed** | Put them outside the `TableView` |
 | `SingleSelectionFollowsFocus`, `IsSwipeEnabled`, `ShowsScrollingPlaceholders` | inherited | **removed** | No replacement needed; selection no longer follows focus in any mode |
 | `SelectedValue`, `SelectedValuePath` | inherited | **removed** | Read the value from `SelectedItem` |
+| `ScrollIntoView(item, ScrollIntoViewAlignment)` | inherited from `ListViewBase` | **removed**; only `ScrollIntoView(item)` remains | Drop the second argument for `Default`: the table still scrolls the shortest distance. For `Leading`, bring the row to the top yourself: `var row = await tableView.ScrollRowIntoView(index);` then `row?.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0 });` |
+| `IsMultiSelectCheckBoxEnabled` | inherited | **removed** | `SelectionMode="Multiple"` always shows the check boxes. Use `SelectionMode="Extended"` to select several rows without them |
+| `IsSynchronizedWithCurrentItem` | inherited | **removed** | The selection and `CollectionView.CurrentItem` do not follow each other, as in v1.x by default. To keep them in step, call `CollectionView.MoveCurrentTo` in a `SelectionChanged` handler |
+| `GroupStyleSelector` | inherited | **removed** | Add one `GroupStyle` entry per nesting level, or set `HeaderTemplateSelector` on an entry |
+| `LoadMoreItemsAsync()` | inherited | **removed** | The table still asks for more items while scrolling. To load more yourself, call `LoadMoreItemsAsync(count)` on your source; see [Incremental loading](incremental-loading.md) |
+| `ItemContainerGenerator`, `ItemsPanelRoot` | inherited | **removed** | Use `ContainerFromIndex`, `ContainerFromItem`, `IndexFromContainer` and `ItemFromContainer`. There is no items panel |
+| `PrepareContainerForItemOverride`, `ClearContainerForItemOverride`, `GetContainerForItemOverride`, `IsItemItsOwnContainerOverride`, `OnItemsChanged` | overridable in a class derived from `TableView` | **removed** | An override no longer compiles. Use `ConditionalCellStyles` or `CellStyle` for appearance, and `CollectionView.VectorChanged` for item changes. The table always creates its rows itself |
+| `HeaderTransitions`, `FooterTransitions`, `ChoosingGroupHeaderContainer`, `PrepareConnectedAnimation`, `TryStartConnectedAnimationAsync` | inherited | **removed** | No replacement |
+| `TableViewRowCheckMode` resource | the check box placement of the `ListViewItemPresenter` | **removed** | Setting it has no effect. The check box is part of the `TableViewRow` template |
 | `Columns.VisibleColumns` | a fresh list per read | a cached read-only list | It was never meaningful to mutate it; attempting to now throws instead of silently mutating a copy |
 | `TableViewGroupHeaderRow` base class | `ListViewHeaderItem` | `ContentControl` | Restyle it with an implicit style targeting `TableViewGroupHeaderRow`. A template of your own needs two changes: the `HorizontalGridLine` part is now a `Border` whose bottom edge draws the line (it was a `Rectangle`), and the pinned look comes from a `PinnedBackground` part driven by a `PinStates` group (`Pinned`, `Unpinned`) with the `TableViewGroupHeaderRowPinnedBackground` resource; a template without them loses the grid line and the opaque sticky background |
 | `TableViewAutomationPeer` and `TableViewRowAutomationPeer` base classes | `ListViewAutomationPeer`, `ListViewItemAutomationPeer` | `FrameworkElementAutomationPeer` | Only matters if you derive from these peers. They implement the same patterns themselves (see [Accessibility](accessibility.md)), and `TableViewGroupHeaderRow` now has a peer of its own, `TableViewGroupHeaderRowAutomationPeer` |
@@ -51,6 +63,7 @@ do not depend on the base class.
 | `TableViewCell` default template | had `BackgroundBorder` and `SelectionBorder` parts, and visual state groups for pointer-over, selection and the current cell | has neither | The cell adds a `Border` of each name, behind its content and drawn with the same resources and visuals, the first time it has a visible `Background`, is selected or is current, and styles its `RootBorder` itself while the pointer is over it. This keeps the default template to the four elements every cell needs, which makes a row cheaper to create. A template of your own keeps working the old way: one that has parts of those names keeps drawing them through its `Selected`, `Current` and other visual states, and one that defines `CommonStates` is driven through `PointerOver` and `Normal` as before; the cell adds nothing to either |
 | `[WinRT.GeneratedBindableCustomProperty]` on `TableViewRow`, `TableViewCell`, `TableViewRowHeader`, `TableViewGroupInfo` and the column types | present | **removed** | Only matters under Native AOT, and only for a `{Binding}` of your own that reaches a plain property of one of these types, such as `{Binding TableView.RowHeight, RelativeSource={RelativeSource TemplatedParent}}` in a row or cell template, or a path through `Column`, `Cells` or `IsCurrent`. Use `{x:Bind}` or `TemplateBinding`, or bind to the `TableView`'s own dependency properties. `{Binding Key}` and `{Binding Count}` in a group header template keep working: both are dependency properties now. The row sets the heights of its `HeaderGrid` part itself, so a row template of your own can drop the three height bindings on it |
 | `TableViewComboBoxColumn` editor | bound to the column's `ItemsSource`, `DisplayMemberPath`, `SelectedValuePath` and `IsEditable` | reads them when the editor is created | A change to one of these while a cell of the column is being edited shows the next time a cell is edited |
+| `TableView` control template | rows were shown by an `ItemsPresenter` | rows are shown by an `ItemsRepeater` part named `RowsRepeater` | Only matters for a template of your own, but then it shows the column headers and no rows. See [below](#a-tableview-control-template-of-your-own) |
 | `TableViewRowPresenter` template | `HorizontalGridLine` was a `Rectangle` | it is a `Border` whose bottom edge draws the line | Only matters for a template of your own: change the part to a `Border`, or the rows lose their horizontal grid lines |
 | Highlight resources in a high contrast theme | `TableViewRowBackgroundPointerOver`, `TableViewRowBackgroundPressed`, `TableViewRowBackgroundSelected` and its variants, `TableViewCellBackgroundPointerOver` and `TableViewCellBackgroundSelected` filled the row or cell with the highlight color | the fills are transparent, apart from a band at the leading edge of a selected row; the highlight is an outline, drawn with `TableViewRowHighlightBorderBrush` and `TableViewRowHighlightBorderThickness` on the row's `SelectionBackground` part and with `TableViewCellSelectedBorderBrush` on a selected cell | Only matters in a high contrast theme, for a row or cell template of your own. Set `BorderBrush="{ThemeResource TableViewRowHighlightBorderBrush}"` and `BorderThickness="{ThemeResource TableViewRowHighlightBorderThickness}"` on the row template's `SelectionBackground` part, or a hovered row shows nothing and a selected row only the band. In a cell template that has a `SelectionBorder` part, set its `BorderBrush` to `TableViewCellSelectedBorderBrush` in the `Selected` state. See [High contrast](accessibility.md#high-contrast) |
 | `TableViewTemplateColumn` cells | the `CellTemplate` was built again for every item a row showed | a reused row keeps the built template and gives it the new item as its `DataContext` | Bind everything the template shows. State kept outside a binding, such as a control the user changed that is bound one-way, text typed into a box, or something set in `Loaded`, stays with the row as it scrolls to other items. This is how item containers behave in every virtualizing list |
@@ -60,6 +73,57 @@ do not depend on the base class.
 | `SelectionChanged` and `CellSelectionChanged` per gesture | a click on another row or cell, or a Shift+Click or drag that shrank the range, raised two events | one event per gesture, reporting the whole change | A handler that counted events, or expected a clearing event before the new selection, now gets one event with everything removed in `RemovedItems` and everything added in `AddedItems`. Clicking the row that is already the only selected row raises no event |
 | `SelectedIndex` and `SelectedItem` | — | follow `SelectionMode` and `SelectionUnit` | Setting either selects nothing while `SelectionMode="None"` or `SelectionUnit="Cell"`, and the property goes back to `-1`/`null`. `SelectedItem` set to an item that is not in the view also goes back to `null` |
 | Selection across a view rebuild | cleared by some rebuilds (header sorting, grouping), left on shifted indexes by others | always cleared | Anything that rebuilds the view (sorting, grouping, expanding or collapsing a group, a source reset) clears row and cell selection first, with `SelectionChanged` reporting the removed items. Unloading and reloading the control is not a rebuild: the row selection is kept, and if the source changed in the meantime the items still in it stay selected |
+
+### A `TableView` control template of your own
+
+An app with its own copy of the v1.x `TableView` control template still compiles, but the table shows its column
+headers and no rows, with no error. `ItemsPresenter` only works in an `ItemsControl`, and `TableView` is no longer
+one: it creates its rows in an `ItemsRepeater` that the template has to provide under the name `RowsRepeater`.
+
+The safest fix is to start again from the v2.0
+[`TableView.xaml`](https://github.com/w-ahmad/WinUI.TableView/blob/main/src/Themes/TableView.xaml) and repeat your
+changes in it. Remove its two uses of `AttachedPropertiesHelper` (an attribute on the `ScrollViewer`, and the
+`MinWidth` of an element in the scroll viewer's template): the class is internal, so they do not compile in an app.
+
+To keep your template instead, replace the `ItemsPresenter` inside the `ScrollViewer` part:
+
+```xml
+<!-- v1.x -->
+<ItemsPresenter Padding="{TemplateBinding Padding}" />
+
+<!-- v2.0 -->
+<Border Padding="{TemplateBinding Padding}">
+    <ItemsRepeater x:Name="RowsRepeater" />
+</Border>
+```
+
+The table sets the repeater's layout, items and row factory itself. The other parts, `HeaderRow`,
+`HeaderRowDefinition`, `ScrollViewer`, `DragRectangleCanvas` and `DragRectangle`, are the same as in v1.x,
+except that `HorizontalScrollMode` of the `ScrollViewer` is now `Disabled` on Uno Platform too, as it was on Windows.
+
+`AreStickyGroupHeadersEnabled` needs one more part, a `Grid` named `StickyGroupHeaderHost` in the template of the
+`ScrollViewer` (`TableViewScrollViewerTemplate` in the same file). Without it group headers scroll away with their
+rows. Put it after the scroll viewer's content and before its scroll bars:
+
+```xml
+<Grid x:Name="StickyGroupHeaderHost"
+      Grid.RowSpan="2"
+      Grid.ColumnSpan="2"
+      VerticalAlignment="Top"
+      AutomationProperties.AccessibilityView="Raw" />
+```
+
+A copy of the whole v1.x *style* does not compile until you remove the setters of removed properties, such as
+`ItemsPanel`, `ItemTemplate` and `ItemContainerTransitions`; its template then needs the same changes.
+
+### Libraries built against v1.x
+
+A library that uses `TableView` and was compiled against v1.x has to be rebuilt against v2.0. Nothing is reported when
+an app that uses the old library is built, and the members `TableView` itself declared in v1.x keep working, so the
+problem only shows when the library reaches a member that v1.x inherited from `ListView`: `Items`, `SelectedItem`,
+`SelectedIndex`, `SelectedItems`, `SelectionChanged`, `ScrollIntoView` or `ContainerFromIndex`, for example. The
+compiled code still looks for these on `ListView`, and on Windows the call throws an `InvalidCastException` or a
+`NullReferenceException`.
 
 ### Row drag-reorder
 
