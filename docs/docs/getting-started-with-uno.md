@@ -12,6 +12,9 @@ Install [WinUI.TableView](https://www.nuget.org/packages/WinUI.TableView) NuGet 
 ```bash
 Install-Package WinUI.TableView
 ```
+
+> **Note:** An app that targets .NET 10 needs Uno Platform 7. With an Uno 6 SDK it fails to restore the package with error `NU1605`, because the package requires `Uno.WinUI` 7.0.65 or later on .NET 10. Either set `Uno.Sdk` in `global.json` to 7.0.22 or later, or stay on Uno 6 and target .NET 9, which needs `Uno.WinUI` 6.5.237 or later.
+
 ### 3. Add `TableView` to your XAML
 
 In your `MainPage.xaml`, add the `WinUI.TableView` control:
