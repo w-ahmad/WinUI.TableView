@@ -363,4 +363,5 @@ MigrationBackup/
 FodyWeavers.xsd
 
 # DocFx - auto-generated api eference documents
-/docs/api
+/docs/api/*
+!/docs/api/index.md
