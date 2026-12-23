@@ -362,6 +362,6 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 
-# DocFx - auto-generated api eference documents
+# DocFx - auto-generated API reference documents, except the hand-written redirect page
 /docs/api/*
 !/docs/api/index.md

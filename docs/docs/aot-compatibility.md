@@ -16,18 +16,19 @@ You need to follow this guidance if **any** of the following are true for your p
 
 Under Native AOT, a model class shown in a `TableView` needs two things:
 
-> 1. **Binding code.** Mark the class with `[WinRT.GeneratedBindableCustomProperty]` and declare it as `partial`, so that `{Binding}` can read and write its properties.
-> 2. **Its properties kept from trimming.** Add `[DynamicDependency]` for the class to a method that always runs, so that `TableView` can find its properties by name through reflection.
+1. **Binding code.** Mark the class with `[WinRT.GeneratedBindableCustomProperty]` and declare it as `partial`, so that `{Binding}` can read and write its properties.
+2. **Its properties kept from trimming.** Add `[DynamicDependency]` for the class to a method that always runs, so that `TableView` can find its properties by name through reflection.
 
 The attribute only generates binding code. It does not keep the properties for reflection, so on its own it is not enough:
 
 | Feature | `[GeneratedBindableCustomProperty]` | Properties kept from trimming | If the properties are not kept |
 |---|---|---|---|
 | Showing and editing values in bound columns and `{Binding}` templates | Required | Not needed | |
-| Editing in date and time columns | Required | Required | Picking a value throws `InvalidCastException`, unless the property is a `DateTimeOffset` |
+| Editing in date columns | Required | Required | Picking a date throws `InvalidCastException`, unless the property is a `DateTimeOffset` |
+| Editing in time columns | Required | Required | The picked time is not saved, unless the property is a `TimeSpan` |
 | Auto-generated columns | Required to show the values | Required | No columns are created |
 | Sorting | Not needed | Required | The order does not change |
-| Grouping | Not needed | Required | All rows end up in one group |
+| Grouping | Not needed | Required | The header's **Group** command throws `InvalidOperationException`; a `GroupDescription` with a property name puts all rows in one group |
 | Filter flyout | Not needed | Required | Loading the values throws `ArgumentException` |
 | Copy and CSV export | Not needed | Required | The type name is written instead of the value |
 | Paste | Not needed | Required | The value is not changed |
@@ -178,15 +179,10 @@ public partial class Address : ObservableObject
 }
 ```
 
-And its properties must be kept. Keeping those of `Order` does not keep those of `Address`:
+And its properties must be kept. Keeping those of `Order` does not keep those of `Address`, so `Address` needs its own line next to the one for `Order`:
 
 ```csharp
-[DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Order))]
 [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Address))]
-public App()
-{
-    InitializeComponent();
-}
 ```
 
 ## Trimming without Native AOT
@@ -220,7 +216,6 @@ These warnings do not tell you when a model class is missing the attribute or it
 - `AutoGenerateColumns="True"` uses reflection to discover properties, so no columns are created unless the properties are [kept from trimming](#how-to-keep-the-properties). Explicit columns (`AutoGenerateColumns="False"`) show their values without that, but still need it for the other features in the [table above](#the-rule).
 - `SortMemberPath`, and a `SortDescription` or `GroupDescription` with a property name, also read the property through reflection. The attribute does not help there; the property must be kept.
 - [`TableViewComboBoxColumn.ItemsSource`](xref:WinUI.TableView.TableViewComboBoxColumn.ItemsSource) takes any collection. When WinUI cannot use a collection as it is, because CsWinRT generated no marshaling code for its type, one that is not a list (such as a `HashSet<T>` or `SortedSet<T>`) is copied each time a cell enters edit mode. Prefer `List<T>` or `ObservableCollection<T>`; see [Performance guidance](performance.md#collection-type).
-- [Grouping](grouping.md) is built on the same `SortDescription`-derived reflection path as sorting, so it needs the model's properties to be kept as well.
 
 ## Related articles
 

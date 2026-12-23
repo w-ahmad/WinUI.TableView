@@ -157,7 +157,7 @@ Build and run your application. You should see `WinUI.TableView` populated with 
 ### General binding notes
 
 - On non-Windows targets, `{Binding}` path resolution may behave slightly differently for complex nested paths. Prefer `{x:Bind}` with an explicit `x:DataType` for compiled, type-safe bindings.
-- When using `SortMemberPath` or `OperationContentBinding`, the string-based property access relies on reflection. This works on all targets, but on WASM/AOT consider using `{x:Bind}`-based template columns instead.
+- When using `SortMemberPath` or `OperationContentBinding`, the string-based property access relies on reflection. If you trim the app or compile it ahead of time, keep the model's properties from being trimmed; see [How to keep the properties](aot-compatibility.md#how-to-keep-the-properties). `{x:Bind}` in a cell template does not replace this, because it only covers what the cell shows.
 
 ### Known limitations on Uno targets
 

@@ -168,10 +168,15 @@ public partial class Person
 Then keep its properties from being trimmed, with `DynamicDependency` on a method that always runs. TableView finds properties by name for auto-generated columns, sorting, filtering, grouping, copying and export, and none of these work with the first attribute alone:
 
 ```cs
-[DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Person))]
-public App()
+using System.Diagnostics.CodeAnalysis;
+
+public partial class App : Application
 {
-    InitializeComponent();
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Person))]
+    public App()
+    {
+        InitializeComponent();
+    }
 }
 ```
 
