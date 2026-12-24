@@ -207,6 +207,7 @@ On Uno Platform targets, data binding and layout passes may have slightly differ
 
 ## Related articles
 
+- [Performance in v2.0](performance-v2.md)
 - [Binding data](binding-data.md)
 - [Filtering](filtering.md)
 - [Sorting](sorting.md)

@@ -13,7 +13,7 @@ transform walk per row per scroll frame, cell selection materialised one entry p
 to lean on `ListView`'s own grouped rendering, which only exists on Windows.
 
 See [Overview](overview.md#architecture) for what replaced it and [Performance guidance](performance.md) for what
-that changes in practice.
+that changes in practice. [Performance in v2.0](performance-v2.md) has the measurements against v1.5.2.
 
 ## What still works unchanged
 

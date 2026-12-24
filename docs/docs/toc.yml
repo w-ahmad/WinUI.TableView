@@ -72,6 +72,8 @@
   items:
   - name: Breaking Changes in v2.0
     href: breaking-changes-v2.md
+  - name: Performance in v2.0
+    href: performance-v2.md
   - name: Migrating from WPF DataGrid
     href: migration-wpf.md
   - name: Migrating from WCT DataGrid
