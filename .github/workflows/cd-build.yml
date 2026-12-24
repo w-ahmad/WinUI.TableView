@@ -42,7 +42,7 @@ jobs:
                 /p:Configuration=Release `
                 /p:RequireNativeAssets=true `
                 /p:Version=${{ steps.version.outputs.version }} `
-                /p:PackageReleaseNotes="https://w-ahmad.dev/WinUI.TableView/docs/release-notes/v${{ steps.version.outputs.version }}.html"
+                /p:PackageReleaseNotes="https://w-ahmad.dev/WinUI.TableView/release-notes/v${{ steps.version.outputs.version }}.html"
 
     # A package that fails its checks is not published.
     - name: Check the package from a C++ and a .NET project
