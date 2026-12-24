@@ -12,6 +12,9 @@ Install [WinUI.TableView](https://www.nuget.org/packages/WinUI.TableView) NuGet 
 ```bash
 Install-Package WinUI.TableView
 ```
+
+> **Note:** An app that targets .NET 10 needs Uno Platform 7. With an Uno 6 SDK it fails to restore the package with error `NU1605`, because the package requires `Uno.WinUI` 7.0.65 or later on .NET 10. Either set `Uno.Sdk` in `global.json` to 7.0.22 or later, or stay on Uno 6 and target .NET 9, which needs `Uno.WinUI` 6.5.237 or later.
+
 ### 3. Add `TableView` to your XAML
 
 In your `MainPage.xaml`, add the `WinUI.TableView` control:
@@ -154,7 +157,7 @@ Build and run your application. You should see `WinUI.TableView` populated with 
 ### General binding notes
 
 - On non-Windows targets, `{Binding}` path resolution may behave slightly differently for complex nested paths. Prefer `{x:Bind}` with an explicit `x:DataType` for compiled, type-safe bindings.
-- When using `SortMemberPath` or `OperationContentBinding`, the string-based property access relies on reflection. This works on all targets, but on WASM/AOT consider using `{x:Bind}`-based template columns instead.
+- When using `SortMemberPath` or `OperationContentBinding`, the string-based property access relies on reflection. If you trim the app or compile it ahead of time, keep the model's properties from being trimmed; see [How to keep the properties](aot-compatibility.md#how-to-keep-the-properties). `{x:Bind}` in a cell template does not replace this, because it only covers what the cell shows.
 
 ### Known limitations on Uno targets
 

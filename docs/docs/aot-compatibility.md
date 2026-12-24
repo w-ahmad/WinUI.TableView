@@ -14,11 +14,30 @@ You need to follow this guidance if **any** of the following are true for your p
 
 ## The rule
 
-> Any model class whose **properties are accessed via traditional `{Binding}` expressions** must be marked with `[WinRT.GeneratedBindableCustomProperty]` and declared as `partial`.
+Under Native AOT, a model class shown in a `TableView` needs two things:
+
+1. **Binding code.** Mark the class with `[WinRT.GeneratedBindableCustomProperty]` and declare it as `partial`, so that `{Binding}` can read and write its properties.
+2. **Its properties kept from trimming.** Add `[DynamicDependency]` for the class to a method that always runs, so that `TableView` can find its properties by name through reflection.
+
+The attribute only generates binding code. It does not keep the properties for reflection, so on its own it is not enough:
+
+| Feature | `[GeneratedBindableCustomProperty]` | Properties kept from trimming | If the properties are not kept |
+|---|---|---|---|
+| Showing and editing values in bound columns and `{Binding}` templates | Required | Not needed | |
+| Editing in date columns | Required | Required | Picking a date throws `InvalidCastException`, unless the property is a `DateTimeOffset` |
+| Editing in time columns | Required | Required | The picked time is not saved, unless the property is a `TimeSpan` |
+| Auto-generated columns | Required to show the values | Required | No columns are created |
+| Sorting | Not needed | Required | The order does not change |
+| Grouping | Not needed | Required | The header's **Group** command throws `InvalidOperationException`; a `GroupDescription` with a property name puts all rows in one group |
+| Filter flyout | Not needed | Required | Loading the values throws `ArgumentException` |
+| Copy and CSV export | Not needed | Required | The type name is written instead of the value |
+| Paste | Not needed | Required | The value is not changed |
 
 Traditional binding (`{Binding PropertyName}`) resolves property values at runtime using the WinRT binding infrastructure. Under Native AOT, that infrastructure requires the `[WinRT.GeneratedBindableCustomProperty]` attribute to generate the necessary binding metadata at compile time. This attribute is part of [C#/WinRT](https://github.com/microsoft/CsWinRT).
 
 ## What needs the attribute
+
+This section is about the first part of the rule. The second part applies whichever column type you use; see [How to keep the properties](#how-to-keep-the-properties).
 
 ### Bound columns (attribute required)
 
@@ -66,6 +85,8 @@ When a `TableViewTemplateColumn` uses `{x:Bind}` exclusively in its templates, t
 </tv:TableViewTemplateColumn>
 ```
 
+This covers only what the cell shows. If the column also sets `SortMemberPath`, `OperationContentBinding` or `ClipboardContentBinding`, `TableView` reads those properties by name, so they must be [kept from trimming](#how-to-keep-the-properties).
+
 ### TableView's own types (attribute not used)
 
 The library's own types (`TableViewRow`, `TableViewCell`, `TableViewRowHeader`, `TableViewGroupInfo` and the column types) do not carry the attribute, and the library does not need it on them. In your own styles and templates, reach them with `{x:Bind}` or `TemplateBinding`, or bind to a dependency property of the `TableView`; a `{Binding}` path through one of their plain properties (`TableView`, `Column`, `Cells`, `IsCurrent`) does not resolve under Native AOT. `{Binding Key}` and `{Binding Count}` in a group header template do, because both are dependency properties.
@@ -87,6 +108,26 @@ public partial class Product
 ```
 
 > **Important:** The class **must** be `partial`. Without `partial`, the source generator cannot emit the required binding implementation and the build will fail.
+
+## How to keep the properties
+
+Add [`[DynamicDependency]`](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.codeanalysis.dynamicdependencyattribute) to a method that always runs, such as the `App` constructor, with one line for each model class:
+
+```csharp
+using System.Diagnostics.CodeAnalysis;
+
+public partial class App : Application
+{
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Product))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Order))]
+    public App()
+    {
+        InitializeComponent();
+    }
+}
+```
+
+> **Important:** Putting `[DynamicallyAccessedMembers]` on the model class does not have the same effect. The properties are still removed.
 
 ## Using CommunityToolkit.Mvvm
 
@@ -110,13 +151,15 @@ public partial class Product : ObservableObject
 }
 ```
 
+The properties must be [kept from trimming](#how-to-keep-the-properties) here too.
+
 ## Nested models
 
-If a column binds to a nested property (e.g. `Binding="{Binding Address.City}"`), the **nested type** must also have the attribute:
+If a column binds to a nested property (e.g. `Binding="{Binding ShippingAddress.City}"`), both parts of the rule apply to the **nested type** as well. It needs the attribute:
 
 ```csharp
 [GeneratedBindableCustomProperty]
-public partial class Order
+public partial class Order : ObservableObject
 {
     [ObservableProperty]
     public partial string? OrderNumber { get; set; }
@@ -126,7 +169,7 @@ public partial class Order
 }
 
 [GeneratedBindableCustomProperty]  // Required because columns bind into Address properties
-public partial class Address
+public partial class Address : ObservableObject
 {
     [ObservableProperty]
     public partial string? City { get; set; }
@@ -136,9 +179,21 @@ public partial class Address
 }
 ```
 
+And its properties must be kept. Keeping those of `Order` does not keep those of `Address`, so `Address` needs its own line next to the one for `Order`:
+
+```csharp
+[DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Address))]
+```
+
+## Trimming without Native AOT
+
+In an app that is trimmed but not published with Native AOT (`PublishTrimmed` without `PublishAot`), either part of the rule is enough. With neither, the trimmer removes the properties your own code does not read, and `TableView` cannot show, sort, filter or copy them.
+
+A model can work without either because something else in the app keeps its properties. For example, the XAML compiler generates code that reads them when a page has a public `IList<Product>` property that it binds with `{x:Bind}`. Do not rely on this, as a change elsewhere in the app can undo it.
+
 ## Project configuration
 
-Enable AOT and set the CsWinRT warning level to catch any remaining issues at build time:
+Enable AOT and turn on all of the CsWinRT AOT warnings:
 
 ```xml
 <PropertyGroup>
@@ -153,15 +208,14 @@ Enable AOT and set the CsWinRT warning level to catch any remaining issues at bu
 </PropertyGroup>
 ```
 
-`CsWinRTAotWarningLevel=2` upgrades [CsWinRT](https://github.com/microsoft/CsWinRT) AOT hints to errors so missing attributes are caught during the build rather than at runtime.
+These warnings do not tell you when a model class is missing the attribute or its properties are not kept. Publish the app and test sorting, filtering and copying in the published version.
 
 ## Notes and limitations
 
 - Only WinUI (Windows App SDK) targets support Native AOT publishing. Uno Platform targets have their own AOT characteristics — consult the [Uno Platform documentation](https://platform.uno/docs/articles/uno-development/aot-compilation.html) for those targets.
-- `AutoGenerateColumns="True"` uses reflection to discover properties. This works with the attribute in place, but for maximum AOT compatibility prefer explicit columns (`AutoGenerateColumns="False"`).
-- `SortMemberPath` uses reflection-based property access when set. Ensure the model has the attribute when using `SortMemberPath`.
+- `AutoGenerateColumns="True"` uses reflection to discover properties, so no columns are created unless the properties are [kept from trimming](#how-to-keep-the-properties). Explicit columns (`AutoGenerateColumns="False"`) show their values without that, but still need it for the other features in the [table above](#the-rule).
+- `SortMemberPath`, and a `SortDescription` or `GroupDescription` with a property name, also read the property through reflection. The attribute does not help there; the property must be kept.
 - [`TableViewComboBoxColumn.ItemsSource`](xref:WinUI.TableView.TableViewComboBoxColumn.ItemsSource) takes any collection. When WinUI cannot use a collection as it is, because CsWinRT generated no marshaling code for its type, one that is not a list (such as a `HashSet<T>` or `SortedSet<T>`) is copied each time a cell enters edit mode. Prefer `List<T>` or `ObservableCollection<T>`; see [Performance guidance](performance.md#collection-type).
-- [Grouping](grouping.md) is built on the same `SortDescription`-derived reflection path as sorting - grouping by a bound column's property (rather than its rendered cell content) needs the same model attribute.
 
 ## Related articles
 

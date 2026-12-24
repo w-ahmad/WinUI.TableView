@@ -100,7 +100,7 @@ In your `MainWindow.xaml.cs`, set up the data context and bind data to the `Tabl
 ```csharp
 public sealed partial class MainWindow : Window
 {
-    public IList Items { get; }
+    public IList<Item> Items { get; }
 
     public MainWindow()
     {
