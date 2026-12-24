@@ -12,8 +12,8 @@ The largest differences show on large tables: v1.5.2 slows down sharply as rows 
 
 | Operation | v1.5.2 | v2.0 |
 |---|---|---|
-| Select all rows, 200,000 rows | 6.2–6.5 s | 7–9 ms |
-| Select all cells, 100,000 rows × 10 columns | 76–78 s | 0.1 ms |
+| Select all rows, 200,000 rows | 6.2–13.1 s | 7–14 ms |
+| Select a range of 1,000,000 cells | 0.55–0.75 s | 0.2 ms |
 | Sort 1,000,000 rows by a number column | 8.9–11.9 s | 0.49–0.64 s |
 | Filter 100,000 rows down to 20% | 4.9–6.5 s | 82–89 ms |
 | Copy all rows, 100 rows × 10 columns | 2.2–6.8 s | 5–6 ms |
@@ -27,17 +27,24 @@ The largest differences show on large tables: v1.5.2 slows down sharply as rows 
 
 A selection is stored as ranges, so its cost no longer depends on how many rows or cells it covers.
 
-| Select all | v1.5.2 | v2.0 |
+| Select all rows | v1.5.2 | v2.0 |
 |---|---|---|
-| 50,000 rows | 511–677 ms | 19–23 ms |
-| 200,000 rows | 6.2–6.5 s | 7–9 ms |
+| 50,000 rows | 0.51–1.46 s | 7–14 ms |
+| 200,000 rows | 6.2–13.1 s | 7–14 ms |
 | 1,000,000 rows | not measured | 7–14 ms |
-| Cells of 2,000 rows × 10 columns | 0.68–0.97 s | 2 ms |
-| Cells of 10,000 rows × 10 columns | 3.6–4.9 s | 0.1 ms |
-| Cells of 100,000 rows × 10 columns | 76–78 s | 0.1 ms |
-| Cells of 1,000,000 rows × 10 columns | not measured | 0.1 ms |
+
+| Select a cell range, from the first cell to the last | v1.5.2 | v2.0 |
+|---|---|---|
+| 2,000 rows × 10 columns | 26–33 ms | 0.3–0.4 ms |
+| 10,000 rows × 10 columns | 175–213 ms | 0.3 ms |
+| 100,000 rows × 10 columns | 0.55–0.75 s | 0.2 ms |
+| 1,000,000 rows × 10 columns | 1.9–2.3 s | 0.3 ms |
+
+In v2.0 the time is the same at every size. The first selection in a process is slower, 20–45 ms for rows and 1–2 ms for cells, because .NET compiles the code on first use; that does not depend on the size either.
 
 Selecting all 200,000 rows added 46 MB of managed memory in v1.5.2 and no measurable amount in v2.0.
+
+Select all with `SelectionUnit="Cell"` is not in the table, because v1.5.2 selected no cells there: on 100,000 rows it took 76–78 s and left the selection empty. v2.0 selects every cell, in 0.1 ms.
 
 ## Sorting
 
@@ -116,6 +123,7 @@ Except for the WebAssembly table, the numbers come from one benchmark run on bot
 - The table is 1200 × 700 pixels with ten 120-pixel columns, two number columns and eight text columns, bound to a `List<T>` of plain objects.
 - Times are measured around the call and the `UpdateLayout` that follows it.
 - Scrolling is 150 jumps of 400 pixels, one per rendered frame, timed from the jump to the next frame. It is not a recording of a touch or wheel scroll.
+- The first time an operation runs in a process, .NET also compiles its code. Where that shows in a table, the text says so. For copying, the 100-row figure of v2.0 includes it: 300 rows took 3 ms.
 - "Not measured" means the benchmark stopped growing the table for that version once a step took more than a few seconds.
 
 The WebAssembly numbers were taken in Edge on the same machine with a test app on Uno.WinUI 7.0.65, against the v1.5.2 package and a build of `main`.
