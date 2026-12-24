@@ -46,16 +46,18 @@ This holds for code you compile again. A library built against v1.x has to be
 | `Header`, `HeaderTemplate`, `Footer`, `FooterTemplate` | inherited | **removed** | Put them outside the `TableView` |
 | `SingleSelectionFollowsFocus`, `IsSwipeEnabled`, `ShowsScrollingPlaceholders` | inherited | **removed** | No replacement needed; selection no longer follows focus in any mode |
 | `SelectedValue`, `SelectedValuePath` | inherited | **removed** | Read the value from `SelectedItem` |
-| `ScrollIntoView(item, ScrollIntoViewAlignment)` | inherited from `ListViewBase` | **removed**; only `ScrollIntoView(item)` remains | Drop the second argument for `Default`: the table still scrolls the shortest distance. For `Leading`, bring the row to the top yourself: `var row = await tableView.ScrollRowIntoView(index);` then `row?.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0 });` |
+| `ScrollIntoView(item, ScrollIntoViewAlignment)` | inherited from `ListViewBase` | **removed**; only `ScrollIntoView(item)` remains | Drop the second argument for `Default`: the table still scrolls the shortest distance. For `Leading`, bring the row to the top yourself: `var row = await tableView.ScrollRowIntoView(tableView.Items.IndexOf(item));` then `row?.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0 });`. With `AreStickyGroupHeadersEnabled`, the sticky header covers a row placed there |
 | `IsMultiSelectCheckBoxEnabled` | inherited | **removed** | `SelectionMode="Multiple"` always shows the check boxes. Use `SelectionMode="Extended"` to select several rows without them |
-| `IsSynchronizedWithCurrentItem` | inherited | **removed** | The selection and `CollectionView.CurrentItem` do not follow each other, as in v1.x by default. To keep them in step, call `CollectionView.MoveCurrentTo` in a `SelectionChanged` handler |
+| `IsSynchronizedWithCurrentItem` | inherited; with `SelectionMode="Single"`, the selection and `CollectionView.CurrentItem` followed each other by default | **removed**; they do not follow each other in any mode | To keep them in step, call `CollectionView.MoveCurrentTo` in a `SelectionChanged` handler, and set `SelectedItem` in a `CollectionView.CurrentChanged` handler |
 | `GroupStyleSelector` | inherited | **removed** | Add one `GroupStyle` entry per nesting level, or set `HeaderTemplateSelector` on an entry |
 | `LoadMoreItemsAsync()` | inherited | **removed** | The table still asks for more items while scrolling. To load more yourself, call `LoadMoreItemsAsync(count)` on your source; see [Incremental loading](incremental-loading.md) |
 | `ItemContainerGenerator`, `ItemsPanelRoot` | inherited | **removed** | Use `ContainerFromIndex`, `ContainerFromItem`, `IndexFromContainer` and `ItemFromContainer`. There is no items panel |
 | `PrepareContainerForItemOverride`, `ClearContainerForItemOverride`, `GetContainerForItemOverride`, `IsItemItsOwnContainerOverride`, `OnItemsChanged` | overridable in a class derived from `TableView` | **removed** | An override no longer compiles. Use `ConditionalCellStyles` or `CellStyle` for appearance, and `CollectionView.VectorChanged` for item changes. The table always creates its rows itself |
 | `HeaderTransitions`, `FooterTransitions`, `ChoosingGroupHeaderContainer`, `PrepareConnectedAnimation`, `TryStartConnectedAnimationAsync` | inherited | **removed** | No replacement |
 | `TableViewRowCheckMode` resource | the check box placement of the `ListViewItemPresenter` | **removed** | Setting it has no effect. The check box is part of the `TableViewRow` template |
-| Row state resources: `TableViewRowForegroundPointerOver`, `TableViewRowForegroundSelected`, `TableViewRowBackgroundSelectedDisabled`, `TableViewRowCheckBoxPointerOverBrush`, `TableViewRowCheckBoxPressedBrush`, `TableViewRowCheckBoxDisabledBrush`, `TableViewRowCheckBoxSelectedDisabledBrush`, `TableViewRowCheckBoxPointerOverBorderBrush`, `TableViewRowCheckBoxPressedBorderBrush`, `TableViewRowCheckBoxDisabledBorderBrush`, `TableViewRowCheckPressedBrush`, `TableViewRowCheckDisabledBrush`, `TableViewRowSelectionCheckMarkVisualEnabled`, `TableViewRowSelectionIndicatorPointerOverBrush`, `TableViewRowSelectionIndicatorPressedBrush`, `TableViewRowSelectionIndicatorDisabledBrush`, `TableViewRowFocusBorderBrush`, `TableViewRowFocusSecondaryBorderBrush`, `TableViewRowPlaceholderBackground`, `TableViewRowDragBackground`, `TableViewRowDragForeground`, `TableViewRowDragThemeOpacity`, `TableViewRowReorderHintThemeOffset` | read by the `TableViewRow` template, most of them only on Windows | still defined, but **not used** | Overriding them has no effect, so remove the overrides. For the focus rectangle, override `TableViewRowFocusVisualPrimaryBrush` and `TableViewRowFocusVisualSecondaryBrush` instead. The drag and reorder resources have no counterpart, since rows cannot be dragged. The rest need a `TableViewRow` template of your own |
+| `TableViewRowFocusBorderBrush`, `TableViewRowFocusSecondaryBorderBrush` resources | read by the `TableViewRow` template on Windows | still defined, but **not used** | Override `TableViewRowFocusVisualPrimaryBrush` and `TableViewRowFocusVisualSecondaryBrush` instead |
+| `TableViewRowDragBackground`, `TableViewRowDragForeground`, `TableViewRowDragThemeOpacity`, `TableViewRowReorderHintThemeOffset` resources | read by the `TableViewRow` template | still defined, but **not used** | Remove the overrides; rows cannot be dragged |
+| Other row state resources: `TableViewRowForegroundPointerOver`, `TableViewRowForegroundSelected`, `TableViewRowBackgroundSelectedDisabled`, `TableViewRowCheckBoxPointerOverBrush`, `TableViewRowCheckBoxPressedBrush`, `TableViewRowCheckBoxDisabledBrush`, `TableViewRowCheckBoxSelectedDisabledBrush`, `TableViewRowCheckBoxPointerOverBorderBrush`, `TableViewRowCheckBoxPressedBorderBrush`, `TableViewRowCheckBoxDisabledBorderBrush`, `TableViewRowCheckPressedBrush`, `TableViewRowCheckDisabledBrush`, `TableViewRowSelectionCheckMarkVisualEnabled`, `TableViewRowSelectionIndicatorPointerOverBrush`, `TableViewRowSelectionIndicatorPressedBrush`, `TableViewRowSelectionIndicatorDisabledBrush`, `TableViewRowPlaceholderBackground` | read by the `TableViewRow` template on Windows | still defined, but **not used** | Overriding them has no effect. Use a `TableViewRow` template of your own to change these states |
 | `Columns.VisibleColumns` | a fresh list per read | a cached read-only list | It was never meaningful to mutate it; attempting to now throws instead of silently mutating a copy |
 | `TableViewGroupHeaderRow` base class | `ListViewHeaderItem` | `ContentControl` | Restyle it with an implicit style targeting `TableViewGroupHeaderRow`. A template of your own needs two changes: the `HorizontalGridLine` part is now a `Border` whose bottom edge draws the line (it was a `Rectangle`), and the pinned look comes from a `PinnedBackground` part driven by a `PinStates` group (`Pinned`, `Unpinned`) with the `TableViewGroupHeaderRowPinnedBackground` resource; a template without them loses the grid line and the opaque sticky background |
 | `TableViewAutomationPeer` and `TableViewRowAutomationPeer` base classes | `ListViewAutomationPeer`, `ListViewItemAutomationPeer` | `FrameworkElementAutomationPeer` | Only matters if you derive from these peers. They implement the same patterns themselves (see [Accessibility](accessibility.md)), and `TableViewGroupHeaderRow` now has a peer of its own, `TableViewGroupHeaderRowAutomationPeer` |
@@ -98,9 +100,11 @@ To keep your template instead, replace the `ItemsPresenter` inside the `ScrollVi
 </Border>
 ```
 
-The table sets the repeater's layout, items and row factory itself. The other parts, `HeaderRow`,
-`HeaderRowDefinition`, `ScrollViewer`, `DragRectangleCanvas` and `DragRectangle`, are the same as in v1.x,
-except that `HorizontalScrollMode` of the `ScrollViewer` is now `Disabled` on Uno Platform too, as it was on Windows.
+The table sets the repeater's layout, items and row factory itself. `RowsRepeater` is the only new part that every
+template needs. Keep the parts v1.x already had, since the table still finds them by name: `HeaderRow`,
+`HeaderRowDefinition`, `ScrollViewer`, `DragRectangleCanvas` and `DragRectangle`, and in the scroll viewer's own
+template `ScrollContentPresenter`, `VerticalScrollBar` and `HorizontalScrollBar2`. On Uno Platform, also set
+`HorizontalScrollMode="Disabled"` on the `ScrollViewer`, as the template already did on Windows.
 
 `AreStickyGroupHeadersEnabled` needs one more part, a `Grid` named `StickyGroupHeaderHost` in the template of the
 `ScrollViewer` (`TableViewScrollViewerTemplate` in the same file). Without it group headers scroll away with their
@@ -121,10 +125,9 @@ A copy of the whole v1.x *style* does not compile until you remove the setters o
 
 A library that uses `TableView` and was compiled against v1.x has to be rebuilt against v2.0. Nothing is reported when
 an app that uses the old library is built, and the members `TableView` itself declared in v1.x keep working, so the
-problem only shows when the library reaches a member that v1.x inherited from `ListView`: `Items`, `SelectedItem`,
-`SelectedIndex`, `SelectedItems`, `SelectionChanged`, `ScrollIntoView` or `ContainerFromIndex`, for example. The
-compiled code still looks for these on `ListView`, and on Windows the call throws an `InvalidCastException` or a
-`NullReferenceException`.
+problem only shows when the library reaches a member that v1.x inherited from `ListView`, such as `Items`,
+`SelectedIndex` or `SelectionChanged`. The compiled code still looks for these on `ListView`, and on Windows the call
+throws an `InvalidCastException` or a `NullReferenceException`.
 
 ### Row drag-reorder
 
