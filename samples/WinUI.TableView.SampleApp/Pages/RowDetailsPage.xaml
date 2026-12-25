@@ -74,8 +74,7 @@
                 </tv:TableView>
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel Spacing="16"
-                            MinWidth="200">
+                <StackPanel Spacing="16">
                     <ComboBox x:Name="rowDetailsVisibilityMode"
                               Header="Row Details Visibility Mode"
                               HorizontalAlignment="Stretch"

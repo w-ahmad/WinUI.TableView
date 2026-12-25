@@ -53,8 +53,7 @@
                 </tv:TableView>
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel Spacing="16"
-                            MinWidth="200">
+                <StackPanel Spacing="16">
                     <Slider x:Name="tableWidth"
                             Header="Table Width"
                             Minimum="300"

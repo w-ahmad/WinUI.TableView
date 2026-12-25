@@ -38,8 +38,7 @@
                 </tv:TableView>
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel Spacing="16"
-                            MaxWidth="360">
+                <StackPanel Spacing="16">
                     <ComboBox x:Name="itemCounts"
                               Header="Item count"
                               HorizontalAlignment="Stretch"
@@ -88,7 +87,7 @@
                                 <Run Text="Selected ranges:" />
                                 <Run x:Name="selectedRangesRun" />
                             </TextBlock>
-                            <TextBlock>
+                            <TextBlock TextWrapping="Wrap">
                                 <Run Text="Last operation:" />
                                 <Run x:Name="timingRun" />
                             </TextBlock>

@@ -21,8 +21,7 @@
                 </tv:TableView>
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel Spacing="16"
-                            Width="260">
+                <StackPanel Spacing="16">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Presets"
                                    Style="{StaticResource BodyStrongTextBlockStyle}" />

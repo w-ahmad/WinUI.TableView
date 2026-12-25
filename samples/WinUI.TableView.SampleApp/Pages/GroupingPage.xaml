@@ -37,8 +37,7 @@
                 </tv:TableView>
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel Spacing="16"
-                            MaxWidth="360">
+                <StackPanel Spacing="16">
                     <ComboBox x:Name="newItemDepartment"
                               Header="New item's department"
                               HorizontalAlignment="Stretch"
