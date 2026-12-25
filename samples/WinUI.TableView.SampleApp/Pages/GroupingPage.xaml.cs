@@ -1,197 +1,70 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using System.Collections.Specialized;
+using Microsoft.UI.Xaml.Data;
 
 namespace WinUI.TableView.SampleApp.Pages;
 
 public sealed partial class GroupingPage : Page
 {
-    private static readonly string[] Departments = ["Sales", "Engineering", "Support", "Marketing"];
-
-    private int _nextId = 1;
-    private bool _sortGroupsByCount;
-
     public GroupingPage()
     {
         InitializeComponent();
-
-        // Groups are always created fresh (Group(), or the "Group by last name" button below) with
-        // SortMode defaulting back to Key - without this, toggling "Sort Groups by Count" before any
-        // column is grouped, or grouping a second level after the toggle, would silently stay key-ordered.
-        if (tableView.GroupDescriptions is INotifyCollectionChanged groupDescriptions)
-        {
-            groupDescriptions.CollectionChanged += (_, e) =>
-            {
-                // This fires synchronously from inside Group()'s own Add() call, itself still inside
-                // Group()'s own DeferRefresh() scope - calling RefreshGrouping() (which ignores any
-                // in-progress defer) from here directly would rebuild grouping reentrantly, mid-rebuild.
-                // Deferring to the next dispatcher tick lets Group() fully unwind first.
-                if (e.NewItems is { Count: > 0 })
-                {
-                    DispatcherQueue.TryEnqueue(ApplyGroupSortMode);
-                }
-            };
-        }
     }
-
-    private ExampleViewModel? ViewModel => DataContext as ExampleViewModel;
 
     private void OnDataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
     {
-        Bindings.Update();
-
         if (DataContext is not ExampleViewModel viewModel) return;
 
-        ReseedData(viewModel);
+        viewModel.Items = [.. ExampleViewModel.ItemsList.Take(300)];
+        ApplyGrouping();
     }
 
-    private void OnResetClicked(object sender, RoutedEventArgs e)
+    private void OnGroupByChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (DataContext is not ExampleViewModel viewModel) return;
-
-        ReseedData(viewModel);
+        ApplyGrouping();
     }
 
-    /// <summary>
-    /// Seeds a small, deliberately grouping-friendly dataset - a handful of items per department,
-    /// so it's easy to see items land in (or shift between) the right group after each operation.
-    /// </summary>
-    private void ReseedData(ExampleViewModel viewModel)
+    private void OnLargestFirstToggled(object sender, RoutedEventArgs e)
     {
-        var items = new List<ExampleModel>();
+        ApplyGrouping();
+    }
 
-        for (var i = 0; i < 100; i++)
+    private void ApplyGrouping()
+    {
+        if (tableView is null || largestFirst is null) return;
+
+        string[] properties = groupBy.SelectedIndex switch
         {
-            items.Add(new ExampleModel
-            {
-                Id = i + 1,
-                FirstName = DataFaker.FirstName(),
-                LastName = DataFaker.LastName(),
-                Department = Departments[i % Departments.Length],
-                Gender = DataFaker.Gender(),
-            });
-        }
-
-        _nextId = items.Count + 1;
-        viewModel.Items = new(items);
-        viewModel.SelectedItem = null;
-    }
-
-    private ExampleModel CreateNewItem()
-    {
-        var department = newItemDepartment.SelectedItem as string ?? Departments[0];
-
-        return new ExampleModel
-        {
-            Id = _nextId++,
-            FirstName = DataFaker.FirstName(),
-            LastName = DataFaker.LastName(),
-            Department = department,
-            Gender = DataFaker.Gender(),
+            0 => [nameof(ExampleModel.Department)],
+            1 => [nameof(ExampleModel.Designation)],
+            2 => [nameof(ExampleModel.Department), nameof(ExampleModel.Designation)],
+            _ => []
         };
-    }
 
-    private void OnAddClicked(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is not ExampleViewModel viewModel) return;
+        tableView.UngroupAll();
 
-        viewModel.Items.Add(CreateNewItem());
-    }
-
-    private void OnInsertAtTopClicked(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is not ExampleViewModel viewModel) return;
-
-        viewModel.Items.Insert(0, CreateNewItem());
-    }
-
-    private void OnInsertBeforeSelectedClicked(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is not ExampleViewModel viewModel) return;
-
-        var index = viewModel.SelectedItem is { } selected ? viewModel.Items.IndexOf(selected) : -1;
-
-        viewModel.Items.Insert(Math.Max(0, index), CreateNewItem());
-    }
-
-    private void OnMoveUpClicked(object sender, RoutedEventArgs e) => Move(-1);
-
-    private void OnMoveDownClicked(object sender, RoutedEventArgs e) => Move(1);
-
-    /// <summary>
-    /// Moves the selected item by <paramref name="delta"/> positions in the source collection - exercises
-    /// ObservableCollection.Move, which raises NotifyCollectionChangedAction.Move.
-    /// </summary>
-    private void Move(int delta)
-    {
-        if (DataContext is not ExampleViewModel viewModel || viewModel.SelectedItem is not { } selected)
+        foreach (var property in properties)
         {
-            return;
+            tableView.GroupDescriptions.Add(largestFirst.IsOn
+                ? new GroupDescription(property, SortDirection.Descending) { SortMode = GroupSortMode.Count }
+                : new GroupDescription(property));
         }
-
-        var oldIndex = viewModel.Items.IndexOf(selected);
-        var newIndex = oldIndex + delta;
-
-        if (oldIndex < 0 || newIndex < 0 || newIndex >= viewModel.Items.Count)
-        {
-            return;
-        }
-
-        viewModel.Items.Move(oldIndex, newIndex);
     }
 
-    private void OnDeleteSelectedClicked(object sender, RoutedEventArgs e)
+    private void OnExpandAllClicked(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not ExampleViewModel viewModel || viewModel.SelectedItem is not { } selected)
-        {
-            return;
-        }
-
-        viewModel.Items.Remove(selected);
+        SetGroupState(TableViewGroupState.Expanded);
     }
 
-    private void OnToggleLastNameGroupClicked(object sender, RoutedEventArgs e)
+    private void OnCollapseAllClicked(object sender, RoutedEventArgs e)
     {
-        var existingGroupDescription = tableView.GroupDescriptions
-    .OfType<GroupDescription>()
-    .FirstOrDefault(gd => gd.PropertyName is nameof(ExampleModel.LastName));
-
-        if (existingGroupDescription is not null)
-        {
-            tableView.GroupDescriptions.Remove(existingGroupDescription);
-        }
-        else
-        {
-            tableView.GroupDescriptions.Add(new GroupDescription(nameof(ExampleModel.LastName)));
-        } 
+        SetGroupState(TableViewGroupState.Collapsed);
     }
 
-    /// <summary>
-    /// Records the desired mode and applies it to every currently-grouped level - and, via the
-    /// CollectionChanged subscription in the constructor, to any level grouped afterward too.
-    /// </summary>
-    private void OnSortGroupsByCountToggled(object sender, RoutedEventArgs e)
+    private void SetGroupState(TableViewGroupState state)
     {
-        _sortGroupsByCount = sortGroupsByCount.IsOn;
-        ApplyGroupSortMode();
-    }
-
-    private void ApplyGroupSortMode()
-    {
-        var mode = _sortGroupsByCount ? GroupSortMode.Count : GroupSortMode.Key;
-        var changed = false;
-
-        foreach (var groupDescription in tableView.GroupDescriptions)
-        {
-            if (groupDescription.SortMode == mode) continue;
-
-            groupDescription.SortMode = mode;
-            changed = true;
-        }
-
-        if (changed)
-        {
-            tableView.RefreshGrouping();
-        }
+        // Grouping again drops what was expanded or collapsed by hand, so every group takes the new default.
+        tableView.DefaultGroupState = state;
+        ApplyGrouping();
     }
 }
