@@ -6,7 +6,7 @@ namespace WinUI.TableView.SampleApp.Pages;
 
 public sealed partial class ProductReviewsPage : Page
 {
-    private const double PreviewRowHeight = 152;
+    private const double PreviewRowHeight = 92; // the title line and two lines of the review
     private const double TitleRowHeight = 52;
     private int _needsReplyCount;
 
@@ -47,11 +47,16 @@ public sealed partial class ProductReviewsPage : Page
 
     /// <summary>
     /// No row height is set for full reviews: NaN and infinity are the defaults, and they leave the height to the content.
+    /// The shorter views limit or fix the height and swap in the column whose review text gives way to it.
     /// </summary>
     private void OnRowSizingChanged(object sender, SelectionChangedEventArgs e)
     {
         if (tableView is null) return;
 
+        var isFull = rowSizing.SelectedIndex is 0;
+
+        reviewColumn.Visibility = isFull ? Visibility.Visible : Visibility.Collapsed;
+        previewColumn.Visibility = isFull ? Visibility.Collapsed : Visibility.Visible;
         tableView.RowMaxHeight = rowSizing.SelectedIndex is 1 ? PreviewRowHeight : double.PositiveInfinity;
         tableView.RowHeight = rowSizing.SelectedIndex is 2 ? TitleRowHeight : double.NaN;
     }
@@ -68,6 +73,12 @@ public sealed partial class ProductReviewsPage : Page
 
         _needsReplyCount--;
         UpdateNeedsReplyFilter();
+
+        // An answered review leaves the queue of those that need a reply.
+        if (viewFilter.SelectedItem == needsReplyFilter)
+        {
+            tableView.RefreshFilter();
+        }
     }
 
     private void UpdateNeedsReplyFilter()

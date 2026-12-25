@@ -84,7 +84,7 @@
                                     <SelectorBarItem Text="Flagged" />
                                 </SelectorBar>
 
-                                <!--  Full reviews leave the height to the content; the others set RowMaxHeight and RowHeight  -->
+                                <!--  Full reviews leave the height to the content; the others set RowMaxHeight or RowHeight  -->
                                 <ComboBox x:Name="rowSizing"
                                           Grid.Column="4"
                                           Width="150"
@@ -156,10 +156,9 @@
                                     </tv:TableViewTemplateColumn.CellTemplate>
                                 </tv:TableViewTemplateColumn>
 
-                                <!--  The cell that gives a row its height: a title line, the wrapped review, then photos or a reply.
-                                      The review is the star row, so it is what gives way, with an ellipsis, when RowMaxHeight
-                                      or RowHeight leaves the cell less room than it wants.  -->
-                                <tv:TableViewTemplateColumn Header="Review"
+                                <!--  The cell that gives a row its height: a title line, the wrapped review, then photos or a reply  -->
+                                <tv:TableViewTemplateColumn x:Name="reviewColumn"
+                                                            Header="Review"
                                                             Width="*"
                                                             MinWidth="320"
                                                             CanSort="True"
@@ -169,7 +168,7 @@
                                             <Grid Margin="12,10,16,10">
                                                 <Grid.RowDefinitions>
                                                     <RowDefinition Height="32" />
-                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="Auto" />
                                                     <RowDefinition Height="Auto" />
                                                 </Grid.RowDefinitions>
 
@@ -274,6 +273,90 @@
                                                         </StackPanel>
                                                     </HyperlinkButton>
                                                 </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </tv:TableViewTemplateColumn.CellTemplate>
+                                </tv:TableViewTemplateColumn>
+
+                                <!--  The same column for the shorter views. The review is the star row, so it is what gives way, with an
+                                      ellipsis, when RowMaxHeight or RowHeight leaves the cell less room than it wants. Photos and replies
+                                      become marks on the title line, where no height limit can cut them.  -->
+                                <tv:TableViewTemplateColumn x:Name="previewColumn"
+                                                            Header="Review"
+                                                            Width="*"
+                                                            MinWidth="320"
+                                                            Visibility="Collapsed"
+                                                            CanSort="True"
+                                                            SortMemberPath="Rating">
+                                    <tv:TableViewTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="data:ProductReview">
+                                            <Grid Margin="12,10,16,10">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="32" />
+                                                    <RowDefinition Height="*" />
+                                                </Grid.RowDefinitions>
+
+                                                <Grid ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{x:Bind data:ReviewVisuals.FilledStars(Rating)}"
+                                                                   Style="{StaticResource StarsStyle}"
+                                                                   Foreground="{StaticResource RatingBrush}" />
+                                                        <TextBlock Text="{x:Bind data:ReviewVisuals.EmptyStars(Rating)}"
+                                                                   Style="{StaticResource StarsStyle}"
+                                                                   Foreground="{ThemeResource TextFillColorDisabledBrush}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{x:Bind Title}"
+                                                               FontWeight="SemiBold"
+                                                               VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <FontIcon Grid.Column="2"
+                                                              Glyph="&#xE97A;"
+                                                              FontSize="12"
+                                                              Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                              ToolTipService.ToolTip="The seller has replied"
+                                                              Visibility="{x:Bind HasReply, Mode=OneWay}" />
+                                                    <StackPanel Grid.Column="3"
+                                                                Orientation="Horizontal"
+                                                                Spacing="5"
+                                                                VerticalAlignment="Center"
+                                                                ToolTipService.ToolTip="Photos"
+                                                                Visibility="{x:Bind HasPhotos}">
+                                                        <FontIcon Glyph="&#xEB9F;"
+                                                                  FontSize="12"
+                                                                  Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                                        <TextBlock Text="{x:Bind PhotoCount}"
+                                                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="4"
+                                                                MinWidth="32"
+                                                                Orientation="Horizontal"
+                                                                Spacing="5"
+                                                                VerticalAlignment="Center"
+                                                                ToolTipService.ToolTip="People who found this review helpful">
+                                                        <FontIcon Glyph="&#xE8E1;"
+                                                                  FontSize="12"
+                                                                  Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                                        <TextBlock Text="{x:Bind Helpful}"
+                                                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                    </StackPanel>
+                                                </Grid>
+
+                                                <TextBlock Grid.Row="1"
+                                                           Text="{x:Bind Body}"
+                                                           MaxWidth="720"
+                                                           HorizontalAlignment="Left"
+                                                           TextWrapping="Wrap"
+                                                           TextTrimming="CharacterEllipsis" />
                                             </Grid>
                                         </DataTemplate>
                                     </tv:TableViewTemplateColumn.CellTemplate>
