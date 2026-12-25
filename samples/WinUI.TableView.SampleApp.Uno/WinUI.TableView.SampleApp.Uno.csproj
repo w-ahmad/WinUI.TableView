@@ -75,6 +75,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="..\WinUI.TableView.SampleApp\Assets\TableView.ico" Link="Assets\TableView.ico" />
     <Content Update="Assets\data.csv">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

@@ -133,9 +133,16 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <FontIcon VerticalAlignment="Center"
-                                      FontSize="20"
-                                      Glyph="&#xE80A;" />
+                            <Image Width="32"
+                                   Height="32"
+                                   VerticalAlignment="Center"
+                                   AutomationProperties.AccessibilityView="Raw">
+                                <Image.Source>
+                                    <BitmapImage DecodePixelType="Logical"
+                                                 DecodePixelWidth="32"
+                                                 UriSource="ms-appx:///Assets/TableView.ico" />
+                                </Image.Source>
+                            </Image>
                             <StackPanel Grid.Column="1"
                                         VerticalAlignment="Center">
                                 <TextBlock Text="WinUI.TableView Gallery" />
