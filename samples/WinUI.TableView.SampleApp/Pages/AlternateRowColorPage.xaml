@@ -11,7 +11,7 @@
       mc:Ignorable="d">
 
     <Grid>
-        <controls:SamplePresenter Header="Alternate Row Colors"
+        <controls:SamplePresenter Header="Alternate Row Color"
                                   Description="Give every other row its own background and foreground, which makes a wide table easier to read across.">
             <controls:SamplePresenter.Example>
                 <tv:TableView x:Name="tableView"

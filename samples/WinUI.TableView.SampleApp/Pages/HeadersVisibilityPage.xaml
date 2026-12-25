@@ -33,7 +33,7 @@
         </Grid.Resources>
 
         <controls:SamplePresenter Header="Headers Visibility"
-                                  Description="Showcasing HeadersVisibility to show or hide row and column headers. Row headers are always frozen, so they stay in place while scrolling through many columns.">
+                                  Description="Show or hide the row headers and the column headers with HeadersVisibility. Row headers are always frozen, so they stay in place while the columns scroll.">
             <controls:SamplePresenter.Example>
                 <tv:TableView x:Name="tableView"
                               ItemsSource="{Binding Items}"

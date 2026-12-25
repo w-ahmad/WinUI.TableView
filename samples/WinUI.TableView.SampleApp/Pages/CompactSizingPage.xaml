@@ -10,8 +10,8 @@
       mc:Ignorable="d">
 
     <Grid>
-        <controls:SamplePresenter Header="Compact Sizing &amp; Fonts"
-                                  Description="Showcasing standard Fluent Compact sizing together with a unified FontFamily and FontSize that TableView propagates to every row, cell, and header.">
+        <controls:SamplePresenter Header="Compact Sizing"
+                                  Description="Fit more rows on screen with the Fluent compact row heights. FontFamily and FontSize set on the table reach every row, cell and header.">
             <controls:SamplePresenter.Example>
                 <tv:TableView x:Name="tableView"
                               ItemsSource="{Binding Items}"
@@ -20,10 +20,10 @@
             <controls:SamplePresenter.Options>
                 <StackPanel Spacing="16">
                     <ToggleSwitch x:Name="compactSizing"
-                                  Header="Compact Sizing"
+                                  Header="Compact row heights"
                                   Toggled="OnCompactSizingToggled" />
                     <ComboBox x:Name="fontFamily"
-                              Header="Font Family"
+                              Header="FontFamily"
                               HorizontalAlignment="Stretch"
                               SelectedIndex="0"
                               SelectionChanged="OnFontFamilyChanged">
@@ -32,7 +32,7 @@
                         <x:String>Consolas</x:String>
                         <x:String>Comic Sans MS</x:String>
                     </ComboBox>
-                    <Slider Header="Font Size"
+                    <Slider Header="FontSize"
                             Minimum="10"
                             Maximum="24"
                             Value="{Binding FontSize, Mode=TwoWay, ElementName=tableView}" />

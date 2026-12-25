@@ -10,7 +10,7 @@
       mc:Ignorable="d">
 
     <Grid>
-        <controls:SamplePresenter Header="Column Custom Sorting"
+        <controls:SamplePresenter Header="Custom Sorting"
                                   Description="Handle Sorting and ClearSorting to sort the data yourself, for example on a server, while the column header keeps showing the sort direction.">
             <controls:SamplePresenter.Example>
                 <tv:TableView x:Name="tableView"

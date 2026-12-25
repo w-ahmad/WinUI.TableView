@@ -13,7 +13,7 @@
 
     <Grid>
         <controls:SamplePresenter Header="Row Details"
-                                  Description="Showcasing an expandable details panel below each row that can display additional information about that row's item.">
+                                  Description="A details section under a row shows more about its item. Expand a row with the button in its header, or show the details of the selected row or of every row.">
             <controls:SamplePresenter.Example>
                 <tv:TableView x:Name="tableView"
                               ItemsSource="{Binding Items}"
@@ -76,12 +76,14 @@
             <controls:SamplePresenter.Options>
                 <StackPanel Spacing="16">
                     <ComboBox x:Name="rowDetailsVisibilityMode"
-                              Header="Row Details Visibility Mode"
+                              Header="RowDetailsVisibilityMode"
                               HorizontalAlignment="Stretch"
                               SelectedItem="{Binding RowDetailsVisibilityMode, Mode=TwoWay, ElementName=tableView}"
                               ItemsSource="{helpers:EnumValues Type=tv:TableViewRowDetailsVisibilityMode}" />
                     <ToggleSwitch x:Name="areRowDetailsFrozen"
-                                  Header="Freeze Row Details"
+                                  Header="AreRowDetailsFrozen"
+                                  OnContent="True"
+                                  OffContent="False"
                                   IsOn="{Binding AreRowDetailsFrozen, Mode=TwoWay, ElementName=tableView}" />
                 </StackPanel>
             </controls:SamplePresenter.Options>
