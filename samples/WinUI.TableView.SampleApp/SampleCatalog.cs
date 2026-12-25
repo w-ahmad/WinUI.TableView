@@ -110,6 +110,8 @@ public static class SampleCatalog
             "Show or hide the column headers and the row headers."),
         new("Corner Button", "", typeof(CornerButtonPage),
             "Choose what the top-left corner button does: select all, options, or nothing."),
+        new("Variable Row Heights", "", typeof(VariableRowHeightsPage),
+            "A review queue whose rows size to their content: wrapped text, photos and replies, with optional limits.") { AddedIn = "2.1" },
         new("Row Header", "", typeof(RowHeaderTemplatePage),
             "Put row numbers, avatars or any content in the row headers."),
         new("Row Details", "", typeof(RowDetailsPage),

@@ -1,0 +1,382 @@
+<Page x:Class="WinUI.TableView.SampleApp.Pages.VariableRowHeightsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:WinUI.TableView.SampleApp.Pages"
+      xmlns:data="using:WinUI.TableView.SampleApp.Showcases"
+      xmlns:tv="using:WinUI.TableView"
+      xmlns:controls="using:WinUI.TableView.SampleApp.Controls"
+      Loaded="OnLoaded"
+      Unloaded="OnUnloaded">
+
+    <Page.Resources>
+        <SolidColorBrush x:Key="RatingBrush" Color="#E8A317" />
+
+        <Style x:Key="StarsStyle"
+               TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="PhotoStyle"
+               TargetType="Border">
+            <Setter Property="Width" Value="76" />
+            <Setter Property="Height" Value="56" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+    </Page.Resources>
+
+    <Grid>
+        <controls:SamplePresenter Header="Variable Row Heights"
+                                  Description="A review moderation queue. Nothing sets a row's height here: each row is as tall as its review, whether that is one line, a long story, a set of photos or a reply from the seller. Reply to a review and its row grows to fit."
+                                  Sources="ShowcaseVisuals.cs">
+            <controls:SamplePresenter.Example>
+                <Border CornerRadius="8"
+                        BorderThickness="1"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <!--  Summary and filter  -->
+                        <ScrollViewer Style="{StaticResource HorizontalStripStyle}">
+                            <Grid Padding="16,10"
+                                  ColumnSpacing="12"
+                                  BorderThickness="0,0,0,1"
+                                  BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock x:Name="averageRating"
+                                           FontSize="28"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1"
+                                            Spacing="2"
+                                            VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="averageFilledStars"
+                                                   Style="{StaticResource StarsStyle}"
+                                                   Foreground="{StaticResource RatingBrush}" />
+                                        <TextBlock x:Name="averageEmptyStars"
+                                                   Style="{StaticResource StarsStyle}"
+                                                   Foreground="{ThemeResource TextFillColorDisabledBrush}" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="reviewCount"
+                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+
+                                <SelectorBar x:Name="viewFilter"
+                                             Grid.Column="3"
+                                             VerticalAlignment="Center"
+                                             SelectionChanged="OnViewFilterChanged">
+                                    <SelectorBarItem Text="All"
+                                                     IsSelected="True" />
+                                    <SelectorBarItem x:Name="needsReplyFilter"
+                                                     Text="Needs reply" />
+                                    <SelectorBarItem Text="With photos" />
+                                    <SelectorBarItem Text="Flagged" />
+                                </SelectorBar>
+                            </Grid>
+                        </ScrollViewer>
+
+                        <!--  RowHeight is NaN by default, so each row sizes to its content  -->
+                        <tv:TableView x:Name="tableView"
+                                      Grid.Row="1"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      SelectionUnit="Row"
+                                      HeadersVisibility="Columns"
+                                      GridLinesVisibility="Horizontal"
+                                      HeaderGridLinesVisibility="Horizontal">
+                            <tv:TableView.Resources>
+                                <SolidColorBrush x:Key="TableViewHeaderRowBackground" Color="Transparent" />
+                            </tv:TableView.Resources>
+
+                            <!--  Tall rows read like a feed: every cell starts at the top  -->
+                            <tv:TableView.CellStyle>
+                                <Style TargetType="tv:TableViewCell">
+                                    <Setter Property="VerticalContentAlignment" Value="Top" />
+                                </Style>
+                            </tv:TableView.CellStyle>
+
+                            <tv:TableView.Columns>
+                                <tv:TableViewTemplateColumn Header="Reviewer"
+                                                            Width="200"
+                                                            CanSort="True"
+                                                            SortMemberPath="Reviewer">
+                                    <tv:TableViewTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="local:ProductReview">
+                                            <Grid Margin="16,10,12,6"
+                                                  ColumnSpacing="10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Width="32"
+                                                        Height="32"
+                                                        CornerRadius="16"
+                                                        VerticalAlignment="Top"
+                                                        Background="{x:Bind data:Palette.Avatar(Id)}">
+                                                    <TextBlock Text="{x:Bind data:Format.Initials(Reviewer)}"
+                                                               FontSize="12"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="White"
+                                                               VerticalAlignment="Center"
+                                                               HorizontalAlignment="Center" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{x:Bind Reviewer}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{x:Bind data:Format.Date(Date)}"
+                                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </tv:TableViewTemplateColumn.CellTemplate>
+                                </tv:TableViewTemplateColumn>
+
+                                <!--  The cell that gives a row its height: a title line, the wrapped review, then photos or a reply.
+                                      The review is the star row, so it is what gives way, with an ellipsis, when RowMaxHeight
+                                      or RowHeight leaves the cell less room than it wants.  -->
+                                <tv:TableViewTemplateColumn Header="Review"
+                                                            Width="*"
+                                                            MinWidth="320"
+                                                            CanSort="True"
+                                                            SortMemberPath="Rating">
+                                    <tv:TableViewTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="local:ProductReview">
+                                            <Grid Margin="12,10,16,10">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="32" />
+                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+
+                                                <Grid ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{x:Bind local:ReviewVisuals.FilledStars(Rating)}"
+                                                                   Style="{StaticResource StarsStyle}"
+                                                                   Foreground="{StaticResource RatingBrush}" />
+                                                        <TextBlock Text="{x:Bind local:ReviewVisuals.EmptyStars(Rating)}"
+                                                                   Style="{StaticResource StarsStyle}"
+                                                                   Foreground="{ThemeResource TextFillColorDisabledBrush}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{x:Bind Title}"
+                                                               FontWeight="SemiBold"
+                                                               VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <StackPanel Grid.Column="2"
+                                                                Orientation="Horizontal"
+                                                                Spacing="5"
+                                                                VerticalAlignment="Center"
+                                                                ToolTipService.ToolTip="People who found this review helpful">
+                                                        <FontIcon Glyph="&#xE8E1;"
+                                                                  FontSize="12"
+                                                                  Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                                        <TextBlock Text="{x:Bind Helpful}"
+                                                                   Style="{StaticResource CaptionTextBlockStyle}"
+                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                    </StackPanel>
+                                                </Grid>
+
+                                                <TextBlock Grid.Row="1"
+                                                           Text="{x:Bind Body}"
+                                                           TextWrapping="Wrap"
+                                                           TextTrimming="CharacterEllipsis" />
+
+                                                <StackPanel Grid.Row="2">
+                                                    <StackPanel Orientation="Horizontal"
+                                                                Spacing="8"
+                                                                Margin="0,10,0,2"
+                                                                Visibility="{x:Bind HasPhotos}">
+                                                        <Border Style="{StaticResource PhotoStyle}"
+                                                                Background="{x:Bind local:ReviewVisuals.PhotoTint(Id, 0)}">
+                                                            <FontIcon Glyph="&#xEB9F;"
+                                                                      FontSize="18"
+                                                                      Foreground="{x:Bind local:ReviewVisuals.PhotoBrush(Id, 0)}" />
+                                                        </Border>
+                                                        <Border Style="{StaticResource PhotoStyle}"
+                                                                Background="{x:Bind local:ReviewVisuals.PhotoTint(Id, 1)}"
+                                                                Visibility="{x:Bind HasSecondPhoto}">
+                                                            <FontIcon Glyph="&#xEB9F;"
+                                                                      FontSize="18"
+                                                                      Foreground="{x:Bind local:ReviewVisuals.PhotoBrush(Id, 1)}" />
+                                                        </Border>
+                                                        <Border Style="{StaticResource PhotoStyle}"
+                                                                Background="{x:Bind local:ReviewVisuals.PhotoTint(Id, 2)}"
+                                                                Visibility="{x:Bind HasThirdPhoto}">
+                                                            <FontIcon Glyph="&#xEB9F;"
+                                                                      FontSize="18"
+                                                                      Foreground="{x:Bind local:ReviewVisuals.PhotoBrush(Id, 2)}" />
+                                                        </Border>
+                                                    </StackPanel>
+
+                                                    <Grid Margin="0,10,0,2"
+                                                          ColumnSpacing="10"
+                                                          Visibility="{x:Bind HasReply, Mode=OneWay}">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="3" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border CornerRadius="1.5"
+                                                                Background="{ThemeResource AccentFillColorDefaultBrush}" />
+                                                        <StackPanel Grid.Column="1"
+                                                                    Spacing="2">
+                                                            <TextBlock Text="Reply from the seller"
+                                                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                            <TextBlock Text="{x:Bind Reply, Mode=OneWay}"
+                                                                       TextWrapping="Wrap"
+                                                                       MaxLines="2"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
+                                                    </Grid>
+
+                                                    <HyperlinkButton Margin="-11,4,0,-6"
+                                                                     Visibility="{x:Bind NeedsReply, Mode=OneWay}"
+                                                                     Click="OnReplyClicked">
+                                                        <StackPanel Orientation="Horizontal"
+                                                                    Spacing="6">
+                                                            <FontIcon Glyph="&#xE97A;"
+                                                                      FontSize="12" />
+                                                            <TextBlock Text="Reply" />
+                                                        </StackPanel>
+                                                    </HyperlinkButton>
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </tv:TableViewTemplateColumn.CellTemplate>
+                                </tv:TableViewTemplateColumn>
+
+                                <tv:TableViewTemplateColumn Header="Product"
+                                                            Width="170"
+                                                            CanSort="True"
+                                                            SortMemberPath="Product">
+                                    <tv:TableViewTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="local:ProductReview">
+                                            <StackPanel Margin="12,10,12,6">
+                                                <TextBlock Text="{x:Bind Product}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{x:Bind Variant}"
+                                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </tv:TableViewTemplateColumn.CellTemplate>
+                                </tv:TableViewTemplateColumn>
+
+                                <tv:TableViewTemplateColumn Header="Status"
+                                                            Width="130"
+                                                            CanSort="True"
+                                                            SortMemberPath="Status">
+                                    <tv:TableViewTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="local:ProductReview">
+                                            <Grid Height="32"
+                                                  Margin="12,10">
+                                                <Border CornerRadius="11"
+                                                        Padding="8,2,10,3"
+                                                        VerticalAlignment="Center"
+                                                        HorizontalAlignment="Left"
+                                                        Background="{x:Bind local:ReviewVisuals.StatusTint(Status), Mode=OneWay}">
+                                                    <StackPanel Orientation="Horizontal"
+                                                                Spacing="6">
+                                                        <Ellipse Width="6"
+                                                                 Height="6"
+                                                                 Fill="{x:Bind local:ReviewVisuals.StatusBrush(Status), Mode=OneWay}" />
+                                                        <TextBlock Text="{x:Bind Status, Mode=OneWay}"
+                                                                   FontSize="12" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </tv:TableViewTemplateColumn.CellTemplate>
+                                </tv:TableViewTemplateColumn>
+                            </tv:TableView.Columns>
+                        </tv:TableView>
+                    </Grid>
+                </Border>
+            </controls:SamplePresenter.Example>
+            <controls:SamplePresenter.Options>
+                <StackPanel Spacing="16"
+                            MinWidth="220"
+                            MaxWidth="260">
+                    <RadioButtons x:Name="rowSizing"
+                                  Header="Row sizing"
+                                  SelectedIndex="0"
+                                  SelectionChanged="OnRowSizingChanged">
+                        <RadioButton AutomationProperties.Name="Fit content (default)">
+                            <StackPanel>
+                                <TextBlock Text="Fit content (default)" />
+                                <TextBlock Text="Nothing to set: every row is as tall as its review."
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton AutomationProperties.Name="Limit tall rows">
+                            <StackPanel>
+                                <TextBlock Text="Limit tall rows" />
+                                <TextBlock Text="RowMaxHeight: long reviews end in an ellipsis."
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton AutomationProperties.Name="One line each">
+                            <StackPanel>
+                                <TextBlock Text="One line each" />
+                                <TextBlock Text="RowHeight: the same height for every row."
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </RadioButton>
+                    </RadioButtons>
+
+                    <ComboBox x:Name="itemCounts"
+                              Header="Reviews"
+                              HorizontalAlignment="Stretch"
+                              SelectionChanged="OnItemCountChanged" />
+
+                    <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                            CornerRadius="4"
+                            Padding="12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Realized rows"
+                                       FontWeight="SemiBold" />
+                            <TextBlock>
+                                <Run Text="Count:" />
+                                <Run x:Name="realizedRowsRun" />
+                            </TextBlock>
+                            <TextBlock>
+                                <Run Text="Shortest:" />
+                                <Run x:Name="shortestRowRun" />
+                            </TextBlock>
+                            <TextBlock>
+                                <Run Text="Tallest:" />
+                                <Run x:Name="tallestRowRun" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </controls:SamplePresenter.Options>
+        </controls:SamplePresenter>
+    </Grid>
+</Page>
