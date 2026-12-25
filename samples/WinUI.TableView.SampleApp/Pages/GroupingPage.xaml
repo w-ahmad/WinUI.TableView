@@ -6,88 +6,72 @@
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:tv="using:WinUI.TableView"
       xmlns:controls="using:WinUI.TableView.SampleApp.Controls"
-      xmlns:helpers="using:WinUI.TableView.SampleApp.Helpers"
       d:DataContext="{d:DesignInstance Type=local:ExampleViewModel}"
-      mc:Ignorable="d">
+      mc:Ignorable="d"
+      DataContextChanged="OnDataContextChanged">
 
     <Grid>
         <controls:SamplePresenter Header="Grouping"
-                                  Description="Group a column via its options button (try Department or Gender), then use the buttons to add, insert, move, and delete items - a way to check those operations keep group headers, counts, and order correct. Groups sort by key by default; toggle 'Sort Groups by Count' below (or the same option in a grouped column's own flyout) to show the biggest group first instead. Turn on ShowRowNumbers and collapse a group to see row numbers stay real instead of renumbering the rows still visible.">
+                                  Description="Rows are grouped under collapsible headers by one or more columns. Pick a grouping on the right, or group by any column from its options menu.">
             <controls:SamplePresenter.Example>
                 <tv:TableView x:Name="tableView"
                               ItemsSource="{Binding Items}"
-                              SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
                               AutoGenerateColumns="False"
-                              SelectionMode="Single"
-                              DataContextChanged="OnDataContextChanged">
+                              DefaultGroupState="Expanded"
+                              AreStickyGroupHeadersEnabled="True">
                     <tv:TableView.Columns>
                         <tv:TableViewNumberColumn Header="Id"
-                                                  Width="70"
+                                                  Width="80"
                                                   Binding="{Binding Id}" />
                         <tv:TableViewTextColumn Header="Full Name"
-                                                Width="150"
+                                                Width="180"
                                                 Binding="{Binding FullName}" />
                         <tv:TableViewTextColumn Header="Department"
-                                                Width="150"
+                                                Width="180"
                                                 Binding="{Binding Department}" />
-                        <tv:TableViewTextColumn Header="Gender"
-                                                Width="120"
-                                                Binding="{Binding Gender}" />
+                        <tv:TableViewTextColumn Header="Designation"
+                                                Width="180"
+                                                Binding="{Binding Designation}" />
+                        <tv:TableViewCheckBoxColumn Header="Is Active"
+                                                    Width="110"
+                                                    Binding="{Binding IsActive}" />
                     </tv:TableView.Columns>
                 </tv:TableView>
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
                 <StackPanel Spacing="16">
-                    <ComboBox x:Name="newItemDepartment"
-                              Header="New item's department"
+                    <ComboBox x:Name="groupBy"
+                              Header="Group by"
                               HorizontalAlignment="Stretch"
-                              SelectedIndex="0">
-                        <x:String>Sales</x:String>
-                        <x:String>Engineering</x:String>
-                        <x:String>Support</x:String>
-                        <x:String>Marketing</x:String>
+                              SelectedIndex="0"
+                              SelectionChanged="OnGroupByChanged">
+                        <x:String>Department</x:String>
+                        <x:String>Designation</x:String>
+                        <x:String>Department, then designation</x:String>
+                        <x:String>None</x:String>
                     </ComboBox>
 
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="Add / insert"
-                                   Style="{StaticResource CaptionTextBlockStyle}" />
-                        <StackPanel Orientation="Horizontal"
-                                    Spacing="8">
-                            <Button Content="Add at end"
-                                    Click="OnAddClicked" />
-                            <Button Content="Insert at top"
-                                    Click="OnInsertAtTopClicked" />
-                            <Button Content="Insert before selected"
-                                    Click="OnInsertBeforeSelectedClicked" />
-                        </StackPanel>
-                    </StackPanel>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button Content="Expand all"
+                                HorizontalAlignment="Stretch"
+                                Click="OnExpandAllClicked" />
+                        <Button Grid.Column="1"
+                                Content="Collapse all"
+                                HorizontalAlignment="Stretch"
+                                Click="OnCollapseAllClicked" />
+                    </Grid>
 
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="Move / delete selected"
-                                   Style="{StaticResource CaptionTextBlockStyle}" />
-                        <StackPanel Orientation="Horizontal"
-                                    Spacing="8">
-                            <Button Content="Move up"
-                                    Click="OnMoveUpClicked" />
-                            <Button Content="Move down"
-                                    Click="OnMoveDownClicked" />
-                            <Button Content="Delete"
-                                    Click="OnDeleteSelectedClicked" />
-                        </StackPanel>
-                    </StackPanel>
-
-                    <Button Content="Reset data"
-                            HorizontalAlignment="Stretch"
-                            Click="OnResetClicked" />
-
-                    <Button Content="Group by last name"
-                            HorizontalAlignment="Stretch"
-                            Click="OnToggleLastNameGroupClicked" />
-
-                    <ComboBox Header="DefaultGroupState"
-                              HorizontalAlignment="Stretch"
-                              SelectedItem="{Binding DefaultGroupState, Mode=TwoWay, ElementName=tableView}"
-                              ItemsSource="{helpers:EnumValues Type=tv:TableViewGroupState}" />
+                    <ToggleSwitch x:Name="largestFirst"
+                                  Header="Largest groups first"
+                                  Toggled="OnLargestFirstToggled" />
+                    <ToggleSwitch Header="AreStickyGroupHeadersEnabled"
+                                  OnContent="True"
+                                  OffContent="False"
+                                  IsOn="{Binding AreStickyGroupHeadersEnabled, Mode=TwoWay, ElementName=tableView}" />
                     <ToggleSwitch Header="ShowGroupExpandCollapseButton"
                                   OnContent="True"
                                   OffContent="False"
@@ -96,35 +80,30 @@
                                   OnContent="True"
                                   OffContent="False"
                                   IsOn="{Binding ShowRowNumbers, Mode=TwoWay, ElementName=tableView}" />
-                    <ToggleSwitch Header="AreStickyGroupHeadersEnabled"
-                                  OnContent="True"
-                                  OffContent="False"
-                                  IsOn="{Binding AreStickyGroupHeadersEnabled, Mode=TwoWay, ElementName=tableView}" />
-                    <ToggleSwitch x:Name="sortGroupsByCount"
-                                  Header="Sort Groups by Count"
-                                  OnContent="True"
-                                  OffContent="False"
-                                  Toggled="OnSortGroupsByCountToggled" />
-
-                    <InfoBar IsOpen="True"
-                             IsClosable="False"
-                             Title="State">
-                        <StackPanel Spacing="8"
-                                    Padding="0,0,0,12">
-                            <TextBlock>
-                                <Run Text="Item count:" />
-                                <Run FontWeight="Bold"
-                                     Text="{x:Bind ViewModel.Items.Count, Mode=OneWay}" />
-                            </TextBlock>
-                            <TextBlock>
-                                <Run Text="Selected Id:" />
-                                <Run FontWeight="Bold"
-                                     Text="{Binding SelectedItem.Id}" />
-                            </TextBlock>
-                        </StackPanel>
-                    </InfoBar>
+                    <TextBlock Text="Row numbers count every row, so they stay the same when a group is collapsed."
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
                 </StackPanel>
             </controls:SamplePresenter.Options>
+            <controls:SamplePresenter.Xaml>
+                <x:String xml:space="preserve">
+&lt;tv:TableView x:Name="tableView"
+              ItemsSource="{Binding Items}"
+              DefaultGroupState="Expanded"
+              AreStickyGroupHeadersEnabled="$(AreStickyGroupHeadersEnabled)"
+              ShowGroupExpandCollapseButton="$(ShowGroupExpandCollapseButton)"
+              ShowRowNumbers="$(ShowRowNumbers)" />
+                </x:String>
+            </controls:SamplePresenter.Xaml>
+            <controls:SamplePresenter.Substitutions>
+                <controls:CodeSubstitution Key="AreStickyGroupHeadersEnabled"
+                                           Value="{x:Bind tableView.AreStickyGroupHeadersEnabled, Mode=OneWay}" />
+                <controls:CodeSubstitution Key="ShowGroupExpandCollapseButton"
+                                           Value="{x:Bind tableView.ShowGroupExpandCollapseButton, Mode=OneWay}" />
+                <controls:CodeSubstitution Key="ShowRowNumbers"
+                                           Value="{x:Bind tableView.ShowRowNumbers, Mode=OneWay}" />
+            </controls:SamplePresenter.Substitutions>
         </controls:SamplePresenter>
     </Grid>
 </Page>
