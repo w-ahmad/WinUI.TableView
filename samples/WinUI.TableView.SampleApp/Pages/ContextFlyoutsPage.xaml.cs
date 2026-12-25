@@ -15,6 +15,8 @@ public sealed partial class ContextFlyoutsPage : Page
 
     private void OnCellContextFlyoutOpening(object sender, TableViewCellContextFlyoutEventArgs e)
     {
+        lastFlyout.Text = $"Cell flyout: row {e.Slot.Row + 1}, {e.Cell.Column?.Header}";
+
         if (e.Flyout is MenuFlyout flyout)
         {
             foreach (var item in flyout.Items)
@@ -44,8 +46,11 @@ public sealed partial class ContextFlyoutsPage : Page
 
     private void OnRowContextFlyoutOpening(object sender, TableViewRowContextFlyoutEventArgs e)
     {
-        moveRowUp.IsEnabled = tableView.Items.IndexOf(e.Item) > 0;
-        moveRowDown.IsEnabled = tableView.Items.IndexOf(e.Item) < tableView.Items.Count - 2;
+        var index = tableView.Items.IndexOf(e.Item);
+
+        lastFlyout.Text = $"Row flyout: row {index + 1}";
+        moveRowUp.IsEnabled = index > 0;
+        moveRowDown.IsEnabled = index < tableView.Items.Count - 1;
     }
 
     private void OnRowMenuItemClicked(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
