@@ -70,19 +70,50 @@
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
                 <StackPanel Spacing="16">
-                    <ToggleSwitch
-                     x:Name="ForceRowOrCellSelectionToggleSwitch"
-                     Header="Force Row or Cell to be selected on ContextFlyoutOpening"
-                     IsOn="True"
-                     OffContent="False"
-                     OnContent="True" />
+                    <ToggleSwitch x:Name="ForceRowOrCellSelectionToggleSwitch"
+                                  Header="Force selection on right-click"
+                                  IsOn="True"
+                                  OffContent="False"
+                                  OnContent="True" />
+                    <TextBlock Text="ForceRowOrCellSelectionOnContextRequested selects the row or cell that was right-clicked, so commands that work on the selection act on it."
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                    <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                            CornerRadius="4"
+                            Padding="12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Last flyout"
+                                       FontWeight="SemiBold" />
+                            <TextBlock x:Name="lastFlyout"
+                                       Text="Right-click a row header or a cell."
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </controls:SamplePresenter.Options>
             <controls:SamplePresenter.Xaml>
                 <x:String xml:space="preserve">
 &lt;tv:TableView x:Name="tableView"
-    ItemsSource="{Binding Items}"
-    ForceRowOrCellSelectionOnContextRequested="$(ForceRowOrCellSelect)" /&gt;
+              ItemsSource="{Binding Items}"
+              RowContextFlyoutOpening="OnRowContextFlyoutOpening"
+              CellContextFlyoutOpening="OnCellContextFlyoutOpening"
+              ForceRowOrCellSelectionOnContextRequested="$(ForceRowOrCellSelect)">
+    &lt;tv:TableView.RowContextFlyout>
+        &lt;MenuFlyout>
+            &lt;MenuFlyoutItem x:Name="copyRow" Text="Copy" Icon="Copy" Click="OnRowMenuItemClicked" />
+            &lt;MenuFlyoutItem x:Name="moveRowUp" Text="Move Up" Click="OnRowMenuItemClicked" />
+            &lt;MenuFlyoutItem x:Name="moveRowDown" Text="Move Down" Click="OnRowMenuItemClicked" />
+            &lt;MenuFlyoutItem x:Name="deleteRow" Text="Delete" Icon="Delete" Click="OnRowMenuItemClicked" />
+        &lt;/MenuFlyout>
+    &lt;/tv:TableView.RowContextFlyout>
+    &lt;tv:TableView.CellContextFlyout>
+        &lt;MenuFlyout>
+            &lt;MenuFlyoutItem x:Name="copyCell" Text="Copy" Icon="Copy" Click="OnCellMenuItemClicked" />
+            &lt;MenuFlyoutItem x:Name="deleteRow2" Text="Delete row" Icon="Delete" Click="OnCellMenuItemClicked" />
+        &lt;/MenuFlyout>
+    &lt;/tv:TableView.CellContextFlyout>
+&lt;/tv:TableView>
                 </x:String>
             </controls:SamplePresenter.Xaml>
             <controls:SamplePresenter.Substitutions>
