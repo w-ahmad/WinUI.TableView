@@ -6,21 +6,17 @@
       xmlns:local="using:WinUI.TableView.SampleApp"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:tv="using:WinUI.TableView"
-      xmlns:helpers="using:WinUI.TableView.SampleApp.Helpers"
       d:DataContext="{d:DesignInstance Type=local:ExampleViewModel}"
       mc:Ignorable="d"
       DataContextChanged="OnDataContextChanged">
 
     <Grid>
         <controls:SamplePresenter Header="Column Reorder"
-                                  Description="Drag a column header to move the column. Drop it on another header to reorder, or back on its own slot to leave it where it was. Resizing a column afterwards keeps its cells aligned with the header.">
+                                  Description="Drag a column header to move its column. The ColumnReordering event can refuse a move, and the Order property of a column sets its place in code.">
             <controls:SamplePresenter.Example>
                 <tv:TableView x:Name="tableView"
                               ItemsSource="{Binding Items}"
-                              GridLinesVisibility="All"
-                              HeaderGridLinesVisibility="All"
                               CanReorderColumns="{x:Bind canReorderColumns.IsOn, Mode=OneWay}"
-                              CanResizeColumns="{x:Bind canResizeColumns.IsOn, Mode=OneWay}"
                               ColumnReordering="OnColumnReordering"
                               ColumnReordered="OnColumnReordered"
                               AutoGeneratingColumn="{x:Bind local:ExampleModelColumnsHelper.OnAutoGeneratingColumns}" />
@@ -28,39 +24,50 @@
             <controls:SamplePresenter.Options>
                 <StackPanel Spacing="16">
                     <ToggleSwitch x:Name="canReorderColumns"
-                                  Header="Can Reorder Columns"
+                                  Header="CanReorderColumns"
+                                  OnContent="True"
+                                  OffContent="False"
                                   IsOn="True" />
-                    <ToggleSwitch x:Name="canResizeColumns"
-                                  Header="Can Resize Columns"
+                    <ToggleSwitch x:Name="keepIdFirst"
+                                  Header="Keep Id first"
                                   IsOn="True" />
-                    <ComboBox x:Name="columnResizeMode"
-                              HorizontalAlignment="Stretch"
-                              Header="Column Resize Mode"
-                              SelectedItem="{Binding ColumnResizeMode, Mode=TwoWay, ElementName=tableView}"
-                              ItemsSource="{helpers:EnumValues Type=tv:TableViewColumnResizeMode}" />
-                    <TextBlock x:Name="lastReorder"
-                               Text="No column moved yet."
-                               TextWrapping="Wrap"
-                               MaxWidth="200" />
+
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Order in code"
+                                   Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <Button Content="Sort columns by name"
+                                HorizontalAlignment="Stretch"
+                                Click="OnSortColumnsClicked" />
+                        <Button Content="Reset the order"
+                                HorizontalAlignment="Stretch"
+                                Click="OnResetClicked" />
+                    </StackPanel>
+
+                    <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                            CornerRadius="4"
+                            Padding="12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Last move"
+                                       FontWeight="SemiBold" />
+                            <TextBlock x:Name="lastMove"
+                                       Text="No column moved yet."
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </controls:SamplePresenter.Options>
             <controls:SamplePresenter.Xaml>
                 <x:String xml:space="preserve">
-&lt;tv:TableView ItemsSource="{Binding Items}"
-    CanReorderColumns="$(CanReorderColumns)"
-    CanResizeColumns="$(CanResizeColumns)"
-    ColumnResizeMode="$(ColumnResizeMode)"
-    ColumnReordering="OnColumnReordering"
-    ColumnReordered="OnColumnReordered" /&gt;
+&lt;tv:TableView x:Name="tableView"
+              ItemsSource="{Binding Items}"
+              CanReorderColumns="$(CanReorderColumns)"
+              ColumnReordering="OnColumnReordering"
+              ColumnReordered="OnColumnReordered" /&gt;
                 </x:String>
             </controls:SamplePresenter.Xaml>
             <controls:SamplePresenter.Substitutions>
                 <controls:CodeSubstitution Key="CanReorderColumns"
                                            Value="{x:Bind canReorderColumns.IsOn, Mode=OneWay}" />
-                <controls:CodeSubstitution Key="CanResizeColumns"
-                                           Value="{x:Bind canResizeColumns.IsOn, Mode=OneWay}" />
-                <controls:CodeSubstitution Key="ColumnResizeMode"
-                                           Value="{x:Bind columnResizeMode.SelectedItem, Mode=OneWay}" />
             </controls:SamplePresenter.Substitutions>
         </controls:SamplePresenter>
     </Grid>
