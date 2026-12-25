@@ -329,7 +329,8 @@
                                 <tv:TableViewTextColumn Header="Deal"
                                                         Width="2*"
                                                         MinWidth="160"
-                                                        Binding="{Binding Name}" />
+                                                        Binding="{Binding Name}"
+                                                        ElementStyle="{StaticResource TrimmedCellTextStyle}" />
 
                                 <tv:TableViewTemplateColumn Header="Account"
                                                             Width="1.6*"
@@ -338,9 +339,12 @@
                                                             SortMemberPath="Account">
                                     <tv:TableViewTemplateColumn.CellTemplate>
                                         <DataTemplate x:DataType="data:Deal">
-                                            <StackPanel Orientation="Horizontal"
-                                                        Spacing="10"
-                                                        Margin="12,0">
+                                            <Grid ColumnSpacing="10"
+                                                  Margin="12,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
                                                 <Border Width="24"
                                                         Height="24"
                                                         CornerRadius="12"
@@ -352,9 +356,11 @@
                                                                VerticalAlignment="Center"
                                                                HorizontalAlignment="Center" />
                                                 </Border>
-                                                <TextBlock Text="{x:Bind Account}"
+                                                <TextBlock Grid.Column="1"
+                                                           Text="{x:Bind Account}"
+                                                           TextTrimming="CharacterEllipsis"
                                                            VerticalAlignment="Center" />
-                                            </StackPanel>
+                                            </Grid>
                                         </DataTemplate>
                                     </tv:TableViewTemplateColumn.CellTemplate>
                                 </tv:TableViewTemplateColumn>
@@ -362,12 +368,14 @@
                                 <tv:TableViewTextColumn Header="Owner"
                                                         Width="1.2*"
                                                         MinWidth="110"
-                                                        Binding="{Binding Owner}" />
+                                                        Binding="{Binding Owner}"
+                                                        ElementStyle="{StaticResource TrimmedCellTextStyle}" />
 
                                 <tv:TableViewTextColumn Header="Region"
                                                         Width="1.3*"
                                                         MinWidth="120"
-                                                        Binding="{Binding Region}" />
+                                                        Binding="{Binding Region}"
+                                                        ElementStyle="{StaticResource TrimmedCellTextStyle}" />
 
                                 <tv:TableViewTemplateColumn Header="Stage"
                                                             Width="140"

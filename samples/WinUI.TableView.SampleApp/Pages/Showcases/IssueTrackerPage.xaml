@@ -202,10 +202,11 @@
                             <tv:TableViewTextColumn Header="Title"
                                                     Width="*"
                                                     MinWidth="200"
-                                                    Binding="{Binding Title, Mode=TwoWay}" />
+                                                    Binding="{Binding Title, Mode=TwoWay}"
+                                                    ElementStyle="{StaticResource TrimmedCellTextStyle}" />
 
                             <tv:TableViewTemplateColumn Header="Labels"
-                                                        Width="160"
+                                                        Width="184"
                                                         IsReadOnly="True">
                                 <tv:TableViewTemplateColumn.CellTemplate>
                                     <DataTemplate x:DataType="data:WorkItem">
