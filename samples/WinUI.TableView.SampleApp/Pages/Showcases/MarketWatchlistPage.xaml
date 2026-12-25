@@ -107,10 +107,16 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="{x:Bind Company}"
-                                                   Style="{StaticResource CaptionTextBlockStyle}"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.ColumnSpan="2"
+                                               Text="{x:Bind Company}"
+                                               TextWrapping="NoWrap"
+                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <StackPanel Grid.Row="1">
                                         <TextBlock Text="{x:Bind data:Format.Price(Price), Mode=OneWay}"
                                                    FontSize="22"
                                                    FontWeight="SemiBold" />
@@ -126,7 +132,8 @@
                                             </TextBlock>
                                         </StackPanel>
                                     </StackPanel>
-                                    <Polyline Grid.Column="1"
+                                    <Polyline Grid.Row="1"
+                                              Grid.Column="1"
                                               Width="96"
                                               Height="26"
                                               StrokeThickness="1.5"
