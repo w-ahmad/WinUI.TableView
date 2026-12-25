@@ -88,13 +88,6 @@ public static class DataFaker
     // Genders
     private static readonly string[] Genders = ["Male", "Female", "Non-binary", "Genderfluid", "Agender", "Bigender", "Genderqueer", "Two-Spirit", "Prefer not to say"];
 
-    // Avatar images (using placeholder service URLs)
-    private static readonly string[] AvatarSeeds =
-    [
-        "avatar1", "avatar2", "avatar3", "avatar4", "avatar5",
-        "avatar6", "avatar7", "avatar8", "avatar9", "avatar10"
-    ];
-
     public static string FirstName()
     {
         return FirstNames[_random.Next(FirstNames.Length)];
@@ -175,13 +168,6 @@ public static class DataFaker
         var state = States[_random.Next(States.Length)];
         var zip = _random.Next(10000, 99999);
         return $"{streetNumber} {streetName} {suffix}, {city}, {state} {zip}";
-    }
-
-    public static string Avatar()
-    {
-        var seed = AvatarSeeds[_random.Next(AvatarSeeds.Length)];
-        var id = _random.Next(1, 100);
-        return $"https://api.dicebear.com/7.x/avataaars/png?seed={seed}{id}";
     }
 
     public static string ZipCode()

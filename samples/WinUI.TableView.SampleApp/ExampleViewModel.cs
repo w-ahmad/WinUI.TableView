@@ -44,8 +44,7 @@ public partial class ExampleViewModel : ObservableObject
                     ActiveAt = DataFaker.TimeOfDay(),
                     Department = DataFaker.Department(),
                     Designation = DataFaker.JobTitle(),
-                    Address = DataFaker.Address(),
-                    Avatar = DataFaker.Avatar()
+                    Address = DataFaker.Address()
                 });
             }
         });
