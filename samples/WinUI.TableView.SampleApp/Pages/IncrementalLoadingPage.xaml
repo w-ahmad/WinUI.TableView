@@ -6,94 +6,101 @@
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:tv="using:WinUI.TableView"
       xmlns:controls="using:WinUI.TableView.SampleApp.Controls"
+      DataContextChanged="OnDataContextChanged"
       mc:Ignorable="d">
 
     <Grid>
         <controls:SamplePresenter Header="Incremental Loading"
-                                  Description="TableView supports incremental loading when the items source implements ISupportIncrementalLoading. More items are fetched automatically as the user scrolls toward the end of the list.">
+                                  Description="Give the table an items source that implements ISupportIncrementalLoading, and it asks for the next page as you scroll toward the end. Here a page of 50 people takes 750 ms to arrive.">
             <controls:SamplePresenter.Example>
                 <tv:TableView x:Name="tableView"
                               IsReadOnly="True"
                               IncrementalLoadingTrigger="Edge"
                               IncrementalLoadingThreshold="2"
-                              DataFetchSize="3" />
+                              DataFetchSize="3"
+                              AutoGeneratingColumn="{x:Bind local:ExampleModelColumnsHelper.OnAutoGeneratingColumns}" />
             </controls:SamplePresenter.Example>
 
             <controls:SamplePresenter.Options>
                 <StackPanel Spacing="16">
-                    <ProgressBar x:Name="loadingBar"
-                                 IsIndeterminate="True"
-                                 Visibility="Collapsed" />
-                    <TextBlock>
-                        <Run Text="Loaded items:" />
-                        <Run x:Name="loadedCountRun"
-                             Text="0" />
-                    </TextBlock>
-                    <TextBlock>
-                        <Run Text="Has more items:" />
-                        <Run x:Name="hasMoreItemsRun"
-                             Text="True" />
-                    </TextBlock>
+                    <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                            CornerRadius="4"
+                            Padding="12">
+                        <StackPanel Spacing="8">
+                            <TextBlock x:Name="loadedText"
+                                       FontWeight="SemiBold" />
+                            <ProgressBar x:Name="loadedBar"
+                                         AutomationProperties.Name="People loaded" />
+                            <TextBlock x:Name="stateText"
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                    <Button Content="Start over"
+                            HorizontalAlignment="Stretch"
+                            Click="OnStartOverClicked" />
+                    <NumberBox Header="DataFetchSize"
+                               Minimum="1"
+                               Maximum="10"
+                               SpinButtonPlacementMode="Inline"
+                               Value="{Binding DataFetchSize, Mode=TwoWay, ElementName=tableView}" />
+                    <NumberBox Header="IncrementalLoadingThreshold"
+                               Minimum="0"
+                               Maximum="10"
+                               SpinButtonPlacementMode="Inline"
+                               Value="{Binding IncrementalLoadingThreshold, Mode=TwoWay, ElementName=tableView}" />
+                    <TextBlock Text="Both count in screens of rows: how much to ask for, and how close to the end to ask for it."
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
                 </StackPanel>
             </controls:SamplePresenter.Options>
 
             <controls:SamplePresenter.Xaml>
                 <x:String xml:space="preserve">
 &lt;tv:TableView x:Name="tableView"
-    IsReadOnly="True"
-    IncrementalLoadingTrigger="Edge"
-    IncrementalLoadingThreshold="2"
-    DataFetchSize="3">
-    &lt;tv:TableView.Columns>
-    ............
-    &lt;/tv:TableView.Columns>
-&lt;/tv:TableView>
+              IncrementalLoadingTrigger="Edge"
+              IncrementalLoadingThreshold="$(IncrementalLoadingThreshold)"
+              DataFetchSize="$(DataFetchSize)" /&gt;
                 </x:String>
             </controls:SamplePresenter.Xaml>
 
             <controls:SamplePresenter.CSharp>
                 <x:String xml:space="preserve">
-public partial class IncrementalLoadingSource : ObservableCollection&lt;ExampleModel>, ISupportIncrementalLoading
+// ObservableCollection + ISupportIncrementalLoading is all the table needs.
+public partial class PeopleSource : ObservableCollection&lt;ExampleModel>, ISupportIncrementalLoading
 {
-    private const uint PageSize = 50;
-    private const uint MaxItemsCount = 10_000;
-    private const int SimulatedDelayMs = 750;
-    private int _nextId = 1;
-    
-    public event EventHandler&lt;bool>? LoadingStateChanged;
-    
-    public bool HasMoreItems => Count &lt; MaxItemsCount;
-    
+    private int _page;
+
+    public bool HasMoreItems { get; private set; } = true;
+
     public IAsyncOperation&lt;LoadMoreItemsResult> LoadMoreItemsAsync(uint count)
     {
         return AsyncInfo.Run(async cancellationToken =>
         {
-            LoadingStateChanged?.Invoke(this, true);
-    
-            try
+            var people = await _service.GetPeopleAsync(_page++, cancellationToken);
+
+            foreach (var person in people)
             {
-                // Simulate fetching a page of data from a remote service.
-                await Task.Delay(SimulatedDelayMs, cancellationToken);
-    
-                for (var i = 0; i &lt; PageSize; i++)
-                {
-                    Add(CreateItem());
-                }
-    
-                return new LoadMoreItemsResult { Count = PageSize };
+                Add(person);
             }
-            finally
-            {
-                LoadingStateChanged?.Invoke(this, false);
-            }
+
+            HasMoreItems = people.Count > 0;
+
+            return new LoadMoreItemsResult { Count = (uint)people.Count };
         });
     }
 }
 
-// Set the items source
-tableView.ItemsSource = new IncrementalLoadingSource();
+tableView.ItemsSource = new PeopleSource();
                 </x:String>
             </controls:SamplePresenter.CSharp>
+            <controls:SamplePresenter.Substitutions>
+                <controls:CodeSubstitution Key="IncrementalLoadingThreshold"
+                                           Value="{x:Bind tableView.IncrementalLoadingThreshold, Mode=OneWay}" />
+                <controls:CodeSubstitution Key="DataFetchSize"
+                                           Value="{x:Bind tableView.DataFetchSize, Mode=OneWay}" />
+            </controls:SamplePresenter.Substitutions>
         </controls:SamplePresenter>
     </Grid>
 </Page>
