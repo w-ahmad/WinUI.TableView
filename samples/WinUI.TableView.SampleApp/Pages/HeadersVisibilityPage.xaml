@@ -6,11 +6,32 @@
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:tv="using:WinUI.TableView"
       xmlns:controls="using:WinUI.TableView.SampleApp.Controls"
-      xmlns:helpers="using:WinUI.TableView.SampleApp.Helpers"
       d:DataContext="{d:DesignInstance Type=local:ExampleViewModel}"
       mc:Ignorable="d">
 
     <Grid>
+        <Grid.Resources>
+            <Style x:Key="DiagramStyle"
+                   TargetType="Grid">
+                <Setter Property="Width" Value="40" />
+                <Setter Property="Height" Value="30" />
+                <Setter Property="Margin" Value="0,3,0,0" />
+                <Setter Property="VerticalAlignment" Value="Top" />
+                <Setter Property="RowSpacing" Value="2" />
+                <Setter Property="ColumnSpacing" Value="2" />
+            </Style>
+            <Style x:Key="DiagramHeaderStyle"
+                   TargetType="Border">
+                <Setter Property="CornerRadius" Value="2" />
+                <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+            </Style>
+            <Style x:Key="DiagramCellsStyle"
+                   TargetType="Border">
+                <Setter Property="CornerRadius" Value="2" />
+                <Setter Property="Background" Value="{ThemeResource ControlStrongFillColorDisabledBrush}" />
+            </Style>
+        </Grid.Resources>
+
         <controls:SamplePresenter Header="Headers Visibility"
                                   Description="Showcasing HeadersVisibility to show or hide row and column headers. Row headers are always frozen, so they stay in place while scrolling through many columns.">
             <controls:SamplePresenter.Example>
@@ -31,15 +52,141 @@
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
                 <StackPanel Spacing="16"
-                            MinWidth="200">
-                    <ComboBox x:Name="headersVisibility"
-                              Header="Headers Visibility"
-                              HorizontalAlignment="Stretch"
-                              SelectedItem="{Binding HeadersVisibility, Mode=TwoWay, ElementName=tableView}"
-                              ItemsSource="{helpers:EnumValues Type=tv:TableViewHeadersVisibility}" />
+                            MinWidth="220"
+                            MaxWidth="300">
+                    <RadioButtons x:Name="headersVisibility"
+                                  Header="HeadersVisibility"
+                                  SelectedIndex="0"
+                                  SelectionChanged="OnHeadersVisibilityChanged">
+                        <RadioButton AutomationProperties.Name="All (default)">
+                            <Grid ColumnSpacing="12"
+                                  Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Style="{StaticResource DiagramStyle}">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="7" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.ColumnSpan="2"
+                                            Style="{StaticResource DiagramHeaderStyle}" />
+                                    <Border Grid.Row="1"
+                                            Style="{StaticResource DiagramHeaderStyle}" />
+                                    <Border Grid.Row="1"
+                                            Grid.Column="1"
+                                            Style="{StaticResource DiagramCellsStyle}" />
+                                </Grid>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="All (default)" />
+                                    <TextBlock Text="Both headers. For a matrix, where a cell needs its row and its column to make sense."
+                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </RadioButton>
+                        <RadioButton AutomationProperties.Name="Columns">
+                            <Grid ColumnSpacing="12"
+                                  Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Style="{StaticResource DiagramStyle}">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="7" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.ColumnSpan="2"
+                                            Style="{StaticResource DiagramHeaderStyle}" />
+                                    <Border Grid.Row="1"
+                                            Grid.ColumnSpan="2"
+                                            Style="{StaticResource DiagramCellsStyle}" />
+                                </Grid>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="Columns" />
+                                    <TextBlock Text="Column headers only. For lists where a column already names the row."
+                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </RadioButton>
+                        <RadioButton AutomationProperties.Name="Rows">
+                            <Grid ColumnSpacing="12"
+                                  Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Style="{StaticResource DiagramStyle}">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="7" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.RowSpan="2"
+                                            Style="{StaticResource DiagramHeaderStyle}" />
+                                    <Border Grid.Column="1"
+                                            Grid.RowSpan="2"
+                                            Style="{StaticResource DiagramCellsStyle}" />
+                                </Grid>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="Rows" />
+                                    <TextBlock Text="Row headers only. Sorting, resizing and reordering go away with the column headers."
+                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </RadioButton>
+                        <RadioButton AutomationProperties.Name="None">
+                            <Grid ColumnSpacing="12"
+                                  Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Style="{StaticResource DiagramStyle}">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="7" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.RowSpan="2"
+                                            Grid.ColumnSpan="2"
+                                            Style="{StaticResource DiagramCellsStyle}" />
+                                </Grid>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="None" />
+                                    <TextBlock Text="Cells only. For small tables whose values speak for themselves."
+                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </RadioButton>
+                    </RadioButtons>
                     <TextBlock Text="Scroll the table horizontally to see the row headers stay frozen while column headers and cells scroll."
-                               TextWrapping="Wrap"
-                               Opacity="0.7" />
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
                 </StackPanel>
             </controls:SamplePresenter.Options>
             <controls:SamplePresenter.Xaml>
