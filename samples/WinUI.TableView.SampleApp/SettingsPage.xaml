@@ -46,6 +46,26 @@
             <Setter Property="TextWrapping"
                     Value="Wrap" />
         </Style>
+
+        <!-- A full-width row of the about card that opens a page in the browser -->
+        <Style x:Key="AboutLinkStyle"
+               BasedOn="{StaticResource DefaultHyperlinkButtonStyle}"
+               TargetType="HyperlinkButton">
+            <Setter Property="HorizontalAlignment"
+                    Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment"
+                    Value="Stretch" />
+            <Setter Property="Foreground"
+                    Value="{ThemeResource TextFillColorPrimaryBrush}" />
+            <Setter Property="BorderBrush"
+                    Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness"
+                    Value="0,1,0,0" />
+            <Setter Property="CornerRadius"
+                    Value="0" />
+            <Setter Property="Padding"
+                    Value="16,10" />
+        </Style>
     </Page.Resources>
 
     <Grid x:Name="RootGrid">
@@ -122,12 +142,10 @@
                 <!--  About  -->
                 <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
                            Text="About" />
-                <Expander HorizontalAlignment="Stretch"
-                          HorizontalContentAlignment="Stretch"
-                          Padding="0">
-                    <Expander.Header>
-                        <Grid MinHeight="68"
-                              Padding="0,12"
+                <Border Padding="0"
+                        Style="{StaticResource SettingsCardBorderStyle}">
+                    <StackPanel>
+                        <Grid Padding="16"
                               ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -145,33 +163,108 @@
                             </Image>
                             <StackPanel Grid.Column="1"
                                         VerticalAlignment="Center">
-                                <TextBlock Text="WinUI.TableView Gallery" />
+                                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}"
+                                           Text="WinUI.TableView Gallery" />
                                 <TextBlock Style="{StaticResource SettingsCardDescriptionTextBlockStyle}"
-                                           Text="Samples of the features and customization of WinUI.TableView. The version is the library's." />
+                                           Text="Samples of the features and customization of WinUI.TableView, a fast data grid for WinUI and Uno Platform." />
                                 <TextBlock Margin="0,4,0,0"
                                            Style="{StaticResource SettingsCardDescriptionTextBlockStyle}"
-                                           IsTextSelectionEnabled="True"
-                                           Text="{x:Bind Version}" />
+                                           IsTextSelectionEnabled="True">
+                                    <Run Text="WinUI.TableView version:" />
+                                    <Run Text="{x:Bind Version}" />
+                                </TextBlock>
                             </StackPanel>
                         </Grid>
-                    </Expander.Header>
-                    <StackPanel>
-                        <StackPanel Padding="52,12,16,12">
-                            <TextBlock Text="Useful links" />
-                            <StackPanel Margin="-12,4,0,0"
-                                        Orientation="Vertical">
-                                <HyperlinkButton Content="GitHub repository"
-                                                 NavigateUri="https://github.com/w-ahmad/WinUI.TableView" />
-                                <HyperlinkButton Content="Sample app source"
-                                                 NavigateUri="https://github.com/w-ahmad/WinUI.TableView/tree/main/samples" />
-                                <HyperlinkButton Content="Documentation"
-                                                 NavigateUri="https://w-ahmad.dev/WinUI.TableView/" />
-                                <HyperlinkButton Content="NuGet package"
-                                                 NavigateUri="https://www.nuget.org/packages/WinUI.TableView/" />
-                            </StackPanel>
-                        </StackPanel>
+                        <HyperlinkButton Style="{StaticResource AboutLinkStyle}"
+                                         AutomationProperties.Name="Documentation"
+                                         NavigateUri="https://w-ahmad.dev/WinUI.TableView/">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="32" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon FontSize="16"
+                                          Glyph="&#xE82D;" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="Documentation" />
+                                    <TextBlock Style="{StaticResource SettingsCardDescriptionTextBlockStyle}"
+                                               Text="Guides and the API reference" />
+                                </StackPanel>
+                                <FontIcon Grid.Column="2"
+                                          FontSize="12"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                          Glyph="&#xE8A7;" />
+                            </Grid>
+                        </HyperlinkButton>
+                        <HyperlinkButton Style="{StaticResource AboutLinkStyle}"
+                                         AutomationProperties.Name="GitHub repository"
+                                         NavigateUri="https://github.com/w-ahmad/WinUI.TableView">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="32" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon FontSize="16"
+                                          Glyph="&#xE943;" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="GitHub repository" />
+                                    <TextBlock Style="{StaticResource SettingsCardDescriptionTextBlockStyle}"
+                                               Text="Source code, issues and discussions" />
+                                </StackPanel>
+                                <FontIcon Grid.Column="2"
+                                          FontSize="12"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                          Glyph="&#xE8A7;" />
+                            </Grid>
+                        </HyperlinkButton>
+                        <HyperlinkButton Style="{StaticResource AboutLinkStyle}"
+                                         AutomationProperties.Name="Sample app source"
+                                         NavigateUri="https://github.com/w-ahmad/WinUI.TableView/tree/main/samples">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="32" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon FontSize="16"
+                                          Glyph="&#xE8A5;" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="Sample app source" />
+                                    <TextBlock Style="{StaticResource SettingsCardDescriptionTextBlockStyle}"
+                                               Text="The code of every page in this app" />
+                                </StackPanel>
+                                <FontIcon Grid.Column="2"
+                                          FontSize="12"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                          Glyph="&#xE8A7;" />
+                            </Grid>
+                        </HyperlinkButton>
+                        <HyperlinkButton Style="{StaticResource AboutLinkStyle}"
+                                         AutomationProperties.Name="NuGet package"
+                                         NavigateUri="https://www.nuget.org/packages/WinUI.TableView/">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="32" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon FontSize="16"
+                                          Glyph="&#xE7B8;" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="NuGet package" />
+                                    <TextBlock Style="{StaticResource SettingsCardDescriptionTextBlockStyle}"
+                                               Text="Add WinUI.TableView to your project" />
+                                </StackPanel>
+                                <FontIcon Grid.Column="2"
+                                          FontSize="12"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                          Glyph="&#xE8A7;" />
+                            </Grid>
+                        </HyperlinkButton>
                     </StackPanel>
-                </Expander>
+                </Border>
             </StackPanel>
         </ScrollViewer>
     </Grid>
