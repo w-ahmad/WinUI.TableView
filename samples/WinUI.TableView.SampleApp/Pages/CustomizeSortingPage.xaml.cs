@@ -5,68 +5,126 @@ namespace WinUI.TableView.SampleApp.Pages;
 
 public sealed partial class CustomizeSortingPage : Page
 {
+    private const int PageSize = 50;
+    private CancellationTokenSource? _request;
+
     public CustomizeSortingPage()
     {
         InitializeComponent();
+        Reset();
     }
 
-    private void OnDataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
-    {
-        if (DataContext is not ExampleViewModel viewModel) return;
+    private bool SortsOnServer => sortMode.SelectedIndex == 0;
 
-        viewModel.Items = new(ExampleViewModel.ItemsList.Take(20));
-    }
-
-    private void OnTableViewSorting(object sender, TableViewSortingEventArgs e)
+    private void OnSortModeChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (e.Column is not null && DataContext is ExampleViewModel viewModel)
+        if (lastSort is not null)
         {
-            var sd = e.Column.SortDirection;
-            tableView.ClearAllSorting();
-            e.Column.SortDirection = GetNextSortDirection(sd);
-
-            var header = (string)e.Column.Header;
-
-            viewModel.Items = e.Column.SortDirection switch
-            {
-                SortDirection.Ascending => new(ExampleViewModel.ItemsList.OrderBy(x => GetValue(x, header)).Take(20)),
-                SortDirection.Descending => new(ExampleViewModel.ItemsList.OrderByDescending(x => GetValue(x, header)).Take(20)),
-                _ => new(ExampleViewModel.ItemsList.Take(20)),
-            };
+            Reset();
         }
+    }
+
+    private void Reset()
+    {
+        tableView.ClearAllSorting();
+        tableView.ItemsSource = PeopleServer.GetPeople(null, false, PageSize);
+        lastSort.Text = "Not sorted yet.";
+    }
+
+    private async void OnSorting(object? sender, TableViewSortingEventArgs e)
+    {
+        if (!SortsOnServer && e.Column.Header is not "Email") return;
 
         e.Handled = true;
 
-        static object? GetValue(ExampleModel item, string header) => header switch
+        SortDirection? direction = e.Column.SortDirection switch
         {
-            "First Name" => item.FirstName,
-            "Last Name" => item.LastName,
-            "Email" => item.Email,
-            "Gender" => item.Gender,
-            "Dob" => item.Dob,
-            "Id" or _ => (object)item.Id,
-        };
-    }
-
-    private SortDirection? GetNextSortDirection(SortDirection? sortDirection)
-    {
-        return sortDirection switch
-        {
+            null => SortDirection.Ascending,
             SortDirection.Ascending => SortDirection.Descending,
-            SortDirection.Descending => null,
-            _ => SortDirection.Ascending,
+            _ => null
         };
+
+        tableView.ClearAllSorting();
+        e.Column.SortDirection = direction;
+
+        if (SortsOnServer)
+        {
+            await LoadAsync(direction is null ? null : (string)e.Column.Header, direction is SortDirection.Descending);
+        }
+        else if (direction is { } emailDirection)
+        {
+            tableView.SortDescriptions.Add(new SortDescription(nameof(ExampleModel.Email), emailDirection, valueDelegate: GetDomain));
+            lastSort.Text = $"Email domain, {emailDirection}";
+        }
     }
 
-    private void OnTableViewClearSorting(object sender, TableViewClearSortingEventArgs e)
+    private async void OnClearSorting(object? sender, TableViewClearSortingEventArgs e)
     {
-        if (e.Column is not null)
+        if (!SortsOnServer) return;
+
+        e.Handled = true;
+        tableView.ClearAllSorting();
+        await LoadAsync(null, false);
+    }
+
+    private async Task LoadAsync(string? sortBy, bool descending)
+    {
+        _request?.Cancel();
+        var request = _request = new CancellationTokenSource();
+
+        lastSort.Text = sortBy is null
+            ? $"GET people?top={PageSize}"
+            : $"GET people?top={PageSize}&sort={sortBy}{(descending ? "&desc" : "")}";
+        loading.Visibility = Visibility.Visible;
+
+        try
         {
-            e.Column.SortDirection = null;
+            tableView.ItemsSource = await PeopleServer.GetPeopleAsync(sortBy, descending, PageSize, request.Token);
+            loading.Visibility = Visibility.Collapsed;
         }
-        else
+        catch (OperationCanceledException)
         {
-            tableView.ClearAllSorting();
         }
+    }
+
+    private static object? GetDomain(object? item)
+    {
+        var email = (item as ExampleModel)?.Email;
+
+        return email?[(email.IndexOf('@') + 1)..];
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        _request?.Cancel();
+    }
+}
+
+/// <summary>
+/// Stands in for a web service that sorts 1,000 people and returns the first ones.
+/// </summary>
+public static class PeopleServer
+{
+    public static async Task<List<ExampleModel>> GetPeopleAsync(string? sortBy, bool descending, int count, CancellationToken token)
+    {
+        await Task.Delay(500, token);
+
+        return GetPeople(sortBy, descending, count);
+    }
+
+    public static List<ExampleModel> GetPeople(string? sortBy, bool descending, int count)
+    {
+        Func<ExampleModel, object?> key = sortBy switch
+        {
+            "First Name" => person => person.FirstName,
+            "Last Name" => person => person.LastName,
+            "Email" => person => person.Email,
+            "Dob" => person => person.Dob,
+            _ => person => person.Id
+        };
+
+        var people = ExampleViewModel.ItemsList;
+
+        return [.. (descending ? people.OrderByDescending(key) : people.OrderBy(key)).Take(count)];
     }
 }

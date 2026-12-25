@@ -98,7 +98,7 @@ public static class SampleCatalog
         new("Sorting", "", typeof(SortingPage),
             "Single and multi-column sorting from the column headers."),
         new("Custom Sorting", "", typeof(CustomizeSortingPage),
-            "Take over the Sorting event to sort on the server or with your own comparer."),
+            "Take over the Sorting event to sort on a server or by another value than the one shown."),
         new("Filtering", "", typeof(FilteringPage),
             "Excel-like filter flyouts on every column header."),
         new("Customize Filter Flyout", "", typeof(CustomizeFilterPage),
