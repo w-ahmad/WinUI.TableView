@@ -144,7 +144,7 @@ public static class SampleCatalog
         new("Custom Columns", "", typeof(CustomColumnsPage),
             "Write your own column types, such as a rating and a progress column with a slider editor, and reuse them in any table.") { AddedIn = "2.0", Folder = CustomizationFolder },
         new("Group Header Templates", "", typeof(GroupHeaderTemplatesPage),
-            "Replace the group header content and restyle its container with GroupStyle.") { AddedIn = "2.0", Folder = CustomizationFolder },
+            "Replace what group headers show with a GroupStyle, and restyle the header row around it.") { AddedIn = "2.0", Folder = CustomizationFolder },
         new("Theme Resources", "", typeof(ThemeResourcesPage),
             "Lightweight styling: recolor rows, selection, headers and grid lines by overriding resources.") { AddedIn = "2.0", Folder = CustomizationFolder },
         new("Conditional Cell Styling", "", typeof(ConditionalStylingPage),

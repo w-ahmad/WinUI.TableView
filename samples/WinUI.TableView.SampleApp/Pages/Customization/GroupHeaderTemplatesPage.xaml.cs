@@ -43,7 +43,7 @@ public sealed partial class GroupHeaderTemplatesPage : Page
                 tableView.DefaultGroupStyle = (GroupStyle)Resources["BadgeGroupStyle"];
                 break;
             case 1:
-                tableView.DefaultGroupStyle = (GroupStyle)Resources["BannerGroupStyle"];
+                tableView.DefaultGroupStyle = (GroupStyle)Resources["CapitalsGroupStyle"];
                 break;
             default:
                 tableView.ClearValue(TableView.DefaultGroupStyleProperty);

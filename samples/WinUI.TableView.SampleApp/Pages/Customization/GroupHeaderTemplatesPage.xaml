@@ -38,8 +38,8 @@
             </GroupStyle.HeaderTemplate>
         </GroupStyle>
 
-        <!--  Header content and container: HeaderContainerStyle styles the TableViewGroupHeaderRow itself  -->
-        <GroupStyle x:Key="BannerGroupStyle">
+        <!--  Header content: the key in capitals, with the count at the end of the row  -->
+        <GroupStyle x:Key="CapitalsGroupStyle">
             <GroupStyle.HeaderTemplate>
                 <DataTemplate x:DataType="tv:TableViewGroupInfo">
                     <Grid>
@@ -54,20 +54,13 @@
                     </Grid>
                 </DataTemplate>
             </GroupStyle.HeaderTemplate>
-            <GroupStyle.HeaderContainerStyle>
-                <Style TargetType="tv:TableViewGroupHeaderRow">
-                    <Setter Property="MinHeight" Value="36" />
-                    <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
-                    <Setter Property="Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
-                </Style>
-            </GroupStyle.HeaderContainerStyle>
         </GroupStyle>
     </Page.Resources>
 
     <Grid>
         <controls:SamplePresenter x:Name="presenter"
                                   Header="Group Header Templates"
-                                  Description="A GroupStyle decides how group headers look: HeaderTemplate replaces the content and HeaderContainerStyle restyles the header row around it.">
+                                  Description="The HeaderTemplate of a GroupStyle replaces what a group header shows. An implicit TableViewGroupHeaderRow style in the table's resources restyles the header row itself: here it is taller and has a tint of the accent color.">
             <controls:SamplePresenter.Example>
                 <tv:TableView x:Name="tableView"
                               ItemsSource="{Binding Items}"
@@ -75,6 +68,18 @@
                               IsReadOnly="True"
                               DefaultGroupState="Expanded"
                               DefaultGroupStyle="{StaticResource BadgeGroupStyle}">
+                    <tv:TableView.Resources>
+                        <!--  Styles every group header row of this table  -->
+                        <Style TargetType="tv:TableViewGroupHeaderRow">
+                            <Setter Property="MinHeight" Value="44" />
+                            <Setter Property="Background">
+                                <Setter.Value>
+                                    <SolidColorBrush Color="{ThemeResource SystemAccentColor}"
+                                                     Opacity="0.18" />
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </tv:TableView.Resources>
                     <tv:TableView.Columns>
                         <tv:TableViewNumberColumn Header="Id"
                                                   Width="90"
@@ -98,11 +103,11 @@
             <controls:SamplePresenter.Options>
                 <StackPanel Spacing="16">
                     <RadioButtons x:Name="groupStyle"
-                                  Header="Group style"
+                                  Header="Header template"
                                   SelectedIndex="0"
                                   SelectionChanged="OnGroupStyleChanged">
                         <x:String>Badge</x:String>
-                        <x:String>Banner</x:String>
+                        <x:String>Capitals</x:String>
                         <x:String>Default</x:String>
                     </RadioButtons>
                     <ComboBox x:Name="groupBy"
@@ -152,8 +157,8 @@
         &lt;/GroupStyle.HeaderTemplate>
     &lt;/GroupStyle>
 
-    &lt;!--  Header content and container: HeaderContainerStyle styles the TableViewGroupHeaderRow itself  -->
-    &lt;GroupStyle x:Key="BannerGroupStyle">
+    &lt;!--  Header content: the key in capitals, with the count at the end of the row  -->
+    &lt;GroupStyle x:Key="CapitalsGroupStyle">
         &lt;GroupStyle.HeaderTemplate>
             &lt;DataTemplate x:DataType="tv:TableViewGroupInfo">
                 &lt;Grid>
@@ -168,13 +173,6 @@
                 &lt;/Grid>
             &lt;/DataTemplate>
         &lt;/GroupStyle.HeaderTemplate>
-        &lt;GroupStyle.HeaderContainerStyle>
-            &lt;Style TargetType="tv:TableViewGroupHeaderRow">
-                &lt;Setter Property="MinHeight" Value="36" />
-                &lt;Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
-                &lt;Setter Property="Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
-            &lt;/Style>
-        &lt;/GroupStyle.HeaderContainerStyle>
     &lt;/GroupStyle>
 &lt;/Page.Resources>
 
@@ -183,7 +181,19 @@
               IsReadOnly="True"
               DefaultGroupState="$(DefaultGroupState)"
               AreStickyGroupHeadersEnabled="$(AreStickyGroupHeadersEnabled)"
-              DefaultGroupStyle="{StaticResource BadgeGroupStyle}" />
+              DefaultGroupStyle="{StaticResource BadgeGroupStyle}">
+    &lt;tv:TableView.Resources>
+        &lt;!--  Styles every group header row of this table  -->
+        &lt;Style TargetType="tv:TableViewGroupHeaderRow">
+            &lt;Setter Property="MinHeight" Value="44" />
+            &lt;Setter Property="Background">
+                &lt;Setter.Value>
+                    &lt;SolidColorBrush Color="{ThemeResource SystemAccentColor}" Opacity="0.18" />
+                &lt;/Setter.Value>
+            &lt;/Setter>
+        &lt;/Style>
+    &lt;/tv:TableView.Resources>
+&lt;/tv:TableView>
                 </x:String>
             </controls:SamplePresenter.Xaml>
             <controls:SamplePresenter.CSharp>
@@ -192,7 +202,7 @@
 tableView.GroupDescriptions.Add(new GroupDescription(nameof(ExampleModel.Department)));
 
 // Swap the style at any time.
-tableView.DefaultGroupStyle = (GroupStyle)Resources["BannerGroupStyle"];
+tableView.DefaultGroupStyle = (GroupStyle)Resources["CapitalsGroupStyle"];
 
 public static class GroupVisuals
 {
