@@ -1,152 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
-using WinUI.TableView.SampleApp.Showcases;
+using Windows.UI;
 
-namespace WinUI.TableView.SampleApp.Pages;
-
-public sealed partial class VariableRowHeightsPage : Page
-{
-    private const double LimitedRowHeight = 152;
-    private const double SingleLineRowHeight = 52;
-    private static readonly int[] Counts = [1_000, 10_000, 100_000];
-    private readonly DispatcherTimer _countersTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
-    private int _needsReplyCount;
-
-    public VariableRowHeightsPage()
-    {
-        InitializeComponent();
-
-        tableView.FilterDescriptions.Add(new FilterDescription(null, IsInView));
-        _countersTimer.Tick += OnCountersTimerTick;
-
-        itemCounts.ItemsSource = Counts.Select(x => x.ToString("N0")).ToArray();
-        itemCounts.SelectedIndex = 1;
-    }
-
-    private void OnLoaded(object sender, RoutedEventArgs e)
-    {
-        _countersTimer.Start();
-    }
-
-    private void OnUnloaded(object sender, RoutedEventArgs e)
-    {
-        _countersTimer.Stop();
-    }
-
-    private void OnItemCountChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (itemCounts.SelectedIndex < 0) return;
-
-        var reviews = ReviewData.Create(Counts[itemCounts.SelectedIndex]);
-        var average = reviews.Average(review => review.Rating);
-
-        tableView.ItemsSource = reviews;
-
-        averageRating.Text = average.ToString("0.0");
-        averageFilledStars.Text = ReviewVisuals.FilledStars((int)Math.Round(average));
-        averageEmptyStars.Text = ReviewVisuals.EmptyStars((int)Math.Round(average));
-        reviewCount.Text = $"{reviews.Count:N0} reviews";
-
-        _needsReplyCount = reviews.Count(review => review.NeedsReply);
-        UpdateNeedsReplyFilter();
-    }
-
-    private void OnRowSizingChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (tableView is null) return;
-
-        // NaN and infinity are the defaults: no fixed height and no limit, so the content decides.
-        tableView.RowMaxHeight = rowSizing.SelectedIndex is 1 ? LimitedRowHeight : double.PositiveInfinity;
-        tableView.RowHeight = rowSizing.SelectedIndex is 2 ? SingleLineRowHeight : double.NaN;
-    }
-
-    private bool IsInView(object? item)
-    {
-        return item is ProductReview review && viewFilter.Items.IndexOf(viewFilter.SelectedItem) switch
-        {
-            1 => review.NeedsReply,
-            2 => review.HasPhotos,
-            3 => review.Status == ReviewData.Flagged,
-            _ => true
-        };
-    }
-
-    private void OnViewFilterChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
-    {
-        tableView?.RefreshFilter();
-    }
-
-    /// <summary>
-    /// Adds a reply to the review of the row the button is in. The row grows to show it: nothing else is needed.
-    /// </summary>
-    private void OnReplyClicked(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.DataContext is not ProductReview review) return;
-
-        review.Reply = $"Sorry about that, {review.Reviewer.Split(' ')[0]}. We have sent you a message to put it right.";
-        review.Status = ReviewData.Published;
-
-        _needsReplyCount--;
-        UpdateNeedsReplyFilter();
-    }
-
-    private void UpdateNeedsReplyFilter()
-    {
-        needsReplyFilter.Text = _needsReplyCount == 0 ? "Needs reply" : $"Needs reply ({_needsReplyCount:N0})";
-    }
-
-    /// <summary>
-    /// Rows are realized, measured and recycled by layout passes that no event reports, so the counters are polled.
-    /// </summary>
-    private void OnCountersTimerTick(object? sender, object e)
-    {
-        var rows = 0;
-        var shortest = double.PositiveInfinity;
-        var tallest = 0d;
-
-        MeasureRealizedRows(tableView, ref rows, ref shortest, ref tallest);
-
-        SetText(realizedRowsRun, rows.ToString());
-        SetText(shortestRowRun, rows > 0 ? $"{shortest:0} px" : "-");
-        SetText(tallestRowRun, rows > 0 ? $"{tallest:0} px" : "-");
-    }
-
-    private static void SetText(Run run, string text)
-    {
-        if (run.Text != text)
-        {
-            run.Text = text;
-        }
-    }
-
-    /// <summary>
-    /// Walks the visual tree down to the rows. A recycled row waiting in the pool has no index.
-    /// </summary>
-    private static void MeasureRealizedRows(DependencyObject parent, ref int rows, ref double shortest, ref double tallest)
-    {
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, i);
-
-            if (child is TableViewRow row)
-            {
-                if (row.Index >= 0)
-                {
-                    rows++;
-                    shortest = Math.Min(shortest, row.ActualHeight);
-                    tallest = Math.Max(tallest, row.ActualHeight);
-                }
-            }
-            else
-            {
-                MeasureRealizedRows(child, ref rows, ref shortest, ref tallest);
-            }
-        }
-    }
-}
+namespace WinUI.TableView.SampleApp.Showcases;
 
 #if WINDOWS
 [WinRT.GeneratedBindableCustomProperty]
@@ -201,7 +57,7 @@ public static class ReviewVisuals
 {
     private const string FilledStar = "\uE735";
     private const string EmptyStar = "\uE734";
-    private static readonly Windows.UI.Color[] _photoColors = [Palette.Teal, Palette.Indigo, Palette.Orange, Palette.Purple, Palette.Green, Palette.Pink];
+    private static readonly Color[] _photoColors = [Palette.Teal, Palette.Indigo, Palette.Orange, Palette.Purple, Palette.Green, Palette.Pink];
     private static readonly string[] _filledStars = [.. Enumerable.Range(0, 6).Select(count => string.Concat(Enumerable.Repeat(FilledStar, count)))];
     private static readonly string[] _emptyStars = [.. Enumerable.Range(0, 6).Select(count => string.Concat(Enumerable.Repeat(EmptyStar, 5 - count)))];
 
@@ -217,9 +73,9 @@ public static class ReviewVisuals
 
     public static SolidColorBrush StatusBrush(string status) => Palette.Solid(StatusColor(status));
 
-    private static Windows.UI.Color PhotoColor(int id, int photo) => _photoColors[(id + photo) % _photoColors.Length];
+    private static Color PhotoColor(int id, int photo) => _photoColors[(id + photo) % _photoColors.Length];
 
-    private static Windows.UI.Color StatusColor(string status) => status switch
+    private static Color StatusColor(string status) => status switch
     {
         ReviewData.NeedsReply => Palette.Amber,
         ReviewData.Flagged => Palette.Red,

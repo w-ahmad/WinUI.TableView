@@ -58,7 +58,9 @@ public static class SampleCatalog
         new("Issue Tracker", "", typeof(IssueTrackerPage),
             "An editable sprint backlog grouped by status, with custom group headers, label chips and row details.") { AddedIn = "2.0", Folder = ShowcasesFolder },
         new("Inbox", "", typeof(InboxPage),
-            "A mail client: unread styling, flags, a filter bar and a reading pane driven by the selected row.") { AddedIn = "2.0", Folder = ShowcasesFolder });
+            "A mail client: unread styling, flags, a filter bar and a reading pane driven by the selected row.") { AddedIn = "2.0", Folder = ShowcasesFolder },
+        new("Product Reviews", "", typeof(ProductReviewsPage),
+            "A review moderation queue with variable row heights: each row is as tall as its review, photos and reply.") { AddedIn = "2.1", Folder = ShowcasesFolder });
 
     public static SampleGroup Fundamentals { get; } = new("Fundamentals", "",
         "The basics: binding data, column types, selection, editing and the clipboard.",
@@ -110,8 +112,6 @@ public static class SampleCatalog
             "Show or hide the column headers and the row headers."),
         new("Corner Button", "", typeof(CornerButtonPage),
             "Choose what the top-left corner button does: select all, options, or nothing."),
-        new("Variable Row Heights", "", typeof(VariableRowHeightsPage),
-            "A review queue whose rows size to their content: wrapped text, photos and replies, with optional limits.") { AddedIn = "2.1" },
         new("Row Header", "", typeof(RowHeaderTemplatePage),
             "Put row numbers, avatars or any content in the row headers."),
         new("Row Details", "", typeof(RowDetailsPage),

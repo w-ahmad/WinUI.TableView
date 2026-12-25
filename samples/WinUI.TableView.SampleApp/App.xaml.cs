@@ -20,11 +20,11 @@ public partial class App : Application
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(ExampleModel))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(SalesExampleModel))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Pages.VirtualizationItem))]
-    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Pages.ProductReview))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Showcases.Deal))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Showcases.Stock))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Showcases.WorkItem))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Showcases.MailMessage))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Showcases.ProductReview))]
     public App()
     {
         InitializeComponent();

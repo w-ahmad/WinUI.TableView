@@ -17,6 +17,7 @@ public sealed partial class SampleTiles : UserControl
         (Color.FromArgb(255, 14, 122, 113), Color.FromArgb(255, 16, 137, 62)),
         (Color.FromArgb(255, 135, 80, 190), Color.FromArgb(255, 194, 57, 179)),
         (Color.FromArgb(255, 202, 80, 16), Color.FromArgb(255, 218, 139, 0)),
+        (Color.FromArgb(255, 176, 36, 84), Color.FromArgb(255, 226, 70, 92)),
     ];
 
     public SampleTiles()
