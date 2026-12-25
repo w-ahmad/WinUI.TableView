@@ -19,8 +19,7 @@
                 <tv:TableView ItemsSource="{Binding Items}" />
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel Spacing="16"
-                            Width="260">
+                <StackPanel Spacing="16">
                     <TextBlock Text="Things to try"
                                Style="{StaticResource BodyStrongTextBlockStyle}" />
                     <Grid ColumnSpacing="12">

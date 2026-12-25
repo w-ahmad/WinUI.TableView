@@ -69,7 +69,7 @@
                 </tv:TableView>
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel MaxWidth="250" Spacing="16">
+                <StackPanel Spacing="16">
                     <ToggleSwitch
                      x:Name="ForceRowOrCellSelectionToggleSwitch"
                      Header="Force Row or Cell to be selected on ContextFlyoutOpening"

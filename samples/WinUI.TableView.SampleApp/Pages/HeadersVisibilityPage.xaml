@@ -51,9 +51,7 @@
                 </tv:TableView>
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel Spacing="16"
-                            MinWidth="220"
-                            MaxWidth="300">
+                <StackPanel Spacing="16">
                     <RadioButtons x:Name="headersVisibility"
                                   Header="HeadersVisibility"
                                   SelectedIndex="0"

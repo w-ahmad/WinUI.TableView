@@ -21,9 +21,7 @@
                                 HorizontalContentAlignment="Stretch" />
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel Spacing="16"
-                            MinWidth="220"
-                            MaxWidth="260">
+                <StackPanel Spacing="16">
                     <RadioButtons x:Name="preset"
                                   Header="Resource set"
                                   SelectedIndex="1"

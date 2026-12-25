@@ -26,8 +26,7 @@
                               AutoGeneratingColumn="{x:Bind local:ExampleModelColumnsHelper.OnAutoGeneratingColumns}" />
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel Spacing="16"
-                            MinWidth="200">
+                <StackPanel Spacing="16">
                     <ToggleSwitch x:Name="canReorderColumns"
                                   Header="Can Reorder Columns"
                                   IsOn="True" />
