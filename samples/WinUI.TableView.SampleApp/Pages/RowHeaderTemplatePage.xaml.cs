@@ -20,13 +20,12 @@ public sealed partial class RowHeaderTemplatePage : Page
     private const string AvatarXaml = """
         <tv:TableView.RowHeaderTemplate>
             <DataTemplate x:DataType="local:ExampleModel">
-                <Grid MinWidth="48" Padding="4">
-                    <Border Width="28" Height="28" CornerRadius="14"
-                            HorizontalAlignment="Center"
-                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                        <Image Source="{x:Bind Avatar}" Stretch="UniformToFill" />
-                    </Border>
-                </Grid>
+                <Border Width="28" Height="28" Margin="10,4" CornerRadius="14"
+                        Background="{x:Bind data:Palette.Avatar(Id)}">
+                    <TextBlock Text="{x:Bind data:Format.Initials(FullName), Mode=OneWay}"
+                               FontSize="11" FontWeight="SemiBold" Foreground="White"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
             </DataTemplate>
         </tv:TableView.RowHeaderTemplate>
         """;

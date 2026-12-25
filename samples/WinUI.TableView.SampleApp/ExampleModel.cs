@@ -27,6 +27,7 @@ public partial class ExampleModel : ObservableObject
     public string FullName => $"{FirstName} {LastName}".Trim();
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EmailLink))]
     public partial string? Email { get; set; }
 
     [ObservableProperty]
@@ -52,9 +53,6 @@ public partial class ExampleModel : ObservableObject
     [ObservableProperty]
     public partial string? Address { get; set; }
 
-    [ObservableProperty]
     [Display(AutoGenerateField = false)]
-    public partial string? Avatar { get; set; }
-
-    public Uri AvatarUrl => new Uri(Avatar ?? string.Empty);
+    public Uri EmailLink => new($"mailto:{Email}");
 }
