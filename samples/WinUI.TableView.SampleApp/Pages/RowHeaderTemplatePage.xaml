@@ -48,7 +48,7 @@
     <Grid>
         <controls:SamplePresenter x:Name="presenter"
                                   Header="Row Header"
-                                  Description="Showcasing custom content in row headers, such as avatars, status indicators or any other content, using RowHeaderTemplate. Row numbers need no template: set ShowRowNumbers to show each row's number in its own column.">
+                                  Description="Put any content in the row headers with RowHeaderTemplate, such as an avatar or a status. Row numbers need no template: set ShowRowNumbers to show them in their own column.">
             <controls:SamplePresenter.Example>
                 <tv:TableView x:Name="tableView"
                               ItemsSource="{Binding Items}"
@@ -58,7 +58,7 @@
             <controls:SamplePresenter.Options>
                 <StackPanel Spacing="16">
                     <RadioButtons x:Name="rowHeaderContent"
-                                  Header="Row Header Content"
+                                  Header="Row header content"
                                   SelectedIndex="2"
                                   SelectionChanged="OnRowHeaderContentChanged">
                         <RadioButton AutomationProperties.Name="None (default)">
@@ -98,7 +98,7 @@
                             </StackPanel>
                         </RadioButton>
                     </RadioButtons>
-                    <NumberBox Header="Row Header Width"
+                    <NumberBox Header="RowHeaderWidth"
                                Minimum="0"
                                SpinButtonPlacementMode="Inline"
                                Value="{Binding RowHeaderWidth, Mode=TwoWay, ElementName=tableView}" />
