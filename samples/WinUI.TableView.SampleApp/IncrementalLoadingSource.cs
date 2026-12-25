@@ -12,7 +12,7 @@ namespace WinUI.TableView.SampleApp;
 public partial class IncrementalLoadingSource : ObservableCollection<ExampleModel>, ISupportIncrementalLoading
 {
     private const uint PageSize = 50;
-    private const uint MaxItemsCount = 10_000;
+    public const uint MaxItemsCount = 1_000;
     private const int SimulatedDelayMs = 750;
     private int _nextId = 1;
 
