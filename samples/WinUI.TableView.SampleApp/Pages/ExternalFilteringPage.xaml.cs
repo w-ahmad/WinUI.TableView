@@ -1,65 +1,91 @@
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace WinUI.TableView.SampleApp.Pages;
 
 public sealed partial class ExternalFilteringPage : Page
 {
-    private CancellationTokenSource? _token;
+    private const string AllDepartments = "All departments";
+    private readonly DispatcherTimer _searchDelay = new() { Interval = TimeSpan.FromMilliseconds(200) };
 
     public ExternalFilteringPage()
     {
         InitializeComponent();
 
-        tableView.FilterDescriptions.Add(new FilterDescription(string.Empty, Filter));
-        Unloaded += OnPageUnloaded;
+        departmentFilter.ItemsSource = new List<string>
+        ([
+            AllDepartments,
+            .. ExampleViewModel.ItemsList.Select(person => person.Department).OfType<string>().Distinct().Order()
+        ]);
+        departmentFilter.SelectedIndex = 0;
+
+        _searchDelay.Tick += OnSearchDelayTick;
+        tableView.FilterDescriptions.Add(new FilterDescription(string.Empty, Matches));
     }
 
-    private bool Filter(object? item)
+    private bool Matches(object? item)
     {
-        if (string.IsNullOrWhiteSpace(filterText.Text)) return true;
-        if (item is null) return false;
+        return item is ExampleModel person
+            && (activeFilter.IsChecked is not true || person.IsActive)
+            && (departmentFilter.SelectedIndex <= 0 || person.Department == (string)departmentFilter.SelectedItem)
+            && (Contains(person.FullName) || Contains(person.Email) || Contains(person.Address));
 
-        var model = (ExampleModel)item;
-
-        return model.FirstName?.Contains(filterText.Text, StringComparison.OrdinalIgnoreCase) is true ||
-               model.LastName?.Contains(filterText.Text, StringComparison.OrdinalIgnoreCase) is true ||
-               model.Email?.Contains(filterText.Text, StringComparison.OrdinalIgnoreCase) is true ||
-               model.Gender?.Contains(filterText.Text, StringComparison.OrdinalIgnoreCase) is true ||
-               model.Department?.Contains(filterText.Text, StringComparison.OrdinalIgnoreCase) is true ||
-               model.Designation?.Contains(filterText.Text, StringComparison.OrdinalIgnoreCase) is true ||
-               model.Address?.Contains(filterText.Text, StringComparison.OrdinalIgnoreCase) is true;
+        bool Contains(string? value) => value?.Contains(searchBox.Text, StringComparison.OrdinalIgnoreCase) is true;
     }
 
-    private async void OnSearchTextChanged(object sender, TextChangedEventArgs e)
+    private void ApplyFilter()
     {
-        if (_token is not null)
-        {
-            _token.Cancel();
-        }
-
-        _token = new CancellationTokenSource();
-        await RefreshFilter(_token.Token);
-    }
-
-    private async Task RefreshFilter(CancellationToken token)
-    {
-        try
-        {
-            await Task.Delay(200, token);
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-
-        _token = null;
         tableView.RefreshFilter();
+        ShowCount();
     }
 
-    private void OnPageUnloaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    private void ShowCount()
     {
-        _token?.Cancel();
-        _token?.Dispose();
-        _token = null;
+        resultCount.Text = $"{tableView.Items.Count:N0} of {ExampleViewModel.ItemsList.Count:N0} people";
+    }
+
+    private void OnDataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
+    {
+        // Once the table has the new items.
+        DispatcherQueue.TryEnqueue(ShowCount);
+    }
+
+    private void OnSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+    {
+        // Filter once the typing pauses, not on every key.
+        _searchDelay.Stop();
+        _searchDelay.Start();
+    }
+
+    private void OnSearchDelayTick(object? sender, object e)
+    {
+        _searchDelay.Stop();
+        ApplyFilter();
+    }
+
+    private void OnFilterChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (tableView is not null)
+        {
+            ApplyFilter();
+        }
+    }
+
+    private void OnFilterClicked(object sender, RoutedEventArgs e)
+    {
+        ApplyFilter();
+    }
+
+    private void OnClearClicked(object sender, RoutedEventArgs e)
+    {
+        searchBox.Text = string.Empty;
+        activeFilter.IsChecked = false;
+        departmentFilter.SelectedIndex = 0;
+        ApplyFilter();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        _searchDelay.Stop();
     }
 }
