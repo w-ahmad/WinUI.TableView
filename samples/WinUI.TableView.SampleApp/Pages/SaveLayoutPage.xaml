@@ -16,7 +16,8 @@
             <controls:SamplePresenter.Example>
                 <tv:TableView x:Name="tableView"
                               ItemsSource="{Binding Items}"
-                              AutoGenerateColumns="False">
+                              AutoGenerateColumns="False"
+                              ClearSorting="OnClearSorting">
                     <tv:TableView.Columns>
                         <tv:TableViewNumberColumn Header="Id"
                                                   Width="80"

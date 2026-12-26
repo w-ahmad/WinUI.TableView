@@ -22,6 +22,8 @@ public sealed partial class SaveLayoutPage : Page
 
     private string SaveLayout()
     {
+        // The first sort decides the order, and each next one the order of the rows that are equal so far.
+        var sorts = tableView.SortDescriptions.Select(sort => sort.PropertyName).ToList();
         var layout = tableView.Columns
             .OrderBy(column => column.Order ?? 0)
             .Select(column => new ColumnLayout
@@ -30,7 +32,8 @@ public sealed partial class SaveLayoutPage : Page
                 Width = column.Width.Value,
                 Unit = column.Width.GridUnitType,
                 IsVisible = column.Visibility == Visibility.Visible,
-                Sort = column.SortDirection
+                Sort = column.SortDirection,
+                SortOrder = column.SortDirection is null ? null : sorts.IndexOf(GetPropertyName(column))
             })
             .ToList();
 
@@ -52,13 +55,32 @@ public sealed partial class SaveLayoutPage : Page
             column.Order = i;
             column.Width = new GridLength(saved.Width, saved.Unit);
             column.Visibility = saved.IsVisible ? Visibility.Visible : Visibility.Collapsed;
-
-            if (saved.Sort is { } direction && column is TableViewBoundColumn { Binding.Path.Path: var path })
-            {
-                column.SortDirection = direction;
-                tableView.SortDescriptions.Add(new SortDescription(path, direction));
-            }
         }
+
+        foreach (var saved in layout.Where(saved => saved.Sort is not null).OrderBy(saved => saved.SortOrder))
+        {
+            if (tableView.Columns.FirstOrDefault(column => $"{column.Header}" == saved.Name) is not { } column) continue;
+
+            column.SortDirection = saved.Sort;
+            tableView.SortDescriptions.Add(new RestoredSort(column, GetPropertyName(column), saved.Sort!.Value));
+        }
+    }
+
+    private static string? GetPropertyName(TableViewColumn column)
+    {
+        return (column as TableViewBoundColumn)?.Binding.Path.Path;
+    }
+
+    private void OnClearSorting(object? sender, TableViewClearSortingEventArgs e)
+    {
+        // A column header only removes the sort it added itself, so remove the restored one once the arrow is gone.
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            foreach (var sort in tableView.SortDescriptions.OfType<RestoredSort>().Where(sort => sort.IsStale).ToList())
+            {
+                tableView.SortDescriptions.Remove(sort);
+            }
+        });
     }
 
     private void OnSaveClicked(object sender, RoutedEventArgs e)
@@ -92,6 +114,14 @@ public sealed partial class SaveLayoutPage : Page
     }
 }
 
+/// <summary>
+/// A sort that was restored for a column.
+/// </summary>
+public sealed class RestoredSort(TableViewColumn column, string? propertyName, SortDirection direction) : SortDescription(propertyName, direction)
+{
+    public bool IsStale => column.SortDirection != Direction;
+}
+
 public sealed class ColumnLayout
 {
     public string Name { get; set; } = string.Empty;
@@ -103,6 +133,8 @@ public sealed class ColumnLayout
     public bool IsVisible { get; set; }
 
     public SortDirection? Sort { get; set; }
+
+    public int? SortOrder { get; set; }
 }
 
 [JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
