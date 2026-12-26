@@ -65,9 +65,7 @@
                         </RadioButton>
                     </RadioButtons>
 
-                    <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-                            CornerRadius="4"
-                            Padding="12">
+                    <Border Style="{StaticResource OptionsCardStyle}">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Last sort"
                                        FontWeight="SemiBold" />

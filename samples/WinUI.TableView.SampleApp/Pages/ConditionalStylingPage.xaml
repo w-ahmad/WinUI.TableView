@@ -100,9 +100,7 @@
                             Maximum="2000"
                             Value="200" />
 
-                    <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-                            CornerRadius="4"
-                            Padding="12">
+                    <Border Style="{StaticResource OptionsCardStyle}">
                         <StackPanel Spacing="8">
                             <TextBlock Text="Rules"
                                        FontWeight="SemiBold" />

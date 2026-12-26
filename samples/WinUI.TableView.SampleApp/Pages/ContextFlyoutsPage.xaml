@@ -71,17 +71,15 @@
             <controls:SamplePresenter.Options>
                 <StackPanel Spacing="16">
                     <ToggleSwitch x:Name="ForceRowOrCellSelectionToggleSwitch"
-                                  Header="Force selection on right-click"
+                                  Header="ForceRowOrCellSelection&#x200B;OnContextRequested"
                                   IsOn="True"
                                   OffContent="False"
                                   OnContent="True" />
-                    <TextBlock Text="ForceRowOrCellSelectionOnContextRequested selects the row or cell that was right-clicked, so commands that work on the selection act on it."
+                    <TextBlock Text="Selects the row or cell that was right-clicked, so commands that work on the selection act on it."
                                Style="{StaticResource CaptionTextBlockStyle}"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                TextWrapping="Wrap" />
-                    <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-                            CornerRadius="4"
-                            Padding="12">
+                    <Border Style="{StaticResource OptionsCardStyle}">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Last flyout"
                                        FontWeight="SemiBold" />
@@ -102,6 +100,7 @@
     &lt;tv:TableView.RowContextFlyout>
         &lt;MenuFlyout>
             &lt;MenuFlyoutItem x:Name="copyRow" Text="Copy" Icon="Copy" Click="OnRowMenuItemClicked" />
+            &lt;MenuFlyoutItem x:Name="copyRowWithHeader" Text="Copy with Headers" Click="OnRowMenuItemClicked" />
             &lt;MenuFlyoutItem x:Name="moveRowUp" Text="Move Up" Click="OnRowMenuItemClicked" />
             &lt;MenuFlyoutItem x:Name="moveRowDown" Text="Move Down" Click="OnRowMenuItemClicked" />
             &lt;MenuFlyoutItem x:Name="deleteRow" Text="Delete" Icon="Delete" Click="OnRowMenuItemClicked" />
@@ -110,6 +109,7 @@
     &lt;tv:TableView.CellContextFlyout>
         &lt;MenuFlyout>
             &lt;MenuFlyoutItem x:Name="copyCell" Text="Copy" Icon="Copy" Click="OnCellMenuItemClicked" />
+            &lt;MenuFlyoutItem x:Name="copyCellWithHeader" Text="Copy with Headers" Click="OnCellMenuItemClicked" />
             &lt;MenuFlyoutItem x:Name="deleteRow2" Text="Delete row" Icon="Delete" Click="OnCellMenuItemClicked" />
         &lt;/MenuFlyout>
     &lt;/tv:TableView.CellContextFlyout>

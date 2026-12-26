@@ -58,9 +58,7 @@
                             Value="2"
                             ValueChanged="OnEmailWeightChanged" />
 
-                    <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-                            CornerRadius="4"
-                            Padding="12">
+                    <Border Style="{StaticResource OptionsCardStyle}">
                         <StackPanel Spacing="4">
                             <TextBlock Text="ActualWidth"
                                        FontWeight="SemiBold" />

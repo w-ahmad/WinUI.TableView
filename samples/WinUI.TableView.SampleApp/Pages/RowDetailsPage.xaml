@@ -101,6 +101,7 @@
                 <x:String xml:space="preserve">
 &lt;tv:TableView x:Name="tableView"
     ItemsSource="{Binding Items}"
+    SelectionUnit="Row"
     RowDetailsVisibilityMode="$(RowDetailsVisibilityMode)"
     AreRowDetailsFrozen="$(AreRowDetailsFrozen)">
     &lt;tv:TableView.RowDetailsTemplate>

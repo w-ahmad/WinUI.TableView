@@ -23,9 +23,7 @@
 
             <controls:SamplePresenter.Options>
                 <StackPanel Spacing="16">
-                    <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-                            CornerRadius="4"
-                            Padding="12">
+                    <Border Style="{StaticResource OptionsCardStyle}">
                         <StackPanel Spacing="8">
                             <TextBlock x:Name="loadedText"
                                        FontWeight="SemiBold" />
