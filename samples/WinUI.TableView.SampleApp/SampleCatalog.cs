@@ -58,7 +58,9 @@ public static class SampleCatalog
         new("Issue Tracker", "", typeof(IssueTrackerPage),
             "An editable sprint backlog grouped by status, with custom group headers, label chips and row details.") { AddedIn = "2.0", Folder = ShowcasesFolder },
         new("Inbox", "", typeof(InboxPage),
-            "A mail client: unread styling, flags, a filter bar and a reading pane driven by the selected row.") { AddedIn = "2.0", Folder = ShowcasesFolder });
+            "A mail client: unread styling, flags, a filter bar and a reading pane driven by the selected row.") { AddedIn = "2.0", Folder = ShowcasesFolder },
+        new("Product Reviews", "", typeof(ProductReviewsPage),
+            "A review moderation queue with variable row heights: each row is as tall as its review, photos and reply.") { AddedIn = "2.1", Folder = ShowcasesFolder });
 
     public static SampleGroup Fundamentals { get; } = new("Fundamentals", "",
         "The basics: binding data, column types, selection, editing and the clipboard.",

@@ -24,6 +24,7 @@ public partial class App : Application
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Showcases.Stock))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Showcases.WorkItem))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Showcases.MailMessage))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Showcases.ProductReview))]
     public App()
     {
         InitializeComponent();

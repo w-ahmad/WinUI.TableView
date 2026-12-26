@@ -242,7 +242,7 @@ async function wheelSideways(page, steps, delta) {
 // groups and expands a group, and toggles the theme, so row and cell create/recycle paths dominate the recording.
 async function recordScrolling(page, navigate) {
     await wheel(page, 20); // Home, the landing page
-    for (const name of ["Overview", "Sales Pipeline", "Market Watchlist", "Issue Tracker", "Inbox", "Grid Lines", "Grouping", "Row Virtualization", "Selection", "Corner Button", "Alternate Row Color",
+    for (const name of ["Overview", "Sales Pipeline", "Market Watchlist", "Issue Tracker", "Inbox", "Product Reviews", "Grid Lines", "Grouping", "Row Virtualization", "Selection", "Corner Button", "Alternate Row Color",
         "Context Flyouts", "Column Reorder", "Pagination", "Incremental Loading", "Editing", "Clipboard Actions", "Data Export",
         "Conditional Cell Styling", "Column Sizing", "Star Columns", "Headers Visibility"]) {
         if (await navigate(name)) await wheel(page, 20);
