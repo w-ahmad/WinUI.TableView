@@ -14,8 +14,7 @@
                 <Border x:Name="tableHost" />
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel Spacing="16"
-                            MaxWidth="360">
+                <StackPanel Spacing="16">
                     <ComboBox x:Name="columnCounts"
                               Header="Column count"
                               HorizontalAlignment="Stretch"

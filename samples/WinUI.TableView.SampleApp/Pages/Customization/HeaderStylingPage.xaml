@@ -99,8 +99,7 @@
                 </tv:TableView>
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel Spacing="16"
-                            MinWidth="220">
+                <StackPanel Spacing="16">
                     <NumberBox Header="HeaderRowHeight"
                                Minimum="32"
                                Maximum="80"

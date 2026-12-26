@@ -83,8 +83,7 @@
                 </Grid>
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel Spacing="16"
-                            Width="300">
+                <StackPanel Spacing="16">
                     <ComboBox x:Name="selectionModes"
                               Header="SelectionMode"
                               HorizontalAlignment="Stretch"

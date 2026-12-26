@@ -15,7 +15,7 @@ public partial class SalesViewModel : ObservableObject
         {
             SalesList.Clear();
 
-            for (var i = 0; i < 20; i++)
+            for (var i = 0; i < 50; i++)
             {
                 var target = DataFaker.Integer(5_000, 30_000);
                 var sales = DataFaker.Integer((int)(target * 0.5), (int)(target * 1.2));

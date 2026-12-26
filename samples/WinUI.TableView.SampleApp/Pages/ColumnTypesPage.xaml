@@ -47,7 +47,7 @@
                         <tv:TableViewHyperlinkColumn Header="Hyperlink"
                                                      Width="150"
                                                      IsReadOnly="True"
-                                                     Binding="{Binding AvatarUrl}"
+                                                     Binding="{Binding EmailLink}"
                                                      ContentBinding="{Binding FirstName}" />
                         <tv:TableViewTemplateColumn Header="Template"
                                                     Width="220">
@@ -101,7 +101,7 @@
         &lt;tv:TableViewHyperlinkColumn Header="Hyperlink"
                                      Width="150"
                                      IsReadOnly="True"
-                                     Binding="{Binding AvatarUrl}"
+                                     Binding="{Binding EmailLink}"
                                      ContentBinding="{Binding FirstName}" />
         &lt;tv:TableViewTemplateColumn Header="Template"
                                     Width="220">

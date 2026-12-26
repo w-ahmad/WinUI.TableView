@@ -15,5 +15,8 @@ public sealed partial class RowDetailsPage : Page
         if (DataContext is not ExampleViewModel viewModel) return;
 
         viewModel.Items = [.. ExampleViewModel.ItemsList.Take(40)];
+
+        // Once the table has the new items: a selected row shows its details.
+        DispatcherQueue.TryEnqueue(() => tableView.SelectedIndex = 0);
     }
 }

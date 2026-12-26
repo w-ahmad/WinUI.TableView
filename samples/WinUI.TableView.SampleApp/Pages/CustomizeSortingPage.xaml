@@ -1,123 +1,95 @@
 <Page x:Class="WinUI.TableView.SampleApp.Pages.CustomizeSortingPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:local="using:WinUI.TableView.SampleApp"
-      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:tv="using:WinUI.TableView"
       xmlns:controls="using:WinUI.TableView.SampleApp.Controls"
-      d:DataContext="{d:DesignInstance Type=local:ExampleViewModel}"
-      mc:Ignorable="d">
+      Unloaded="OnUnloaded">
 
     <Grid>
-        <controls:SamplePresenter Header="Column Custom Sorting"
-                                  Description="Handle Sorting and ClearSorting to sort the data yourself, for example on a server, while the column header keeps showing the sort direction.">
+        <controls:SamplePresenter Header="Custom Sorting"
+                                  Description="Handle Sorting and ClearSorting to sort the data yourself while the column headers keep showing the direction. Click a header: here each sort is a request to a server that returns the first 50 of 1,000 people.">
             <controls:SamplePresenter.Example>
-                <tv:TableView x:Name="tableView"
-                              ItemsSource="{Binding Items}"
-                              AutoGenerateColumns="False"
-                              Sorting="OnTableViewSorting"
-                              ClearSorting="OnTableViewClearSorting"
-                              DataContextChanged="OnDataContextChanged">
-                    <tv:TableView.Columns>
-                        <tv:TableViewNumberColumn Header="Id"
-                                                  Width="100"
-                                                  Binding="{Binding Id}" />
-                        <tv:TableViewTextColumn Header="First Name"
-                                                Width="200"
-                                                Binding="{Binding FirstName}" />
-                        <tv:TableViewTextColumn Header="Last Name"
-                                                Width="200"
-                                                Binding="{Binding LastName}" />
-                        <tv:TableViewTextColumn Header="Email"
-                                                Width="200"
-                                                Binding="{Binding Email}" />
-                        <tv:TableViewTextColumn Header="Gender"
-                                                Width="100"
-                                                Binding="{Binding Gender}" />
-                        <tv:TableViewDateColumn Header="Dob"
-                                                Width="150"
-                                                Binding="{Binding Dob}" />
-                    </tv:TableView.Columns>
-                </tv:TableView>
+                <Grid>
+                    <tv:TableView x:Name="tableView"
+                                  AutoGenerateColumns="False"
+                                  CanFilterColumns="False"
+                                  Sorting="OnSorting"
+                                  ClearSorting="OnClearSorting">
+                        <tv:TableView.Columns>
+                            <tv:TableViewNumberColumn Header="Id"
+                                                      Width="80"
+                                                      Binding="{Binding Id}" />
+                            <tv:TableViewTextColumn Header="First Name"
+                                                    Width="140"
+                                                    Binding="{Binding FirstName}" />
+                            <tv:TableViewTextColumn Header="Last Name"
+                                                    Width="140"
+                                                    Binding="{Binding LastName}" />
+                            <tv:TableViewTextColumn Header="Email"
+                                                    Width="270"
+                                                    Binding="{Binding Email}" />
+                            <tv:TableViewDateColumn Header="Dob"
+                                                    Width="130"
+                                                    Binding="{Binding Dob}" />
+                        </tv:TableView.Columns>
+                    </tv:TableView>
+                    <ProgressBar x:Name="loading"
+                                 IsIndeterminate="True"
+                                 VerticalAlignment="Top"
+                                 Visibility="Collapsed" />
+                </Grid>
             </controls:SamplePresenter.Example>
+            <controls:SamplePresenter.Options>
+                <StackPanel Spacing="16">
+                    <RadioButtons x:Name="sortMode"
+                                  Header="Sort"
+                                  SelectedIndex="0"
+                                  SelectionChanged="OnSortModeChanged">
+                        <RadioButton AutomationProperties.Name="On the server">
+                            <StackPanel>
+                                <TextBlock Text="On the server" />
+                                <TextBlock Text="Ask for the first 50 people in the new order and replace the items."
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton AutomationProperties.Name="By another value">
+                            <StackPanel>
+                                <TextBlock Text="By another value" />
+                                <TextBlock Text="Email sorts by its domain, with a SortDescription that takes its own value. The other columns sort as usual."
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </RadioButton>
+                    </RadioButtons>
+
+                    <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                            CornerRadius="4"
+                            Padding="12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Last sort"
+                                       FontWeight="SemiBold" />
+                            <TextBlock x:Name="lastSort"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </controls:SamplePresenter.Options>
             <controls:SamplePresenter.Xaml>
                 <x:String xml:space="preserve">
 &lt;tv:TableView x:Name="tableView"
-    ItemsSource="{Binding Items}"
-    AutoGenerateColumns="False"
-    Sorting="OnTableViewSorting"
-    ClearSorting="OnTableViewClearSorting"
-    DataContextChanged="OnDataContextChanged">
+              Sorting="OnSorting"
+              ClearSorting="OnClearSorting">
     &lt;tv:TableView.Columns>
-    ............
+        &lt;tv:TableViewTextColumn Header="Last Name" Binding="{Binding LastName}" />
+        &lt;tv:TableViewTextColumn Header="Email" Binding="{Binding Email}" />
+        &lt;!-- More columns -->
     &lt;/tv:TableView.Columns>
 &lt;/tv:TableView>
                 </x:String>
             </controls:SamplePresenter.Xaml>
-            <controls:SamplePresenter.CSharp>
-                <x:String xml:space="preserve">
-private void OnDataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
-{
-    if (DataContext is not ExampleViewModel viewModel) return;
-
-    viewModel.Items = new(ExampleViewModel.ItemsList.Take(20));
-}
-
-private void OnTableViewSorting(object sender, TableViewSortingEventArgs e)
-{
-    if (e.Column is not null &amp;&amp; DataContext is ExampleViewModel viewModel)
-    {
-        var sd = e.Column.SortDirection;
-        tableView.ClearAllSorting();
-        e.Column.SortDirection = GetNextSortDirection(sd);
-
-        var header = (string)e.Column.Header;
-
-        viewModel.Items = e.Column.SortDirection switch
-        {
-            SortDirection.Ascending => new(ExampleViewModel.ItemsList.OrderBy(x => GetValue(x, header)).Take(20)),
-            SortDirection.Descending => new(ExampleViewModel.ItemsList.OrderByDescending(x => GetValue(x, header)).Take(20)),
-            _ => new(ExampleViewModel.ItemsList.Take(20)),
-        };
-    }
-
-    e.Handled = true;
-
-    static object? GetValue(ExampleModel item, string header) => header switch
-    {
-        "First Name" => item.FirstName,
-        "Last Name" => item.LastName,
-        "Email" => item.Email,
-        "Gender" => item.Gender,
-        "Dob" => item.Dob,
-        "Id" or _ => (object)item.Id,
-    };
-}
-
-private SortDirection? GetNextSortDirection(SortDirection? sortDirection)
-{
-    return sortDirection switch
-    {
-        SortDirection.Ascending => SortDirection.Descending,
-        SortDirection.Descending => null,
-        _ => SortDirection.Ascending,
-    };
-}
-
-private void OnTableViewClearSorting(object sender, TableViewClearSortingEventArgs e)
-{
-    if (e.Column is not null)
-    {
-        e.Column.SortDirection = null;
-    }
-    else
-    {
-        tableView.ClearAllSorting();
-    }
-}
-                </x:String>
-            </controls:SamplePresenter.CSharp>
         </controls:SamplePresenter>
     </Grid>
 </Page>

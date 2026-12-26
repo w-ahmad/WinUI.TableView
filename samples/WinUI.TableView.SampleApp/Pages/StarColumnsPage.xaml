@@ -4,101 +4,97 @@
       xmlns:controls="using:WinUI.TableView.SampleApp.Controls"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:local="using:WinUI.TableView.SampleApp"
+      xmlns:pages="using:WinUI.TableView.SampleApp.Pages"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:tv="using:WinUI.TableView"
-      xmlns:helpers="using:WinUI.TableView.SampleApp.Helpers"
       d:DataContext="{d:DesignInstance Type=local:ExampleViewModel}"
       mc:Ignorable="d"
       DataContextChanged="OnDataContextChanged">
 
-    <Page.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <!--  The default column element styles, to base styles on  -->
-                <ResourceDictionary Source="ms-appx:///WinUI.TableView/Themes/TableViewColumnStyles.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
-    </Page.Resources>
-
     <Grid>
         <controls:SamplePresenter Header="Star Columns"
-                                  Description="Columns with a star (*) width share the space left by the other columns and fill the table up to its right edge.">
+                                  Description="Columns with a star (*) width share the space the other columns leave, in proportion to their weights, so the table always fills its width. Change the width of the table and the weight of Email to see them adjust.">
             <controls:SamplePresenter.Example>
                 <tv:TableView x:Name="tableView"
                               Width="{x:Bind tableWidth.Value, Mode=OneWay}"
                               HorizontalAlignment="Left"
                               AutoGenerateColumns="False"
-                              HeadersVisibility="None"
-                              GridLinesVisibility="All"
                               ItemsSource="{Binding Items}">
                     <tv:TableView.Columns>
-                        <tv:TableViewTextColumn Header="First Name"
-                                                Binding="{Binding FirstName}" />
-                        <tv:TableViewTextColumn Header="Email"
+                        <tv:TableViewNumberColumn Header="Id (90)"
+                                                  Width="90"
+                                                  Binding="{Binding Id}" />
+                        <tv:TableViewTextColumn x:Name="nameColumn"
+                                                Header="Name (Auto)"
+                                                Width="Auto"
+                                                Binding="{Binding FullName}" />
+                        <tv:TableViewTextColumn x:Name="emailColumn"
+                                                Header="Email (2*)"
                                                 Width="2*"
-                                                Binding="{Binding Email}" />
-                        <tv:TableViewTextColumn Header="Department"
+                                                MinWidth="80"
+                                                Binding="{Binding Email}"
+                                                ElementStyle="{StaticResource TrimmedCellTextStyle}" />
+                        <tv:TableViewTextColumn x:Name="departmentColumn"
+                                                Header="Department (*)"
                                                 Width="*"
-                                                Binding="{Binding Department}">
-                            <tv:TableViewTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource DefaultTableViewTextBlockElementStyle}">
-                                    <Setter Property="HorizontalAlignment"
-                                            Value="Right" />
-                                    <Setter Property="TextTrimming"
-                                            Value="CharacterEllipsis" />
-                                </Style>
-                            </tv:TableViewTextColumn.ElementStyle>
-                        </tv:TableViewTextColumn>
+                                                MinWidth="80"
+                                                Binding="{Binding Department}"
+                                                ElementStyle="{StaticResource TrimmedCellTextStyle}" />
                     </tv:TableView.Columns>
                 </tv:TableView>
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel Spacing="16"
-                            MinWidth="200">
+                <StackPanel Spacing="16">
                     <Slider x:Name="tableWidth"
-                            Header="Table Width"
-                            Minimum="300"
-                            Maximum="900"
-                            Value="500" />
-                    <ComboBox x:Name="headersVisibility"
-                              HorizontalAlignment="Stretch"
-                              Header="Headers Visibility"
-                              SelectedItem="{Binding HeadersVisibility, Mode=TwoWay, ElementName=tableView}"
-                              ItemsSource="{helpers:EnumValues Type=tv:TableViewHeadersVisibility}" />
-                    <ComboBox x:Name="gridLinesVisibility"
-                              HorizontalAlignment="Stretch"
-                              Header="Grid Lines Visibility"
-                              SelectedItem="{Binding GridLinesVisibility, Mode=TwoWay, ElementName=tableView}"
-                              ItemsSource="{helpers:EnumValues Type=tv:TableViewGridLinesVisibility}" />
-                    <ComboBox x:Name="selectionMode"
-                              HorizontalAlignment="Stretch"
-                              Header="Selection Mode"
-                              SelectedItem="{x:Bind tableView.SelectionMode, Mode=OneWay, Converter={StaticResource EnumToString}}"
-                              SelectionChanged="OnSelectionModeChanged" />
-                    <TextBlock Text="Select a row: the selection should end exactly where the last cell ends."
-                               TextWrapping="Wrap"
-                               Opacity="0.7" />
+                            Header="Table width"
+                            Minimum="400"
+                            Maximum="1200"
+                            Value="700" />
+                    <Slider x:Name="emailWeight"
+                            Header="Weight of Email"
+                            Minimum="1"
+                            Maximum="4"
+                            StepFrequency="0.5"
+                            Value="2"
+                            ValueChanged="OnEmailWeightChanged" />
+
+                    <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                            CornerRadius="4"
+                            Padding="12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="ActualWidth"
+                                       FontWeight="SemiBold" />
+                            <TextBlock>
+                                <Run Text="Name:" />
+                                <Run Text="{x:Bind pages:StarColumnsPage.Pixels(nameColumn.ActualWidth), Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock>
+                                <Run Text="Email:" />
+                                <Run Text="{x:Bind pages:StarColumnsPage.Pixels(emailColumn.ActualWidth), Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock>
+                                <Run Text="Department:" />
+                                <Run Text="{x:Bind pages:StarColumnsPage.Pixels(departmentColumn.ActualWidth), Mode=OneWay}" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="MinWidth and MaxWidth also apply to star columns. When their minimum widths no longer fit, the table scrolls sideways."
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
                 </StackPanel>
             </controls:SamplePresenter.Options>
             <controls:SamplePresenter.Xaml>
                 <x:String xml:space="preserve">
 &lt;tv:TableView Width="$(Width)"
-    AutoGenerateColumns="False"
-    HeadersVisibility="$(HeadersVisibility)"
-    GridLinesVisibility="$(GridLinesVisibility)"
-    SelectionMode="$(SelectionMode)"
-    ItemsSource="{Binding Items}">
+              AutoGenerateColumns="False"
+              ItemsSource="{Binding Items}">
     &lt;tv:TableView.Columns>
-        &lt;tv:TableViewTextColumn Header="First Name" Binding="{Binding FirstName}" />
-        &lt;tv:TableViewTextColumn Header="Email" Width="2*" Binding="{Binding Email}" />
-        &lt;tv:TableViewTextColumn Header="Department" Width="*" Binding="{Binding Department}">
-            &lt;tv:TableViewTextColumn.ElementStyle>
-                &lt;Style TargetType="TextBlock" BasedOn="{StaticResource DefaultTableViewTextBlockElementStyle}">
-                    &lt;Setter Property="HorizontalAlignment" Value="Right" />
-                    &lt;Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                &lt;/Style>
-            &lt;/tv:TableViewTextColumn.ElementStyle>
-        &lt;/tv:TableViewTextColumn>
+        &lt;tv:TableViewNumberColumn Header="Id" Width="90" Binding="{Binding Id}" />
+        &lt;tv:TableViewTextColumn Header="Name" Width="Auto" Binding="{Binding FullName}" />
+        &lt;tv:TableViewTextColumn Header="Email" Width="$(EmailWeight)*" MinWidth="80" Binding="{Binding Email}" />
+        &lt;tv:TableViewTextColumn Header="Department" Width="*" MinWidth="80" Binding="{Binding Department}" />
     &lt;/tv:TableView.Columns>
 &lt;/tv:TableView>
                 </x:String>
@@ -106,12 +102,8 @@
             <controls:SamplePresenter.Substitutions>
                 <controls:CodeSubstitution Key="Width"
                                            Value="{x:Bind tableWidth.Value, Mode=OneWay}" />
-                <controls:CodeSubstitution Key="HeadersVisibility"
-                                           Value="{x:Bind tableView.HeadersVisibility, Mode=OneWay}" />
-                <controls:CodeSubstitution Key="GridLinesVisibility"
-                                           Value="{x:Bind tableView.GridLinesVisibility, Mode=OneWay}" />
-                <controls:CodeSubstitution Key="SelectionMode"
-                                           Value="{x:Bind tableView.SelectionMode, Mode=OneWay}" />
+                <controls:CodeSubstitution Key="EmailWeight"
+                                           Value="{x:Bind emailWeight.Value, Mode=OneWay}" />
             </controls:SamplePresenter.Substitutions>
         </controls:SamplePresenter>
     </Grid>
