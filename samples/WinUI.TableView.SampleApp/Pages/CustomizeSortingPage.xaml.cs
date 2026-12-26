@@ -26,6 +26,8 @@ public sealed partial class CustomizeSortingPage : Page
 
     private void Reset()
     {
+        _request?.Cancel();
+        loading.Visibility = Visibility.Collapsed;
         tableView.ClearAllSorting();
         tableView.ItemsSource = PeopleServer.GetPeople(null, false, PageSize);
         lastSort.Text = "Not sorted yet.";
@@ -108,6 +110,7 @@ public static class PeopleServer
     public static async Task<List<ExampleModel>> GetPeopleAsync(string? sortBy, bool descending, int count, CancellationToken token)
     {
         await Task.Delay(500, token);
+        token.ThrowIfCancellationRequested();
 
         return GetPeople(sortBy, descending, count);
     }
