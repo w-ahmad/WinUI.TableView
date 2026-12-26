@@ -98,9 +98,7 @@
                                   Header="Change something every second"
                                   Toggled="OnSimulateToggled" />
 
-                    <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-                            CornerRadius="4"
-                            Padding="12">
+                    <Border Style="{StaticResource OptionsCardStyle}">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Last change"
                                        FontWeight="SemiBold" />

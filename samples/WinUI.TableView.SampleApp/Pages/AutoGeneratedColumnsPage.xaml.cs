@@ -2,7 +2,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
 
 namespace WinUI.TableView.SampleApp.Pages;
 
@@ -86,7 +85,6 @@ public sealed partial class Product : ObservableObject
     public partial string Category { get; set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PriceText))]
     [Display(Order = 2)]
     public partial double Price { get; set; }
 
@@ -104,9 +102,6 @@ public sealed partial class Product : ObservableObject
 
     [Display(Order = 6)]
     public Uri Website { get; } = new("https://www.example.com/");
-
-    [Display(AutoGenerateField = false)]
-    public string PriceText => Price.ToString("C2", CultureInfo.GetCultureInfo("en-US"));
 
     public static List<Product> CreateMany(int count)
     {

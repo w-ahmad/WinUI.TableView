@@ -56,7 +56,19 @@ public sealed partial class ProgressColumn : TableViewBoundColumn
 {
     private static readonly PercentConverter _percentConverter = new();
 
+    private Binding? _textBinding;
+
     public double Step { get; set; } = 1;
+
+    public override Binding Binding
+    {
+        get => base.Binding;
+        set
+        {
+            base.Binding = value;
+            _textBinding = null;
+        }
+    }
 
     public override FrameworkElement GenerateElement(TableViewCell cell, object? dataItem)
     {
@@ -75,8 +87,10 @@ public sealed partial class ProgressColumn : TableViewBoundColumn
         };
 
         Grid.SetColumn(text, 1);
-        bar.SetBinding(ProgressBar.ValueProperty, new Binding { Path = Binding.Path });
-        text.SetBinding(TextBlock.TextProperty, new Binding { Path = Binding.Path, Converter = _percentConverter });
+
+        // Every cell of the column shares these bindings.
+        bar.SetBinding(ProgressBar.ValueProperty, Binding);
+        text.SetBinding(TextBlock.TextProperty, _textBinding ??= new Binding { Path = Binding.Path, Converter = _percentConverter });
 
         return grid;
     }
