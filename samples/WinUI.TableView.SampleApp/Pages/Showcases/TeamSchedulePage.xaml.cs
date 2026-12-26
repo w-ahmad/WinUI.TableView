@@ -1,10 +1,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.System;
+using Windows.UI.Core;
 using WinUI.TableView.SampleApp.Showcases;
 
 namespace WinUI.TableView.SampleApp.Pages;
@@ -12,7 +15,7 @@ namespace WinUI.TableView.SampleApp.Pages;
 public sealed partial class TeamSchedulePage : Page
 {
     private readonly HashSet<TableViewCellSlot> _selectedCells = [];
-    private readonly List<TextBlock> _coverage = [];
+    private readonly List<DayHeader> _days = [];
 
     public TeamSchedulePage()
     {
@@ -23,15 +26,13 @@ public sealed partial class TeamSchedulePage : Page
 
         for (var i = 0; i < TeamMember.Days.Length; i++)
         {
-            var day = monday.AddDays(i);
+            var day = new DayHeader(monday.AddDays(i));
 
+            _days.Add(day);
             tableView.Columns.Add(new ShiftColumn
             {
-                Header = CreateHeader(day),
-                HeaderStyle = new Style(typeof(TableViewColumnHeader))
-                {
-                    Setters = { new Setter(AutomationProperties.NameProperty, $"{day:dddd, MMMM d}") }
-                },
+                Header = day,
+                HeaderStyle = (Style)Resources["DayHeaderStyle"],
                 Width = new GridLength(1, GridUnitType.Star),
                 MinWidth = 104,
                 Binding = new Binding { Path = new PropertyPath(TeamMember.Days[i]) }
@@ -44,25 +45,6 @@ public sealed partial class TeamSchedulePage : Page
 
     public List<TeamMember> Team { get; } = TeamMember.CreateTeam();
 
-    private StackPanel CreateHeader(DateTime day)
-    {
-        var isToday = day == DateTime.Today;
-        var coverage = new TextBlock { FontSize = 12, Opacity = 0.7 };
-        var header = new StackPanel
-        {
-            Spacing = 2,
-            Children =
-            {
-                new TextBlock { Text = isToday ? $"Today {day.Day}" : $"{day:ddd} {day.Day}" },
-                coverage
-            }
-        };
-
-        _coverage.Add(coverage);
-
-        return header;
-    }
-
     private void OnCellSelectionChanged(object? sender, TableViewCellSelectionChangedEventArgs e)
     {
         _selectedCells.ExceptWith(e.RemovedCells);
@@ -72,28 +54,21 @@ public sealed partial class TeamSchedulePage : Page
 
     private void OnShiftClicked(object sender, RoutedEventArgs e)
     {
-        SetShift(((Button)sender).Tag as string ?? string.Empty);
+        SetShift((Shift)((Button)sender).Tag);
     }
 
     private void OnTableKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        var shift = e.Key switch
-        {
-            VirtualKey.E => "Early",
-            VirtualKey.L => "Late",
-            VirtualKey.N => "Night",
-            VirtualKey.O => string.Empty,
-            _ => null
-        };
+        var isCtrlDown = InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(CoreVirtualKeyStates.Down);
 
-        if (shift is not null)
+        if (!isCtrlDown && Shift.FromKey(e.Key) is { } shift)
         {
             SetShift(shift);
             e.Handled = true;
         }
     }
 
-    private void SetShift(string shift)
+    private void SetShift(Shift shift)
     {
         foreach (var slot in _selectedCells)
         {
@@ -105,9 +80,9 @@ public sealed partial class TeamSchedulePage : Page
 
     private void ShowCoverage()
     {
-        for (var day = 0; day < _coverage.Count; day++)
+        for (var day = 0; day < _days.Count; day++)
         {
-            _coverage[day].Text = $"{Team.Count(member => member.GetShift(day).Length > 0)} of {Team.Count} working";
+            _days[day].Coverage = $"{Team.Count(member => member.GetShift(day) != Shift.Off)} of {Team.Count} working";
         }
     }
 
@@ -120,6 +95,57 @@ public sealed partial class TeamSchedulePage : Page
             var count => $"{count} cells selected"
         };
     }
+}
+
+/// <summary>
+/// The header of a day. Screen readers announce a header that is not a string by its ToString.
+/// </summary>
+public sealed partial class DayHeader(DateTime day) : ObservableObject
+{
+    public string Title { get; } = day == DateTime.Today ? $"Today {day.Day}" : $"{day:ddd} {day.Day}";
+
+    [ObservableProperty]
+    public partial string Coverage { get; set; } = string.Empty;
+
+    public override string ToString() => $"{day:dddd, MMMM d}";
+}
+
+/// <summary>
+/// The shifts a day can have, with the key that sets them.
+/// </summary>
+public sealed class Shift
+{
+    private static readonly Shift[] _all =
+    [
+        new("Early", "06 - 14", VirtualKey.E, Palette.Tint(Palette.Amber, 80)),
+        new("Late", "14 - 22", VirtualKey.L, Palette.Tint(Palette.Teal, 80)),
+        new("Night", "22 - 06", VirtualKey.N, Palette.Tint(Palette.Indigo, 90)),
+        new("Off", string.Empty, VirtualKey.O, null)
+    ];
+    private readonly VirtualKey _key;
+
+    private Shift(string name, string time, VirtualKey key, Brush? fill)
+    {
+        (Name, Time, _key, Fill) = (name, time, key, fill);
+    }
+
+    public static Shift Early => _all[0];
+
+    public static Shift Late => _all[1];
+
+    public static Shift Night => _all[2];
+
+    public static Shift Off => _all[3];
+
+    public string Name { get; }
+
+    public string Time { get; }
+
+    public Brush? Fill { get; }
+
+    public static Shift? FromKey(VirtualKey key) => Array.Find(_all, shift => shift._key == key);
+
+    public override string ToString() => Name;
 }
 
 /// <summary>
@@ -155,25 +181,24 @@ public sealed partial class ShiftBlock : UserControl
         Update();
     }
 
-    public string Shift
+    public Shift? Shift
     {
-        get => (string)GetValue(ShiftProperty);
+        get => (Shift?)GetValue(ShiftProperty);
         set => SetValue(ShiftProperty, value);
     }
 
-    public static DependencyProperty ShiftProperty { get; } = DependencyProperty.Register(
-        nameof(Shift), typeof(string), typeof(ShiftBlock), new PropertyMetadata(string.Empty, static (d, _) => ((ShiftBlock)d).Update()));
+    public static readonly DependencyProperty ShiftProperty = DependencyProperty.Register(
+        nameof(Shift), typeof(Shift), typeof(ShiftBlock), new PropertyMetadata(null, static (d, _) => ((ShiftBlock)d).Update()));
 
     private void Update()
     {
-        (_name.Text, _time.Text, _border.Background) = Shift switch
-        {
-            "Early" => ("Early", "06 - 14", Palette.Tint(Palette.Amber, 80)),
-            "Late" => ("Late", "14 - 22", Palette.Tint(Palette.Teal, 80)),
-            "Night" => ("Night", "22 - 06", Palette.Tint(Palette.Indigo, 90)),
-            _ => (string.Empty, string.Empty, null)
-        };
-        AutomationProperties.SetName(this, string.IsNullOrEmpty(Shift) ? "Off" : $"{_name.Text}, {_time.Text}");
+        var shift = Shift ?? Shift.Off;
+        var isOff = shift == Shift.Off;
+
+        _name.Text = isOff ? string.Empty : shift.Name;
+        _time.Text = shift.Time;
+        _border.Background = shift.Fill;
+        AutomationProperties.SetName(this, isOff ? shift.Name : $"{shift.Name}, {shift.Time}");
     }
 }
 
@@ -192,35 +217,48 @@ public sealed partial class TeamMember : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Hours))]
-    public partial string Mon { get; set; } = string.Empty;
+    public partial Shift Mon { get; set; } = Shift.Off;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Hours))]
-    public partial string Tue { get; set; } = string.Empty;
+    public partial Shift Tue { get; set; } = Shift.Off;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Hours))]
-    public partial string Wed { get; set; } = string.Empty;
+    public partial Shift Wed { get; set; } = Shift.Off;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Hours))]
-    public partial string Thu { get; set; } = string.Empty;
+    public partial Shift Thu { get; set; } = Shift.Off;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Hours))]
-    public partial string Fri { get; set; } = string.Empty;
+    public partial Shift Fri { get; set; } = Shift.Off;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Hours))]
-    public partial string Sat { get; set; } = string.Empty;
+    public partial Shift Sat { get; set; } = Shift.Off;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Hours))]
-    public partial string Sun { get; set; } = string.Empty;
+    public partial Shift Sun { get; set; } = Shift.Off;
 
-    public string Hours => $"{Enumerable.Range(0, Days.Length).Count(day => GetShift(day).Length > 0) * ShiftHours} hours";
+    public string Hours
+    {
+        get
+        {
+            var workDays = 0;
 
-    public string GetShift(int day) => day switch
+            for (var day = 0; day < Days.Length; day++)
+            {
+                if (GetShift(day) != Shift.Off) workDays++;
+            }
+
+            return $"{workDays * ShiftHours} hours";
+        }
+    }
+
+    public Shift GetShift(int day) => day switch
     {
         0 => Mon,
         1 => Tue,
@@ -231,7 +269,7 @@ public sealed partial class TeamMember : ObservableObject
         _ => Sun
     };
 
-    public void SetShift(int day, string shift)
+    public void SetShift(int day, Shift shift)
     {
         _ = day switch
         {
@@ -245,6 +283,8 @@ public sealed partial class TeamMember : ObservableObject
         };
     }
 
+    public override string ToString() => Name;
+
     public static List<TeamMember> CreateTeam()
     {
         string[] names =
@@ -252,7 +292,7 @@ public sealed partial class TeamMember : ObservableObject
             "Aisha Khan", "Diego Morales", "Elena Petrova", "Emma Walsh", "Hannah Schulz", "Jun Bae", "Kai Müller",
             "Kwame Mensah", "Priya Raman", "Ravi Iyer", "Sofia Rossi", "Tomás Silva", "Yuki Tanaka", "Zoe Martin"
         ];
-        string[] shifts = ["Early", "Late", "Night"];
+        Shift[] shifts = [Shift.Early, Shift.Late, Shift.Night];
 
         return [.. names.Select((name, index) =>
         {

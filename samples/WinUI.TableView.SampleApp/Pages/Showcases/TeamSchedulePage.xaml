@@ -6,6 +6,25 @@
       xmlns:tv="using:WinUI.TableView"
       xmlns:controls="using:WinUI.TableView.SampleApp.Controls">
 
+    <Page.Resources>
+        <!--  Header: the day above how many people work on it  -->
+        <Style x:Key="DayHeaderStyle"
+               TargetType="tv:TableViewColumnHeader">
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate x:DataType="pages:DayHeader">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{x:Bind Title}" />
+                            <TextBlock Text="{x:Bind Coverage, Mode=OneWay}"
+                                       FontSize="12"
+                                       Opacity="0.7" />
+                        </StackPanel>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+
     <Grid>
         <controls:SamplePresenter Header="Team Schedule"
                                   Description="A shift plan instead of a list: the row headers name the people, the columns are the days of this week, and cells are selected one by one or as a range. Select some cells and pick a shift, or press E, L, N or O.">
@@ -29,15 +48,16 @@
                                            VerticalAlignment="Center"
                                            Style="{StaticResource BodyStrongTextBlockStyle}" />
                                 <Button Content="Early"
-                                        Tag="Early"
+                                        Tag="{x:Bind pages:Shift.Early}"
                                         Click="OnShiftClicked" />
                                 <Button Content="Late"
-                                        Tag="Late"
+                                        Tag="{x:Bind pages:Shift.Late}"
                                         Click="OnShiftClicked" />
                                 <Button Content="Night"
-                                        Tag="Night"
+                                        Tag="{x:Bind pages:Shift.Night}"
                                         Click="OnShiftClicked" />
                                 <Button Content="Off"
+                                        Tag="{x:Bind pages:Shift.Off}"
                                         Click="OnShiftClicked" />
                                 <TextBlock x:Name="selection"
                                            Margin="8,0"
