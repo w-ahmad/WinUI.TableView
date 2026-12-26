@@ -28,8 +28,7 @@
                                Maximum="6"
                                SpinButtonPlacementMode="Inline"
                                Value="{Binding FrozenColumnCount, Mode=TwoWay, ElementName=tableView}" />
-                    <TextBlock MaxWidth="220"
-                               TextWrapping="Wrap"
+                    <TextBlock TextWrapping="Wrap"
                                Style="{StaticResource CaptionTextBlockStyle}"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                Text="A single column can also be frozen from its header's options menu or with TableViewColumn.IsFrozen." />
