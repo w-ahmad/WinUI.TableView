@@ -266,7 +266,7 @@ async function recordScrolling(page, navigate) {
     }
     if (await navigate("Grouping")) { // opens grouped by department, every group expanded
         await page.waitForTimeout(1000);
-        await page.mouse.click(358, 238); // expand or collapse the first group
+        await page.mouse.click(358, 166); // expand or collapse the first group
         await page.waitForTimeout(500);
     }
     await page.mouse.click(1168, 42); // "Toggle theme", there and back
@@ -295,7 +295,7 @@ async function recordControls(page, navigate) {
     }
     for (const name of ["Row Header", "Row Details", "Compact Sizing"]) {
         if (!await navigate(name)) continue;
-        if (name === "Row Details") await page.mouse.click(350, 185); // expand a details row
+        if (name === "Row Details") await page.mouse.click(460, 318); // select the second row, which moves the details to it
         await wheel(page, 10);
     }
 }
@@ -304,7 +304,7 @@ async function recordControls(page, navigate) {
 async function recordGrouping(page, navigate) {
     if (!await navigate("Grouping")) return;
     await page.waitForTimeout(3000);
-    await page.mouse.click(358, 238);
+    await page.mouse.click(358, 166);
     await page.waitForTimeout(2000);
     await wheel(page, 10);
 }
