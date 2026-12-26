@@ -112,6 +112,8 @@ public static class SampleCatalog
             "Keep leading columns in view while the rest scroll horizontally.") { AddedIn = "2.0" },
         new("Column Reorder", "", typeof(ReorderColumnsPage),
             "Drag column headers to reorder, with events to veto a move."),
+        new("Column Visibility", "", typeof(ColumnVisibilityPage),
+            "A column chooser: let people hide the columns they do not need, or switch between sets of columns.") { AddedIn = "2.0" },
         new("Headers Visibility", "", typeof(HeadersVisibilityPage),
             "Show or hide the column headers and the row headers."),
         new("Corner Button", "", typeof(CornerButtonPage),
