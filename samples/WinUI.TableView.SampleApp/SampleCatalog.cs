@@ -133,6 +133,8 @@ public static class SampleCatalog
             "Cell, element and editing-element styles at the table and the column level.") { AddedIn = "2.0", Folder = CustomizationFolder },
         new("Template Columns", "", typeof(TemplateColumnsPage),
             "Cell and editing templates: ratings, progress, avatars and tags inside cells.") { AddedIn = "2.0", Folder = CustomizationFolder },
+        new("Custom Columns", "", typeof(CustomColumnsPage),
+            "Write your own column types, such as a rating and a progress column with a slider editor, and reuse them in any table.") { AddedIn = "2.0", Folder = CustomizationFolder },
         new("Group Header Templates", "", typeof(GroupHeaderTemplatesPage),
             "Replace the group header content and restyle its container with GroupStyle.") { AddedIn = "2.0", Folder = CustomizationFolder },
         new("Theme Resources", "", typeof(ThemeResourcesPage),

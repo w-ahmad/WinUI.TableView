@@ -1,0 +1,73 @@
+<Page x:Class="WinUI.TableView.SampleApp.Pages.CustomColumnsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:pages="using:WinUI.TableView.SampleApp.Pages"
+      xmlns:tv="using:WinUI.TableView"
+      xmlns:controls="using:WinUI.TableView.SampleApp.Controls">
+
+    <Grid>
+        <controls:SamplePresenter Header="Custom Columns"
+                                  Description="Derive from TableViewBoundColumn when a template would be repeated in many tables. The Rating and Progress columns here are written once, in the C# tab, and used like any built-in column: they sort, filter, group, copy and edit.">
+            <controls:SamplePresenter.Example>
+                <tv:TableView x:Name="tableView"
+                              ItemsSource="{x:Bind Books}"
+                              AutoGenerateColumns="False">
+                    <tv:TableView.Columns>
+                        <tv:TableViewTextColumn Header="Title"
+                                                Width="230"
+                                                Binding="{Binding Title}" />
+                        <tv:TableViewTextColumn Header="Author"
+                                                Width="160"
+                                                Binding="{Binding Author}" />
+                        <pages:RatingColumn Header="Rating"
+                                            Width="170"
+                                            MaxRating="5"
+                                            Binding="{Binding Rating, Mode=TwoWay}" />
+                        <pages:ProgressColumn Header="Progress"
+                                              Width="200"
+                                              Step="5"
+                                              Binding="{Binding Progress, Mode=TwoWay}" />
+                    </tv:TableView.Columns>
+                </tv:TableView>
+            </controls:SamplePresenter.Example>
+            <controls:SamplePresenter.Options>
+                <StackPanel Spacing="16">
+                    <ToggleSwitch x:Name="isReadOnly"
+                                  Header="IsReadOnly"
+                                  OnContent="True"
+                                  OffContent="False"
+                                  Toggled="OnIsReadOnlyToggled" />
+                    <TextBlock Text="RatingColumn"
+                               Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="Sets UseSingleElement: the same element shows and edits the value, so a click on a star saves it at once."
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="ProgressColumn"
+                               Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="Shows a bar and edits with a slider. Double-click a cell or press F2, then Enter to keep the value or Escape to put the old one back."
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </controls:SamplePresenter.Options>
+            <controls:SamplePresenter.Xaml>
+                <x:String xml:space="preserve">
+&lt;tv:TableView ItemsSource="{x:Bind Books}"
+              AutoGenerateColumns="False">
+    &lt;tv:TableView.Columns>
+        &lt;tv:TableViewTextColumn Header="Title" Binding="{Binding Title}" />
+        &lt;tv:TableViewTextColumn Header="Author" Binding="{Binding Author}" />
+        &lt;local:RatingColumn Header="Rating"
+                            MaxRating="5"
+                            Binding="{Binding Rating, Mode=TwoWay}" />
+        &lt;local:ProgressColumn Header="Progress"
+                              Step="5"
+                              Binding="{Binding Progress, Mode=TwoWay}" />
+    &lt;/tv:TableView.Columns>
+&lt;/tv:TableView>
+                </x:String>
+            </controls:SamplePresenter.Xaml>
+        </controls:SamplePresenter>
+    </Grid>
+</Page>
