@@ -72,6 +72,8 @@ public static class SampleCatalog
             "Row, cell and mixed selection units with single, multiple and extended modes."),
         new("Editing", "", typeof(EditingPage),
             "In-place cell editing with type-specific editors and read-only columns."),
+        new("Changing Data", "", typeof(ChangingDataPage),
+            "Rows follow an ObservableCollection: add, move, remove and edit items while the table is sorted, filtered or grouped.") { AddedIn = "2.0" },
         new("Keyboard Navigation", "", typeof(KeyboardNavigationPage),
             "Every key the table handles, with live focus tracking and the options that change what Tab does.") { AddedIn = "2.0" },
         new("Clipboard Actions", "", typeof(ClipboardActionsPage),
