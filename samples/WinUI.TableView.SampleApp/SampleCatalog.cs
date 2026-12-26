@@ -66,7 +66,9 @@ public static class SampleCatalog
         new("Invoice Editor", "", typeof(InvoiceEditorPage),
             "A table that is part of a document: edit the lines of an invoice in place and the amounts and totals follow.") { AddedIn = "2.0", Folder = ShowcasesFolder },
         new("Property Inspector", "", typeof(PropertyInspectorPage),
-            "A property grid: grouped name and value rows, with an editor in each cell that fits the kind of value.") { AddedIn = "2.0", Folder = ShowcasesFolder });
+            "A property grid: grouped name and value rows, with an editor in each cell that fits the kind of value.") { AddedIn = "2.0", Folder = ShowcasesFolder },
+        new("Team Schedule", "", typeof(TeamSchedulePage),
+            "A shift plan: people in the row headers, days in the columns, and shifts set for many selected cells at once.") { AddedIn = "2.0", Folder = ShowcasesFolder });
 
     public static SampleGroup Fundamentals { get; } = new("Fundamentals", "",
         "The basics: binding data, column types, selection, editing and the clipboard.",
