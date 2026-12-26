@@ -63,8 +63,16 @@ public sealed partial class GroupingPage : Page
 
     private void SetGroupState(TableViewGroupState state)
     {
-        // Grouping again drops what was expanded or collapsed by hand, so every group takes the new default.
+        var groupings = tableView.GroupDescriptions.ToList();
+
         tableView.DefaultGroupState = state;
-        ApplyGrouping();
+
+        // Grouping again drops what was expanded or collapsed by hand, so every group takes the new default.
+        tableView.GroupDescriptions.Clear();
+
+        foreach (var grouping in groupings)
+        {
+            tableView.GroupDescriptions.Add(grouping);
+        }
     }
 }
