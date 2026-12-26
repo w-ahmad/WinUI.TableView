@@ -60,7 +60,9 @@ public static class SampleCatalog
         new("Inbox", "", typeof(InboxPage),
             "A mail client: unread styling, flags, a filter bar and a reading pane driven by the selected row.") { AddedIn = "2.0", Folder = ShowcasesFolder },
         new("Product Reviews", "", typeof(ProductReviewsPage),
-            "A review moderation queue with variable row heights: each row is as tall as its review, photos and reply.") { AddedIn = "2.1", Folder = ShowcasesFolder });
+            "A review moderation queue with variable row heights: each row is as tall as its review, photos and reply.") { AddedIn = "2.1", Folder = ShowcasesFolder },
+        new("Process Monitor", "", typeof(ProcessMonitorPage),
+            "A task manager: heat-tinted cells, totals in the column headers and rows that keep their order as values change.") { AddedIn = "2.0", Folder = ShowcasesFolder });
 
     public static SampleGroup Fundamentals { get; } = new("Fundamentals", "",
         "The basics: binding data, column types, selection, editing and the clipboard.",
