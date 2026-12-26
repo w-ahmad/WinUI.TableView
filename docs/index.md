@@ -93,7 +93,7 @@ Explore interactive samples with code snippets in the Samples App on Microsoft S
 | [Styling](docs/styling.md) | Grid lines, alternate rows, and custom cell/header styles |
 | [Column reordering](docs/column-reordering.md) | Drag columns to reorder; configurable per-column |
 | [Column sizing](docs/column-sizing.md) | Fixed, star, auto, and manual resize modes |
-| Localization | Multiple language support |
+| [Localization](docs/localization.md) | Multiple language support; supply your own strings |
 | [Uno Platform](docs/getting-started-with-uno.md) | Cross-platform: Windows, macOS, Linux, WASM, iOS, Android |
 
 ## Documentation
