@@ -1,6 +1,7 @@
 <Page x:Class="WinUI.TableView.SampleApp.Pages.InvoiceEditorPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:data="using:WinUI.TableView.SampleApp.Showcases"
       xmlns:pages="using:WinUI.TableView.SampleApp.Pages"
       xmlns:tv="using:WinUI.TableView"
       xmlns:controls="using:WinUI.TableView.SampleApp.Controls">
@@ -112,25 +113,17 @@
                                                               Width="90"
                                                               HeaderStyle="{StaticResource QuietRightHeaderStyle}"
                                                               Binding="{Binding Quantity, Mode=TwoWay}" />
-                                    <tv:TableViewTemplateColumn Header="PRICE"
-                                                                Width="130"
-                                                                HeaderStyle="{StaticResource QuietRightHeaderStyle}">
-                                        <tv:TableViewTemplateColumn.CellTemplate>
-                                            <DataTemplate x:DataType="pages:InvoiceLine">
-                                                <TextBlock Text="{x:Bind pages:Money.Format(Price), Mode=OneWay}"
-                                                           Margin="12,0"
-                                                           HorizontalAlignment="Right" />
-                                            </DataTemplate>
-                                        </tv:TableViewTemplateColumn.CellTemplate>
-                                        <tv:TableViewTemplateColumn.EditingTemplate>
-                                            <DataTemplate x:DataType="pages:InvoiceLine">
-                                                <NumberBox Value="{x:Bind Price, Mode=TwoWay}"
-                                                           Minimum="0"
-                                                           VerticalAlignment="Center" />
-                                            </DataTemplate>
-                                        </tv:TableViewTemplateColumn.EditingTemplate>
-                                    </tv:TableViewTemplateColumn>
-                                    <tv:TableViewComboBoxColumn Header="TAX"
+                                    <pages:MoneyColumn Header="PRICE"
+                                                       Width="130"
+                                                       HeaderStyle="{StaticResource QuietRightHeaderStyle}"
+                                                       Binding="{Binding Price, Mode=TwoWay}">
+                                        <pages:MoneyColumn.EditingElementStyle>
+                                            <Style TargetType="NumberBox">
+                                                <Setter Property="Minimum" Value="0" />
+                                            </Style>
+                                        </pages:MoneyColumn.EditingElementStyle>
+                                    </pages:MoneyColumn>
+                                    <tv:TableViewComboBoxColumn Header="TAX %"
                                                                 Width="110"
                                                                 ItemsSource="{x:Bind TaxRates}"
                                                                 Binding="{Binding TaxRate, Mode=TwoWay}" />
@@ -140,7 +133,7 @@
                                                                 HeaderStyle="{StaticResource QuietRightHeaderStyle}">
                                         <tv:TableViewTemplateColumn.CellTemplate>
                                             <DataTemplate x:DataType="pages:InvoiceLine">
-                                                <TextBlock Text="{x:Bind pages:Money.Format(Amount), Mode=OneWay}"
+                                                <TextBlock Text="{x:Bind data:Format.Money(Amount), Mode=OneWay}"
                                                            Margin="12,0"
                                                            FontWeight="SemiBold"
                                                            HorizontalAlignment="Right" />

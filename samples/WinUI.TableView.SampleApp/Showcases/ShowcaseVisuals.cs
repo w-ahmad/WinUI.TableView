@@ -59,6 +59,8 @@ public static class Format
 
     public static string Price(double value) => value.ToString("N2", _culture);
 
+    public static string Money(double value) => value.ToString("C2", _culture);
+
     public static string Percent(int value) => $"{value}%";
 
     public static string Date(DateOnly value) => value.ToString("MMM d, yyyy", _culture);
