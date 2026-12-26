@@ -1,6 +1,7 @@
 <Page x:Class="WinUI.TableView.SampleApp.Pages.ProcessMonitorPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:data="using:WinUI.TableView.SampleApp.Showcases"
       xmlns:pages="using:WinUI.TableView.SampleApp.Pages"
       xmlns:tv="using:WinUI.TableView"
       xmlns:controls="using:WinUI.TableView.SampleApp.Controls"
@@ -9,21 +10,25 @@
 
     <Page.Resources>
         <!--  Header: the total of the column above its name  -->
-        <Style x:Key="TotalStyle"
-               TargetType="TextBlock">
-            <Setter Property="FontSize" Value="18" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="TextAlignment" Value="Right" />
-        </Style>
-        <Style x:Key="TotalNameStyle"
-               TargetType="TextBlock"
-               BasedOn="{StaticResource CaptionTextBlockStyle}">
-            <Setter Property="TextAlignment" Value="Right" />
-            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-        </Style>
         <Style x:Key="TotalHeaderStyle"
                TargetType="tv:TableViewColumnHeader">
             <Setter Property="HorizontalContentAlignment" Value="Right" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate x:DataType="pages:ColumnTotal">
+                        <StackPanel>
+                            <TextBlock Text="{x:Bind Total, Mode=OneWay}"
+                                       FontSize="18"
+                                       FontWeight="SemiBold"
+                                       TextAlignment="Right" />
+                            <TextBlock Text="{x:Bind Name}"
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       TextAlignment="Right"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <!--  Cells: the text over a fill that gets stronger with the value  -->
@@ -85,6 +90,7 @@
                                       IsReadOnly="True"
                                       AllowLiveShaping="False"
                                       SelectionUnit="Row"
+                                      ForceRowOrCellSelectionOnContextRequested="True"
                                       HeaderRowHeight="60"
                                       RowMinHeight="34"
                                       RowHeight="34"
@@ -143,7 +149,7 @@
                                                         Margin="12,0">
                                                 <FontIcon Glyph="{x:Bind Glyph}"
                                                           FontSize="16"
-                                                          Foreground="{x:Bind pages:ProcessVisuals.IconBrush(Id)}" />
+                                                          Foreground="{x:Bind data:Palette.Avatar(Id)}" />
                                                 <TextBlock Text="{x:Bind Name}"
                                                            VerticalAlignment="Center" />
                                             </StackPanel>
@@ -153,21 +159,9 @@
 
                                 <tv:TableViewTemplateColumn Width="110"
                                                             CanSort="True"
-                                                            SortMemberPath="Cpu">
-                                    <tv:TableViewTemplateColumn.HeaderStyle>
-                                        <Style TargetType="tv:TableViewColumnHeader"
-                                               BasedOn="{StaticResource TotalHeaderStyle}">
-                                            <Setter Property="AutomationProperties.Name" Value="CPU" />
-                                        </Style>
-                                    </tv:TableViewTemplateColumn.HeaderStyle>
-                                    <tv:TableViewTemplateColumn.Header>
-                                        <StackPanel>
-                                            <TextBlock x:Name="cpuTotal"
-                                                       Style="{StaticResource TotalStyle}" />
-                                            <TextBlock Text="CPU"
-                                                       Style="{StaticResource TotalNameStyle}" />
-                                        </StackPanel>
-                                    </tv:TableViewTemplateColumn.Header>
+                                                            SortMemberPath="Cpu"
+                                                            Header="{x:Bind CpuTotal}"
+                                                            HeaderStyle="{StaticResource TotalHeaderStyle}">
                                     <tv:TableViewTemplateColumn.CellTemplate>
                                         <DataTemplate x:DataType="pages:ProcessInfo">
                                             <Grid Background="{x:Bind pages:ProcessVisuals.Heat(Cpu, 20), Mode=OneWay}">
@@ -180,21 +174,9 @@
 
                                 <tv:TableViewTemplateColumn Width="120"
                                                             CanSort="True"
-                                                            SortMemberPath="Memory">
-                                    <tv:TableViewTemplateColumn.HeaderStyle>
-                                        <Style TargetType="tv:TableViewColumnHeader"
-                                               BasedOn="{StaticResource TotalHeaderStyle}">
-                                            <Setter Property="AutomationProperties.Name" Value="Memory" />
-                                        </Style>
-                                    </tv:TableViewTemplateColumn.HeaderStyle>
-                                    <tv:TableViewTemplateColumn.Header>
-                                        <StackPanel>
-                                            <TextBlock x:Name="memoryTotal"
-                                                       Style="{StaticResource TotalStyle}" />
-                                            <TextBlock Text="Memory"
-                                                       Style="{StaticResource TotalNameStyle}" />
-                                        </StackPanel>
-                                    </tv:TableViewTemplateColumn.Header>
+                                                            SortMemberPath="Memory"
+                                                            Header="{x:Bind MemoryTotal}"
+                                                            HeaderStyle="{StaticResource TotalHeaderStyle}">
                                     <tv:TableViewTemplateColumn.CellTemplate>
                                         <DataTemplate x:DataType="pages:ProcessInfo">
                                             <Grid Background="{x:Bind pages:ProcessVisuals.Heat(Memory, 1200), Mode=OneWay}">
@@ -207,21 +189,9 @@
 
                                 <tv:TableViewTemplateColumn Width="120"
                                                             CanSort="True"
-                                                            SortMemberPath="Disk">
-                                    <tv:TableViewTemplateColumn.HeaderStyle>
-                                        <Style TargetType="tv:TableViewColumnHeader"
-                                               BasedOn="{StaticResource TotalHeaderStyle}">
-                                            <Setter Property="AutomationProperties.Name" Value="Disk" />
-                                        </Style>
-                                    </tv:TableViewTemplateColumn.HeaderStyle>
-                                    <tv:TableViewTemplateColumn.Header>
-                                        <StackPanel>
-                                            <TextBlock x:Name="diskTotal"
-                                                       Style="{StaticResource TotalStyle}" />
-                                            <TextBlock Text="Disk"
-                                                       Style="{StaticResource TotalNameStyle}" />
-                                        </StackPanel>
-                                    </tv:TableViewTemplateColumn.Header>
+                                                            SortMemberPath="Disk"
+                                                            Header="{x:Bind DiskTotal}"
+                                                            HeaderStyle="{StaticResource TotalHeaderStyle}">
                                     <tv:TableViewTemplateColumn.CellTemplate>
                                         <DataTemplate x:DataType="pages:ProcessInfo">
                                             <Grid Background="{x:Bind pages:ProcessVisuals.Heat(Disk, 8), Mode=OneWay}">

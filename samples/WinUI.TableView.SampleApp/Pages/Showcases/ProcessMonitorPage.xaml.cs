@@ -23,6 +23,12 @@ public sealed partial class ProcessMonitorPage : Page
 
     public ObservableCollection<ProcessInfo> Processes { get; } = [.. ProcessInfo.CreateMany()];
 
+    public ColumnTotal CpuTotal { get; } = new("CPU");
+
+    public ColumnTotal MemoryTotal { get; } = new("Memory");
+
+    public ColumnTotal DiskTotal { get; } = new("Disk");
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         _timer.Start();
@@ -47,7 +53,13 @@ public sealed partial class ProcessMonitorPage : Page
         {
             var selected = tableView.SelectedItems.ToList();
 
+            // Selecting a row scrolls to it, so the order waits while a selected row is scrolled out of view.
+            if (!selected.TrueForAll(IsInView)) return;
+
             tableView.RefreshSorting();
+
+            // A row that is selected before it has its new place is scrolled to the top.
+            tableView.UpdateLayout();
 
             foreach (var process in selected)
             {
@@ -56,11 +68,20 @@ public sealed partial class ProcessMonitorPage : Page
         }
     }
 
+    private bool IsInView(object process)
+    {
+        if (tableView.ContainerFromItem(process) is not FrameworkElement row) return false;
+
+        var top = row.TransformToVisual(tableView).TransformPoint(default).Y;
+
+        return top >= tableView.HeaderRowHeight && top + row.ActualHeight <= tableView.ActualHeight;
+    }
+
     private void ShowTotals()
     {
-        cpuTotal.Text = $"{Math.Min(100, Processes.Sum(process => process.Cpu)):0}%";
-        memoryTotal.Text = $"{Processes.Sum(process => process.Memory) / 1024:0.0} GB";
-        diskTotal.Text = $"{Processes.Sum(process => process.Disk):0.0} MB/s";
+        CpuTotal.Total = $"{Math.Min(100, Processes.Sum(process => process.Cpu)):0}%";
+        MemoryTotal.Total = $"{Processes.Sum(process => process.Memory) / 1024:0.0} GB";
+        DiskTotal.Total = $"{Processes.Sum(process => process.Disk):0.0} MB/s";
         summary.Text = $"{Processes.Count} processes";
     }
 
@@ -94,6 +115,19 @@ public sealed partial class ProcessMonitorPage : Page
 }
 
 /// <summary>
+/// The header of a column with a total. Screen readers announce a header that is not a string by its ToString.
+/// </summary>
+public sealed partial class ColumnTotal(string name) : ObservableObject
+{
+    public string Name { get; } = name;
+
+    [ObservableProperty]
+    public partial string Total { get; set; } = string.Empty;
+
+    public override string ToString() => Name;
+}
+
+/// <summary>
 /// What the cell templates draw for a value; they call these through x:Bind.
 /// </summary>
 public static class ProcessVisuals
@@ -106,8 +140,6 @@ public static class ProcessVisuals
 
         return Palette.Tint(Palette.Amber, _alphas[level]);
     }
-
-    public static Brush IconBrush(int id) => Palette.Avatar(id);
 
     public static string Percent(double value) => value < 0.05 ? "0%" : $"{value:0.0}%";
 
