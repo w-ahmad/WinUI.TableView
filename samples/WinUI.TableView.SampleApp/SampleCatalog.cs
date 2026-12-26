@@ -114,6 +114,8 @@ public static class SampleCatalog
             "Drag column headers to reorder, with events to veto a move."),
         new("Column Visibility", "", typeof(ColumnVisibilityPage),
             "A column chooser: let people hide the columns they do not need, or switch between sets of columns.") { AddedIn = "2.0" },
+        new("Save Layout", "", typeof(SaveLayoutPage),
+            "Save the order, widths, visibility and sorting of the columns as text, and bring them back later.") { AddedIn = "2.0" },
         new("Headers Visibility", "", typeof(HeadersVisibilityPage),
             "Show or hide the column headers and the row headers."),
         new("Corner Button", "", typeof(CornerButtonPage),
