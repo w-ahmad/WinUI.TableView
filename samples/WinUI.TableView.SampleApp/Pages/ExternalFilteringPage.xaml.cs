@@ -7,6 +7,9 @@ public sealed partial class ExternalFilteringPage : Page
 {
     private const string AllDepartments = "All departments";
     private readonly DispatcherTimer _searchDelay = new() { Interval = TimeSpan.FromMilliseconds(200) };
+    private string _search = string.Empty;
+    private string? _department;
+    private bool _activeOnly;
 
     public ExternalFilteringPage()
     {
@@ -26,15 +29,20 @@ public sealed partial class ExternalFilteringPage : Page
     private bool Matches(object? item)
     {
         return item is ExampleModel person
-            && (activeFilter.IsChecked is not true || person.IsActive)
-            && (departmentFilter.SelectedIndex <= 0 || person.Department == (string)departmentFilter.SelectedItem)
+            && (!_activeOnly || person.IsActive)
+            && (_department is null || person.Department == _department)
             && (Contains(person.FullName) || Contains(person.Email) || Contains(person.Address));
 
-        bool Contains(string? value) => value?.Contains(searchBox.Text, StringComparison.OrdinalIgnoreCase) is true;
+        bool Contains(string? value) => value?.Contains(_search, StringComparison.OrdinalIgnoreCase) is true;
     }
 
     private void ApplyFilter()
     {
+        // Read the controls once, not for every person.
+        _search = searchBox.Text;
+        _department = departmentFilter.SelectedIndex > 0 ? (string)departmentFilter.SelectedItem : null;
+        _activeOnly = activeFilter.IsChecked is true;
+
         tableView.RefreshFilter();
         ShowCount();
     }

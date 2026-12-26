@@ -13,7 +13,7 @@
 
     <Grid>
         <controls:SamplePresenter Header="External Filtering"
-                                  Description="Filter from your own controls: add a FilterDescription with a predicate that reads them, and call RefreshFilter when one of them changes.">
+                                  Description="Filter from your own controls: add a FilterDescription with a predicate that tests their values, and call RefreshFilter when one of them changes.">
             <controls:SamplePresenter.Example>
                 <Grid RowSpacing="12">
                     <Grid.RowDefinitions>
