@@ -1,0 +1,108 @@
+<Page x:Class="WinUI.TableView.SampleApp.Pages.ColumnVisibilityPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:WinUI.TableView.SampleApp"
+      xmlns:pages="using:WinUI.TableView.SampleApp.Pages"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:tv="using:WinUI.TableView"
+      xmlns:controls="using:WinUI.TableView.SampleApp.Controls"
+      d:DataContext="{d:DesignInstance Type=local:ExampleViewModel}"
+      mc:Ignorable="d">
+
+    <Grid>
+        <controls:SamplePresenter Header="Column Visibility"
+                                  Description="Set the Visibility of a column to hide it and keep its width, order and sorting for when it comes back. The Columns button is a column chooser made from that one property.">
+            <controls:SamplePresenter.Example>
+                <Grid RowSpacing="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="12">
+                        <DropDownButton AutomationProperties.Name="Choose columns">
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="8">
+                                <FontIcon Glyph="&#xE71D;"
+                                          FontSize="14" />
+                                <TextBlock Text="Columns" />
+                            </StackPanel>
+                            <DropDownButton.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft"
+                                        Opening="OnChooserOpening">
+                                    <StackPanel MinWidth="180">
+                                        <ItemsControl x:Name="chooser"
+                                                      IsTabStop="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="pages:ColumnChoice">
+                                                    <CheckBox Content="{x:Bind Name}"
+                                                              IsChecked="{x:Bind IsVisible, Mode=TwoWay}"
+                                                              Click="OnChoiceClicked" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Flyout>
+                            </DropDownButton.Flyout>
+                        </DropDownButton>
+                        <TextBlock x:Name="summary"
+                                   VerticalAlignment="Center"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+
+                    <tv:TableView x:Name="tableView"
+                                  Grid.Row="1"
+                                  ItemsSource="{Binding Items}"
+                                  AutoGenerateColumns="False">
+                        <tv:TableView.Columns>
+                            <tv:TableViewNumberColumn Header="Id"
+                                                      Width="80"
+                                                      Binding="{Binding Id}" />
+                            <tv:TableViewTextColumn Header="First Name"
+                                                    Width="130"
+                                                    Binding="{Binding FirstName}" />
+                            <tv:TableViewTextColumn Header="Last Name"
+                                                    Width="130"
+                                                    Binding="{Binding LastName}" />
+                            <tv:TableViewTextColumn Header="Email"
+                                                    Width="270"
+                                                    Binding="{Binding Email}" />
+                            <tv:TableViewTextColumn Header="Address"
+                                                    Width="330"
+                                                    Visibility="Collapsed"
+                                                    Binding="{Binding Address}" />
+                            <tv:TableViewTextColumn Header="Department"
+                                                    Width="190"
+                                                    Binding="{Binding Department}" />
+                            <tv:TableViewTextColumn Header="Designation"
+                                                    Width="170"
+                                                    Visibility="Collapsed"
+                                                    Binding="{Binding Designation}" />
+                            <tv:TableViewCheckBoxColumn Header="Is Active"
+                                                        Width="110"
+                                                        Visibility="Collapsed"
+                                                        Binding="{Binding IsActive}" />
+                        </tv:TableView.Columns>
+                    </tv:TableView>
+                </Grid>
+            </controls:SamplePresenter.Example>
+            <controls:SamplePresenter.Options>
+                <StackPanel Spacing="16">
+                    <RadioButtons x:Name="columnSet"
+                                  Header="Column sets"
+                                  SelectionChanged="OnColumnSetChanged">
+                        <x:String>Everything</x:String>
+                        <x:String>Contact details</x:String>
+                        <x:String>Work</x:String>
+                    </RadioButtons>
+                    <TextBlock Text="Sort by a column, hide it and show it again: the rows stay sorted and the arrow is still there."
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </controls:SamplePresenter.Options>
+        </controls:SamplePresenter>
+    </Grid>
+</Page>

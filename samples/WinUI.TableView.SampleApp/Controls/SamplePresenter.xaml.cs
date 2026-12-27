@@ -22,6 +22,7 @@ public sealed partial class SamplePresenter : UserControl
     private const string OptionsView = "Options";
     private const int TrivialCodeBehindLines = 14;
     private const double NarrowWidth = 720;
+    private const double OptionsWidth = 322;
     private static readonly Regex _substitutionPattern = SubstitutionPattern();
     private readonly Dictionary<string, FrameworkElement> _codeViews = [];
     private SelectorBarItem? _optionsItem;
@@ -89,6 +90,7 @@ public sealed partial class SamplePresenter : UserControl
         Grid.SetColumn(optionsContainer, _isNarrow ? 0 : 1);
         Grid.SetColumnSpan(optionsContainer, _isNarrow ? 2 : 1);
         optionsContainer.Margin = _isNarrow ? default : new Thickness(12, 0, 0, 0);
+        optionsContainer.Width = _isNarrow ? double.NaN : OptionsWidth;
 
         var needsOptionsItem = _isNarrow && Options is not null;
 

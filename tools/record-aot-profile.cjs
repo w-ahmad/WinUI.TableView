@@ -248,13 +248,13 @@ async function recordScrolling(page, navigate) {
         if (await navigate(name)) await wheel(page, 20);
     }
     if (await navigate("Row Virtualization")) { // jump to row 5000 through the page's own controls
-        await page.mouse.click(920, 283);
-        await page.mouse.click(1020, 283);
-        await page.mouse.click(940, 359);
+        await page.mouse.click(996, 243); // "Select all"
+        await page.mouse.click(1105, 243); // "Clear selection"
+        await page.mouse.click(1030, 320); // "Jump to row"
         await page.keyboard.press("Control+A");
         await page.keyboard.type("5000");
         await page.keyboard.press("Enter");
-        await page.mouse.click(1068, 359);
+        await page.mouse.click(1144, 320); // "Go"
         await page.waitForTimeout(1000);
     }
     if (await navigate("Column Virtualization")) { // cells and headers are handed from column to column
@@ -270,9 +270,9 @@ async function recordScrolling(page, navigate) {
         await page.mouse.click(358, 238); // expand or collapse the first group
         await page.waitForTimeout(500);
     }
-    await page.mouse.click(1120, 38); // "Toggle Theme", there and back
+    await page.mouse.click(1168, 42); // "Toggle theme", there and back
     await page.waitForTimeout(500);
-    await page.mouse.click(1120, 38);
+    await page.mouse.click(1168, 42);
 }
 
 // Edits a cell, sorts, opens the filter flyout, and scrolls the row-header, row-details and compact pages.
@@ -290,7 +290,7 @@ async function recordControls(page, navigate) {
         await page.waitForTimeout(2000);
     }
     if (await navigate("Filtering")) {
-        await page.mouse.click(506, 128); // open the first column's filter flyout
+        await page.mouse.click(523, 133); // open the First Name column's filter flyout
         await page.waitForTimeout(1000);
         await page.keyboard.press("Escape");
     }
