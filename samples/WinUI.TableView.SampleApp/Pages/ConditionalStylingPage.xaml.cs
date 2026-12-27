@@ -88,48 +88,21 @@ public sealed partial class ConditionalStylingPage : Page
         _liveUpdatesCST?.Cancel();
     }
 
-    private Predicate<TableViewConditionalCellStyleContext> SalesMetTargetPredicate =>
-        static context => context.Column.Header is nameof(SalesExampleModel.Sales) && context.DataItem is SalesExampleModel item && item?.Sales >= item?.Target;
+    private Predicate<TableViewConditionalCellStyleContext> IsFarBelowTarget =>
+        static context => context.DataItem is SalesExampleModel item && item.Sales < item.Target * 0.7;
 
-    private Predicate<TableViewConditionalCellStyleContext> SalesBelowTargetPredicate =>
-        static context => context.Column.Header is nameof(SalesExampleModel.Sales) && context.DataItem is SalesExampleModel item && item?.Sales < item?.Target;
+    private Predicate<TableViewConditionalCellStyleContext> HasMetTarget =>
+        static context => context.DataItem is SalesExampleModel item && item.Sales >= item.Target;
 
-    private Predicate<TableViewConditionalCellStyleContext> GrowthPositivePredicate =>
-        static context => context.Column.Header is nameof(SalesExampleModel.Growth) && context.DataItem is SalesExampleModel item && item?.Growth > 0;
+    private Predicate<TableViewConditionalCellStyleContext> IsGrowing =>
+        static context => context.DataItem is SalesExampleModel item && item.Growth > 0;
 
-    private Predicate<TableViewConditionalCellStyleContext> GrowthNegativePredicate =>
-        static context => context.Column.Header is nameof(SalesExampleModel.Growth) && context.DataItem is SalesExampleModel item && item?.Growth < 0;
+    private Predicate<TableViewConditionalCellStyleContext> IsShrinking =>
+        static context => context.DataItem is SalesExampleModel item && item.Growth < 0;
 
-    private Predicate<TableViewConditionalCellStyleContext> GrowthZeroPredicate =>
-        static context => context.Column.Header is nameof(SalesExampleModel.Growth) && context.DataItem is SalesExampleModel item && item?.Growth == 0;
+    private Predicate<TableViewConditionalCellStyleContext> IsAhead =>
+        static context => context.DataItem is SalesExampleModel item && item.Status is "Ahead";
 
-    private Predicate<TableViewConditionalCellStyleContext> LowTargetPredicate =>
-        static context => context.Column.Header is nameof(SalesExampleModel.Target) && context.DataItem is SalesExampleModel item && item?.Target < 10_000;
-
-    private Predicate<TableViewConditionalCellStyleContext> MediumTargetPredicate =>
-        static context => context.Column.Header is nameof(SalesExampleModel.Target) && context.DataItem is SalesExampleModel item && item?.Target >= 10_000 && item?.Target < 20_000;
-
-    private Predicate<TableViewConditionalCellStyleContext> HighTargetPredicate =>
-        static context => context.Column.Header is nameof(SalesExampleModel.Target) && context.DataItem is SalesExampleModel item && item?.Target >= 20_000;
-
-    private Predicate<TableViewConditionalCellStyleContext> OnTrackPredicate =>
-        static context => context.Column.Header is nameof(SalesExampleModel.Status) && context.DataItem is SalesExampleModel item && item?.Status is "On Track";
-
-    private Predicate<TableViewConditionalCellStyleContext> AheadPredicate =>
-        static context => context.Column.Header is nameof(SalesExampleModel.Status) && context.DataItem is SalesExampleModel item && item?.Status is "Ahead";
-
-    private Predicate<TableViewConditionalCellStyleContext> BehindPredicate =>
-        static context => context.Column.Header is nameof(SalesExampleModel.Status) && context.DataItem is SalesExampleModel item && item?.Status is "Behind";
-
-    private Predicate<TableViewConditionalCellStyleContext> RegionEastPredicate =>
-       static context => context.Column.Header is nameof(SalesExampleModel.Region) && context.DataItem is SalesExampleModel item && item?.Region is "East";
-
-    private Predicate<TableViewConditionalCellStyleContext> RegionWestPredicate =>
-        static context => context.Column.Header is nameof(SalesExampleModel.Region) && context.DataItem is SalesExampleModel item && item?.Region is "West";
-
-    private Predicate<TableViewConditionalCellStyleContext> RegionNorthPredicate =>
-        static context => context.Column.Header is nameof(SalesExampleModel.Region) && context.DataItem is SalesExampleModel item && item?.Region is "North";
-
-    private Predicate<TableViewConditionalCellStyleContext> RegionSouthPredicate =>
-        static context => context.Column.Header is nameof(SalesExampleModel.Region) && context.DataItem is SalesExampleModel item && item?.Region is "South";
+    private Predicate<TableViewConditionalCellStyleContext> IsBehind =>
+        static context => context.DataItem is SalesExampleModel item && item.Status is "Behind";
 }

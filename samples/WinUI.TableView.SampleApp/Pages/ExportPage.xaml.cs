@@ -52,7 +52,7 @@ public sealed partial class ExportPage : Page
             }
         }
 
-        var savePicker = new FileSavePicker();
+        var savePicker = new FileSavePicker { SuggestedFileName = "People" };
         savePicker.FileTypeChoices.Add("Excel Workbook", [".xlsx"]);
 #if WINDOWS
         var hWnd = Win32Interop.GetWindowFromWindowId(XamlRoot.ContentIslandEnvironment.AppWindowId);
@@ -60,6 +60,9 @@ public sealed partial class ExportPage : Page
 #endif
 
         var file = await savePicker.PickSaveFileAsync();
+
+        if (file is null) return;
+
         using var stream = await file.OpenStreamForWriteAsync();
         stream.SetLength(0);
         workbook.SaveAs(stream);

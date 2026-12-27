@@ -27,15 +27,6 @@
                 </Border>
             </StackPanel>
         </DataTemplate>
-
-        <!--  Group header container: taller, with a line under it instead of a fill  -->
-        <Style x:Key="GroupHeaderContainerStyle"
-               TargetType="tv:TableViewGroupHeaderRow">
-            <Setter Property="MinHeight" Value="44" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
-        </Style>
     </Page.Resources>
 
     <controls:SamplePresenter Header="Issue Tracker"
@@ -140,11 +131,18 @@
                                   CellEditEnded="OnCellEditEnded">
                         <tv:TableView.Resources>
                             <SolidColorBrush x:Key="TableViewHeaderRowBackground" Color="Transparent" />
+
+                            <!--  Taller group headers, with a line under them instead of a fill  -->
+                            <Style TargetType="tv:TableViewGroupHeaderRow">
+                                <Setter Property="MinHeight" Value="44" />
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="BorderThickness" Value="0,0,0,1" />
+                                <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                            </Style>
                         </tv:TableView.Resources>
 
                         <tv:TableView.GroupStyle>
-                            <GroupStyle HeaderTemplate="{StaticResource GroupHeaderTemplate}"
-                                        HeaderContainerStyle="{StaticResource GroupHeaderContainerStyle}" />
+                            <GroupStyle HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
                         </tv:TableView.GroupStyle>
 
                         <tv:TableView.RowDetailsTemplate>
@@ -202,10 +200,11 @@
                             <tv:TableViewTextColumn Header="Title"
                                                     Width="*"
                                                     MinWidth="200"
-                                                    Binding="{Binding Title, Mode=TwoWay}" />
+                                                    Binding="{Binding Title, Mode=TwoWay}"
+                                                    ElementStyle="{StaticResource TrimmedCellTextStyle}" />
 
                             <tv:TableViewTemplateColumn Header="Labels"
-                                                        Width="160"
+                                                        Width="184"
                                                         IsReadOnly="True">
                                 <tv:TableViewTemplateColumn.CellTemplate>
                                     <DataTemplate x:DataType="data:WorkItem">

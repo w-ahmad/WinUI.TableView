@@ -24,8 +24,7 @@
                               AutoGeneratingColumn="{x:Bind local:ExampleModelColumnsHelper.OnAutoGeneratingColumns}" />
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel Spacing="16"
-                            Width="280">
+                <StackPanel Spacing="16">
                     <ToggleSwitch x:Name="isReadOnly"
                                   Header="IsReadOnly"
                                   OnContent="True"

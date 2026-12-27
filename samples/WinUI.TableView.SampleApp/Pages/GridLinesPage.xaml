@@ -21,11 +21,11 @@
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
                 <StackPanel Spacing="16">
-                    <ComboBox Header="Header grid lines visibility"
+                    <ComboBox Header="HeaderGridLinesVisibility"
                               HorizontalAlignment="Stretch"
                               SelectedItem="{Binding HeaderGridLinesVisibility, Mode=TwoWay, ElementName=tableView}"
                               ItemsSource="{helpers:EnumValues Type=tv:TableViewGridLinesVisibility}" />
-                    <ComboBox Header="Grid lines visibility"
+                    <ComboBox Header="GridLinesVisibility"
                               HorizontalAlignment="Stretch"
                               SelectedItem="{Binding GridLinesVisibility, Mode=TwoWay, ElementName=tableView}"
                               ItemsSource="{helpers:EnumValues Type=tv:TableViewGridLinesVisibility}" />
@@ -59,7 +59,7 @@
                                                    SelectedBrush="{Binding BorderBrush, Mode=TwoWay, ElementName=tableView}" />
                     </StackPanel>
                     <Slider x:Name="cornerRadius"
-                            Header="Corner Radius"
+                            Header="Corner radius"
                             Minimum="0"
                             Maximum="16"
                             ValueChanged="OnCornerRadiusChanged" />

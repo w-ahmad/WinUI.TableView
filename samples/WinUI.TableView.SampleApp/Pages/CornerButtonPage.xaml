@@ -22,15 +22,15 @@
             <controls:SamplePresenter.Options>
                 <StackPanel Spacing="16">
                     <ComboBox x:Name="selectionModes"
-                              Header="Selection Mode"
+                              Header="SelectionMode"
                               HorizontalAlignment="Stretch"
                               SelectedItem="{x:Bind tableView.SelectionMode, Mode=OneWay, Converter={StaticResource EnumToString}}"
                               SelectionChanged="OnSelectionModeChanged" />
-                    <ComboBox Header="Corner Button Mode"
+                    <ComboBox Header="CornerButtonMode"
                               HorizontalAlignment="Stretch"
                               SelectedItem="{Binding CornerButtonMode, Mode=TwoWay, ElementName=tableView}"
                               ItemsSource="{helpers:EnumValues Type=tv:TableViewCornerButtonMode}" />
-                    <ToggleSwitch Header="Show Export Options" 
+                    <ToggleSwitch Header="ShowExportOptions"
                                   OnContent="True"
                                   OffContent="False"
                                   IsOn="{Binding ShowExportOptions, Mode=TwoWay, ElementName=tableView}"/>

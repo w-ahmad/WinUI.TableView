@@ -23,8 +23,7 @@
                               AutoGeneratingColumn="{x:Bind local:ExampleModelColumnsHelper.OnAutoGeneratingColumns}" />
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
-                <StackPanel Spacing="16"
-                            Width="260">
+                <StackPanel Spacing="16">
                     <ToggleSwitch x:Name="canSort"
                                   IsOn="True"
                                   Header="CanSortColumns"
