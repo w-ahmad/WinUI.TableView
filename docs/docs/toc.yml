@@ -68,6 +68,8 @@
     href: aot-compatibility.md
   - name: Accessibility
     href: accessibility.md
+  - name: Localization
+    href: localization.md
 - name: Migration
   items:
   - name: Breaking Changes in v2.0
