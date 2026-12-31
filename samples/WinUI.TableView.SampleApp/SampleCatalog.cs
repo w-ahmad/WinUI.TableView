@@ -48,6 +48,7 @@ public static class SampleCatalog
 {
     private const string ShowcasesFolder = "Pages/Showcases";
     private const string CustomizationFolder = "Pages/Customization";
+    private const string HierarchyFolder = "Pages/Hierarchy";
 
     public static SampleGroup Showcases { get; } = new("Showcases", "",
         "Complete, real-world screens built on TableView, each with its full source.",
@@ -110,6 +111,27 @@ public static class SampleCatalog
         new("Pagination", "", typeof(PaginationPage),
             "Page through a large collection with a pager control."));
 
+    public static SampleGroup Hierarchy { get; } = new("Hierarchical Data", "",
+        "Show a tree in the table: rows that expand into their children, at any depth.",
+        new("Tree Basics", "", typeof(HierarchyBasicsPage),
+            "Turn the table into a tree with ChildrenPath: expanders, indent and the tree column.") { AddedIn = "2.1", Folder = HierarchyFolder },
+        new("Load on Demand", "", typeof(HierarchyLazyLoadingPage),
+            "A file explorer that fetches a folder's content when it is first expanded.") { AddedIn = "2.1", Folder = HierarchyFolder },
+        new("Sorting & Filtering a Tree", "", typeof(HierarchySortFilterPage),
+            "Sort the children of every item, and filter the tree while keeping the items a match is below.") { AddedIn = "2.1", Folder = HierarchyFolder },
+        new("Changing a Tree", "", typeof(HierarchyChangingDataPage),
+            "Add, delete, move, indent and outdent tasks: the rows follow the collections of the tree.") { AddedIn = "2.1", Folder = HierarchyFolder },
+        new("Expansion State & Events", "", typeof(HierarchyExpansionPage),
+            "Keep the expanded state in your items, expand and reveal from code, and cancel with events.") { AddedIn = "2.1", Folder = HierarchyFolder },
+        new("Project Plan", "", typeof(HierarchyProjectPlanPage),
+            "An editable tree with a frozen task column and summary tasks that add up their subtasks.") { AddedIn = "2.1", Folder = HierarchyFolder },
+        new("Tree with Grouping", "", typeof(HierarchyGroupingPage),
+            "Group the root items and still expand each of them into its children.") { AddedIn = "2.1", Folder = HierarchyFolder },
+        new("Large Tree", "", typeof(HierarchyLargeTreePage),
+            "A million items in a tree: children are read when their parent expands, and only the rows in view exist.") { AddedIn = "2.1", Folder = HierarchyFolder },
+        new("Styling the Tree", "", typeof(HierarchyStylingPage),
+            "Restyle the expander, change the indent and put icons in the tree column.") { AddedIn = "2.1", Folder = HierarchyFolder });
+
     public static SampleGroup ColumnsAndRows { get; } = new("Columns & Rows", "",
         "Size, freeze, reorder and extend columns and rows.",
         new("Column Sizing", "", typeof(ColumnSizingPage),
@@ -166,7 +188,7 @@ public static class SampleCatalog
             "Fetch more items as the user scrolls toward the end."));
 
     public static IReadOnlyList<SampleGroup> Groups { get; } =
-        [Showcases, Fundamentals, DataOperations, ColumnsAndRows, Customization, Performance];
+        [Showcases, Fundamentals, DataOperations, Hierarchy, ColumnsAndRows, Customization, Performance];
 
     public static IEnumerable<SampleInfo> Samples => Groups.SelectMany(group => group.Samples);
 

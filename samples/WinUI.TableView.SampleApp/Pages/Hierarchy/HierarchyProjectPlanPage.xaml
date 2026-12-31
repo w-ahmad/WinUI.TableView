@@ -1,0 +1,98 @@
+<Page x:Class="WinUI.TableView.SampleApp.Pages.HierarchyProjectPlanPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:WinUI.TableView.SampleApp.Pages"
+      xmlns:tv="using:WinUI.TableView"
+      xmlns:controls="using:WinUI.TableView.SampleApp.Controls">
+
+    <Grid>
+        <controls:SamplePresenter Header="Project Plan"
+                                  Description="An editable tree: every cell is edited in place with the editor of its column, and a summary task shows the days and the progress of the tasks below it, which follow as you type. The task column is frozen, so the tree stays in view while the rest scrolls sideways.">
+            <controls:SamplePresenter.Example>
+                <tv:TableView x:Name="tableView"
+                              ItemsSource="{x:Bind Plan}"
+                              ChildrenPath="Children"
+                              DefaultExpandedLevels="-1"
+                              AutoGenerateColumns="False"
+                              FrozenColumnCount="1"
+                              SelectionUnit="Cell"
+                              BeginningEdit="OnBeginningEdit">
+                    <tv:TableView.Columns>
+                        <tv:TableViewTextColumn x:Name="taskColumn"
+                                                Header="Task"
+                                                Width="300"
+                                                Binding="{Binding Name}" />
+                        <tv:TableViewComboBoxColumn x:Name="assigneeColumn"
+                                                    Header="Assignee"
+                                                    Width="150"
+                                                    Binding="{Binding Assignee}"
+                                                    ItemsSource="{x:Bind People}" />
+                        <tv:TableViewDateColumn Header="Start"
+                                                Width="140"
+                                                Binding="{Binding Start}" />
+                        <tv:TableViewNumberColumn Header="Days"
+                                                  Width="100"
+                                                  Binding="{Binding Days}" />
+                        <tv:TableViewTemplateColumn Header="Progress"
+                                                    Width="220"
+                                                    SortMemberPath="Progress">
+                            <tv:TableViewTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="local:PlanTask">
+                                    <Grid Margin="12,0"
+                                          ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="44" />
+                                        </Grid.ColumnDefinitions>
+                                        <ProgressBar Maximum="100"
+                                                     Value="{x:Bind Progress, Mode=OneWay}"
+                                                     VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{x:Bind ProgressText, Mode=OneWay}"
+                                                   HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </tv:TableViewTemplateColumn.CellTemplate>
+                            <tv:TableViewTemplateColumn.EditingTemplate>
+                                <DataTemplate x:DataType="local:PlanTask">
+                                    <Slider Margin="12,0"
+                                            Maximum="100"
+                                            StepFrequency="5"
+                                            VerticalAlignment="Center"
+                                            Value="{x:Bind Progress, Mode=TwoWay}" />
+                                </DataTemplate>
+                            </tv:TableViewTemplateColumn.EditingTemplate>
+                        </tv:TableViewTemplateColumn>
+                        <tv:TableViewTextColumn Header="Notes"
+                                                Width="260"
+                                                Binding="{Binding Notes}" />
+                    </tv:TableView.Columns>
+                </tv:TableView>
+            </controls:SamplePresenter.Example>
+            <controls:SamplePresenter.Options>
+                <StackPanel Spacing="16">
+                    <Border Style="{StaticResource OptionsCardStyle}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Whole plan"
+                                       FontWeight="SemiBold" />
+                            <TextBlock x:Name="totals"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <NumberBox Header="FrozenColumnCount"
+                               Minimum="0"
+                               Maximum="3"
+                               SpinButtonPlacementMode="Inline"
+                               Value="{Binding FrozenColumnCount, Mode=TwoWay, ElementName=tableView}" />
+
+                    <TextBlock Text="Double-tap a cell or press F2 to edit it. Days, progress and start of a summary task are worked out from its subtasks, so those cells of a summary task do not open for editing."
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </controls:SamplePresenter.Options>
+        </controls:SamplePresenter>
+    </Grid>
+</Page>
