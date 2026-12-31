@@ -48,6 +48,8 @@
   items:
   - name: Clipboard and Copy/Paste
     href: clipboard.md
+  - name: Find and Replace
+    href: find-replace.md
   - name: Export to CSV
     href: export.md
 - name: Appearance

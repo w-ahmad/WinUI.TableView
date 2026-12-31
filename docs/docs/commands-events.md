@@ -40,6 +40,12 @@ This page lists all public events exposed by `TableView` and related types.
 |---|---|---|
 | [`Grouping`](xref:WinUI.TableView.TableView.Grouping) | [`TableViewGroupingEventArgs`](xref:WinUI.TableView.TableViewGroupingEventArgs) | Fires before a column's **Group** option applies a new group - not when ungrouping. Set `Handled = true` to suppress the default grouping. |
 
+### Find and replace
+
+| Event | Args type | Description |
+|---|---|---|
+| [`CellReplacing`](xref:WinUI.TableView.TableView.CellReplacing) | [`TableViewCellReplacingEventArgs`](xref:WinUI.TableView.TableViewCellReplacingEventArgs) | Fires before find and replace changes a cell. Change `NewText`, or set `Cancel = true` to leave the cell as it is. |
+
 ### Clipboard and export
 
 | Event | Args type | Description |
@@ -235,6 +241,7 @@ This page lists all public events exposed by `TableView` and related types.
 - [Grouping](grouping.md)
 - [Filtering](filtering.md)
 - [Clipboard and copy/paste](clipboard.md)
+- [Find and replace](find-replace.md)
 - [Export to CSV](export.md)
 - [Context flyouts](context-flyouts.md)
 - [Column reordering](column-reordering.md)

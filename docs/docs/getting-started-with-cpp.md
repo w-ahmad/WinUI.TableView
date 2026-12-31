@@ -163,7 +163,7 @@ The table keeps one small stand-in object per row and wraps a row itself only wh
 | `TableViewConditionalCellStyle.Predicate` takes a `TableViewConditionalCellStyleContext` | It takes the column and the row |
 | `SelectionChanged` lists a selected row that left the source in `RemovedItems` | The same while at most 1,024 rows are selected: the table holds those rows to name them. With a larger selection a row that leaves the vector is not listed |
 | `IsReadOnlyChanged`, `CurrentCellChanged` carry the old and new value | They carry no arguments; read the property |
-| `ScrollRowIntoView` and `ScrollCellIntoView` return a `Task` | They return an `IAsyncOperation`; `co_await` it |
+| `ScrollRowIntoView`, `ScrollCellIntoView`, `FindNext`, `FindPrevious`, `Replace` and `ReplaceAll` return a `Task` | They return an `IAsyncOperation`; `co_await` it |
 | Default arguments, as in `GetAllContent(true)` | Every argument is passed: `GetAllContent(true, L'\t')` |
 
 A conditional style is read when a cell is created, in C++ as in C#, so add it before the rows are shown or before the column is added.

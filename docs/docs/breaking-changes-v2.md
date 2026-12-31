@@ -182,6 +182,18 @@ affected by any of the following. See [Column virtualization](performance.md#col
 - **Row `SelectionItemPattern` bypassed the control's selection logic**, so selecting a row through automation
   ignored `SelectionUnit` and the selection anchor.
 
+## Behavior changes in v2.1
+
+These apply when you upgrade to v2.1, from v2.0 as well as from v1.x.
+
+### Find and replace shortcuts
+
+`TableView` has a built-in [find panel](find-replace.md), on by default. While focus is inside the table it handles
+**Ctrl+F**, **Ctrl+H**, **F3** and **Shift+F3**, and **Esc** while the panel is open, and the options menu of the
+corner button has a **Find and Replace** entry. An application that handles those keys itself with the table
+focused, for example a page-level search on Ctrl+F, no longer receives them. Set `CanFindReplace="False"` to turn the
+panel, its shortcuts and its menu entry off.
+
 ## Related articles
 
 - [Overview](overview.md)

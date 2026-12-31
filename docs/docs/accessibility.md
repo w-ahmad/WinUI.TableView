@@ -128,6 +128,8 @@ Uses `AutomationProperties.Name` if set on the `TableViewRowHeader`, otherwise d
 | **Ctrl+A** | Select all |
 | **Ctrl+Shift+A** | Deselect all |
 | **Ctrl+C** | Copy to clipboard |
+| **Ctrl+F** / **Ctrl+H** | Open the find panel / with its replace row |
+| **F3** / **Shift+F3** | Move to the next / previous match |
 
 **Tab** steps through cells only when there are cells to step through: the table is editable and `SelectionUnit` is not `Row`, or a cell is being edited. Otherwise, for example in a read-only table or one that selects whole rows, **Tab** and **Shift+Tab** move focus straight to the next or previous control, so keyboard focus is never held inside the table. The same happens when focus is in the table but not on the current cell, for example on a control in another cell.
 
@@ -186,6 +188,8 @@ Hover and selection are shown with outlines in the highlight color instead of fi
 | Selected row | The outline, a band at the row's leading edge and the selection indicator or check box |
 | Selected cell | A border in the highlight color |
 | Current cell | A border in the window text color |
+| [Find](find-replace.md) match | A ring in the highlight color inside the cell's border |
+| Current find match | The ring in the window text color |
 
 The outline's resources are `TableViewRowHighlightBorderBrush`, `TableViewRowHighlightBorderThickness` and `TableViewCellSelectedBorderBrush`. To change the look, override them, or the `TableViewRowBackground*` and `TableViewCellBackground*` brushes, in the `HighContrast` theme dictionary of your app's resources. A fill you bring back sits behind the cell content, so check the controls in your cells against it.
 

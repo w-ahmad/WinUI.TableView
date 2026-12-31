@@ -56,6 +56,7 @@ WinUI.TableView is actively maintained and continues to add new features based o
 | Custom clipboard content | ✅ | ✅ | ✅ |  |
 | Clipboard paste | ❌ | ❌ | ✅ | TableView includes paste support. |
 | CSV export | ❌ | ❌ | ✅ | TableView has built-in CSV export support. |
+| Find and replace | ❌ | ❌ | ✅ | TableView has a built-in find panel with match highlighting and replace. |
 | Column resize | ✅ | ✅ | ✅ |  |
 | Row resize | ✅ | ❌ | ❌ |  |
 | Column reorder | ✅ | ✅ | ✅ |  |
