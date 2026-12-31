@@ -182,6 +182,21 @@ affected by any of the following. See [Column virtualization](performance.md#col
 - **Row `SelectionItemPattern` bypassed the control's selection logic**, so selecting a row through automation
   ignored `SelectionUnit` and the selection anchor.
 
+## Behavior changes in v2.1
+
+These apply when you upgrade to v2.1, from v2.0 as well as from v1.x.
+
+### Group headers in keyboard navigation
+
+In a grouped table, **Up** and **Down** now stop on each group header between the rows, where they used to skip it.
+Moving from the last row of a group to the first row of the next one takes one more key press for each header in
+between. While a header has focus, **Space**, **Enter**, **Left** and **Right** collapse or expand its group. **Shift**
+with an arrow key still extends the selection across a header without stopping on it. See
+[Keyboard navigation](accessibility.md#keyboard-navigation).
+
+A focused header shows a border from its template. A `TableViewGroupHeaderRow` template of your own needs a `Border`
+that a `FocusStates` group (`Focused`, `Unfocused`) turns on, or nothing shows which header has focus.
+
 ## Related articles
 
 - [Overview](overview.md)
