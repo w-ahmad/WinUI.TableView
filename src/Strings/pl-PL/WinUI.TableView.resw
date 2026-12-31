@@ -228,5 +228,71 @@
     <value>Wiersz</value>
     <comment>UI Automation name of a row whose index is not known.</comment>
   </data>
+  <data name="FindReplace" xml:space="preserve">
+    <value>Znajdź i zamień</value>
+  </data>
+  <data name="FindPlaceholder" xml:space="preserve">
+    <value>Znajdź</value>
+  </data>
+  <data name="FindReplacePlaceholder" xml:space="preserve">
+    <value>Zamień</value>
+  </data>
+  <data name="FindMatchCase" xml:space="preserve">
+    <value>Uwzględnij wielkość liter</value>
+  </data>
+  <data name="FindMatchWholeWord" xml:space="preserve">
+    <value>Tylko całe wyrazy</value>
+  </data>
+  <data name="FindNext" xml:space="preserve">
+    <value>Następne dopasowanie</value>
+  </data>
+  <data name="FindPrevious" xml:space="preserve">
+    <value>Poprzednie dopasowanie</value>
+  </data>
+  <data name="FindReplaceOne" xml:space="preserve">
+    <value>Zamień</value>
+  </data>
+  <data name="FindReplaceAll" xml:space="preserve">
+    <value>Zamień wszystko</value>
+  </data>
+  <data name="FindNoResults" xml:space="preserve">
+    <value>Brak wyników</value>
+  </data>
+  <data name="FindSearching" xml:space="preserve">
+    <value>Wyszukiwanie…</value>
+  </data>
+  <data name="FindMatchIndexFormat" xml:space="preserve">
+    <value>{0} z {1}</value>
+  </data>
+  <data name="FindMatchCountFormat" xml:space="preserve">
+    <value>Znaleziono: {0}</value>
+  </data>
+  <data name="FindReplacedFormat" xml:space="preserve">
+    <value>Zamieniono: {0}</value>
+  </data>
+  <data name="FindClose" xml:space="preserve">
+    <value>Zamknij</value>
+  </data>
+  <data name="FindScope" xml:space="preserve">
+    <value>Szukaj w</value>
+  </data>
+  <data name="FindScopeAllCells" xml:space="preserve">
+    <value>Wszystkie komórki</value>
+  </data>
+  <data name="FindScopeCurrentColumn" xml:space="preserve">
+    <value>Bieżąca kolumna</value>
+  </data>
+  <data name="FindScopeSelection" xml:space="preserve">
+    <value>Zaznaczenie</value>
+  </data>
+  <data name="FindFilterRows" xml:space="preserve">
+    <value>Pokaż tylko pasujące wiersze</value>
+  </data>
+  <data name="FindMoreOptions" xml:space="preserve">
+    <value>Więcej opcji</value>
+  </data>
+  <data name="FindScopeCurrentRow" xml:space="preserve">
+    <value>Bieżący wiersz</value>
+  </data>
 </root>
 

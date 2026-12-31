@@ -77,4 +77,10 @@ public partial class TableViewCheckBoxColumn : TableViewBoundColumn
             }
         }
     }
+
+    /// <inheritdoc/>
+    internal override string? GetFindText(object? dataItem) => null; // shows no text
+
+    /// <inheritdoc/>
+    internal override bool SetFindText(object? dataItem, string text) => false;
 }

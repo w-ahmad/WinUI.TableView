@@ -13,6 +13,8 @@ internal sealed class ColumnValues
     private string? _contentPath;
     private Binding? _clipboardBinding;
     private string? _clipboardPath;
+    private Binding? _displayBinding;
+    private string? _displayPath;
 
     internal bool TryGetCellContent(Core.TableView? inner, Binding? binding, object? item, out object? value)
     {
@@ -26,13 +28,35 @@ internal sealed class ColumnValues
 
     internal bool TrySetClipboardContent(Core.TableView? inner, Binding? binding, object? item, object? value, out bool written)
     {
+        return TryWrite(inner, binding, ref _clipboardBinding, ref _clipboardPath, item, value, out written);
+    }
+
+    // What find and replace read and write: the value the column's own Binding shows.
+    internal bool TryGetDisplayValue(Core.TableView? inner, Binding? binding, object? item, out object? value)
+    {
+        return TryRead(inner, binding, ref _displayBinding, ref _displayPath, item, out value);
+    }
+
+    internal bool TrySetDisplayValue(Core.TableView? inner, Binding? binding, object? item, object? value, out bool written)
+    {
+        return TryWrite(inner, binding, ref _displayBinding, ref _displayPath, item, value, out written);
+    }
+
+    private bool TryWrite(Core.TableView? inner, Binding? binding, ref Binding? cachedBinding, ref string? cachedPath, object? item, object? value, out bool written)
+    {
         written = false;
 
         if (item is null || binding is null || Table(inner) is not { } table) return false;
 
         try
         {
-            if (binding.Path?.Path is not { Length: > 0 } path) return false;
+            if (!ReferenceEquals(binding, cachedBinding))
+            {
+                cachedBinding = binding;
+                cachedPath = binding.Path?.Path;
+            }
+
+            if (cachedPath is not { Length: > 0 } path) return false;
 
             if (binding.Converter is { } converter)
             {
@@ -43,7 +67,7 @@ internal sealed class ColumnValues
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"TableViewColumn: SetClipboardContent failed: {ex}");
+            Debug.WriteLine($"TableViewColumn: writing a value failed: {ex}");
         }
 
         return true;

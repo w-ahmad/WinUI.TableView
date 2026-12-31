@@ -35,6 +35,11 @@
             <StaticResource x:Key="TableViewCellBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
             <StaticResource x:Key="TableViewCellBackgroundSelected" ResourceKey="SubtleFillColorSecondaryBrush" />
             <StaticResource x:Key="TableViewCellSelectedBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+            <SolidColorBrush x:Key="TableViewCellFindMatchBackground" Color="#FFF4CE" />
+            <SolidColorBrush x:Key="TableViewCellCurrentFindMatchBackground" Color="#FFD75E" />
+            <SolidColorBrush x:Key="TableViewCellFindMatchBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="TableViewCellCurrentFindMatchBorderBrush" Color="Transparent" />
+            <Thickness x:Key="TableViewCellFindMatchMargin">0</Thickness>
             <StaticResource x:Key="TableViewHeaderForeground" ResourceKey="TextFillColorPrimaryBrush" />
             <StaticResource x:Key="TableViewHeaderRowBackground" ResourceKey="SubtleFillColorSecondaryBrush" />
             <StaticResource x:Key="TableViewRowBackground" ResourceKey="SubtleFillColorTransparentBrush" />
@@ -122,6 +127,11 @@
             <StaticResource x:Key="TableViewCellBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
             <StaticResource x:Key="TableViewCellBackgroundSelected" ResourceKey="SubtleFillColorSecondaryBrush" />
             <StaticResource x:Key="TableViewCellSelectedBorderBrush" ResourceKey="SubtleFillColorTransparentBrush" />
+            <SolidColorBrush x:Key="TableViewCellFindMatchBackground" Color="#4D3F14" />
+            <SolidColorBrush x:Key="TableViewCellCurrentFindMatchBackground" Color="#8A6A00" />
+            <SolidColorBrush x:Key="TableViewCellFindMatchBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="TableViewCellCurrentFindMatchBorderBrush" Color="Transparent" />
+            <Thickness x:Key="TableViewCellFindMatchMargin">0</Thickness>
             <StaticResource x:Key="TableViewHeaderForeground" ResourceKey="TextFillColorPrimaryBrush" />
             <StaticResource x:Key="TableViewHeaderRowBackground" ResourceKey="SubtleFillColorSecondaryBrush" />
             <StaticResource x:Key="TableViewRowBackground" ResourceKey="SubtleFillColorTransparentBrush" />
@@ -209,6 +219,12 @@
             <SolidColorBrush x:Key="TableViewCellBackgroundPointerOver" Color="Transparent" />
             <SolidColorBrush x:Key="TableViewCellBackgroundSelected" Color="Transparent" />
             <SolidColorBrush x:Key="TableViewCellSelectedBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="TableViewCellFindMatchBackground" Color="Transparent" />
+            <!--  A match is a ring inside the cell's own border, so selection and the current cell still show around it.  -->
+            <SolidColorBrush x:Key="TableViewCellCurrentFindMatchBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="TableViewCellFindMatchBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="TableViewCellCurrentFindMatchBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <Thickness x:Key="TableViewCellFindMatchMargin">3</Thickness>
             <SolidColorBrush x:Key="TableViewHeaderForeground" Color="{ThemeResource SystemColorButtonTextColor}" />
             <SolidColorBrush x:Key="TableViewHeaderRowBackground" Color="{ThemeResource SystemColorButtonFaceColor}" />
             <!--  Highlights are outlines, not fills: a fill in the highlight color hides the controls in the cells.

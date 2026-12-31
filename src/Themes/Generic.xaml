@@ -14,6 +14,7 @@
         <ResourceDictionary Source="ms-appx:///WinUI.TableView/Themes/TableViewRow.xaml" />
         <ResourceDictionary Source="ms-appx:///WinUI.TableView/Themes/TableViewRowHeader.xaml" />
         <ResourceDictionary Source="ms-appx:///WinUI.TableView/Themes/TableViewTimePicker.xaml" />
+        <ResourceDictionary Source="ms-appx:///WinUI.TableView/Themes/TableViewFindReplacePanel.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <!--Hack for auto generated resize issue-->
@@ -42,6 +43,9 @@
 
     <Style TargetType="controls:TableViewTimePicker"
            BasedOn="{StaticResource DefaultTableViewTimePickerStyle}" />
+
+    <Style TargetType="controls:TableViewFindReplacePanel"
+           BasedOn="{StaticResource DefaultTableViewFindReplacePanelStyle}" />
 
     <Style TargetType="local:TableViewGroupHeaderRow"
            BasedOn="{StaticResource DefaultTableViewGroupHeaderRowStyle}" />

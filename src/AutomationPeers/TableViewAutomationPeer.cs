@@ -75,6 +75,12 @@ public partial class TableViewAutomationPeer : FrameworkElementAutomationPeer,
             children.Add(headerPeer);
         }
 
+        // The find panel is only there while it is open.
+        if (_owner.OpenFindReplacePanel is { } findPanel && CreatePeerForElement(findPanel) is { } findPanelPeer)
+        {
+            children.Add(findPanelPeer);
+        }
+
         // Only realized rows have peers, which is how every virtualizing control behaves; clients reach the rest
         // through the ItemContainer pattern below. Group headers are included, in the order they are displayed.
         foreach (var element in _owner.GetRealizedRowElements())

@@ -228,4 +228,70 @@
     <value>Fila</value>
     <comment>UI Automation name of a row whose index is not known.</comment>
   </data>
+  <data name="FindReplace" xml:space="preserve">
+    <value>Buscar y reemplazar</value>
+  </data>
+  <data name="FindPlaceholder" xml:space="preserve">
+    <value>Buscar</value>
+  </data>
+  <data name="FindReplacePlaceholder" xml:space="preserve">
+    <value>Reemplazar</value>
+  </data>
+  <data name="FindMatchCase" xml:space="preserve">
+    <value>Coincidir mayúsculas y minúsculas</value>
+  </data>
+  <data name="FindMatchWholeWord" xml:space="preserve">
+    <value>Solo palabras completas</value>
+  </data>
+  <data name="FindNext" xml:space="preserve">
+    <value>Coincidencia siguiente</value>
+  </data>
+  <data name="FindPrevious" xml:space="preserve">
+    <value>Coincidencia anterior</value>
+  </data>
+  <data name="FindReplaceOne" xml:space="preserve">
+    <value>Reemplazar</value>
+  </data>
+  <data name="FindReplaceAll" xml:space="preserve">
+    <value>Reemplazar todo</value>
+  </data>
+  <data name="FindNoResults" xml:space="preserve">
+    <value>Sin resultados</value>
+  </data>
+  <data name="FindSearching" xml:space="preserve">
+    <value>Buscando…</value>
+  </data>
+  <data name="FindMatchIndexFormat" xml:space="preserve">
+    <value>{0} de {1}</value>
+  </data>
+  <data name="FindMatchCountFormat" xml:space="preserve">
+    <value>{0} encontrados</value>
+  </data>
+  <data name="FindReplacedFormat" xml:space="preserve">
+    <value>{0} reemplazados</value>
+  </data>
+  <data name="FindClose" xml:space="preserve">
+    <value>Cerrar</value>
+  </data>
+  <data name="FindScope" xml:space="preserve">
+    <value>Buscar en</value>
+  </data>
+  <data name="FindScopeAllCells" xml:space="preserve">
+    <value>Todas las celdas</value>
+  </data>
+  <data name="FindScopeCurrentColumn" xml:space="preserve">
+    <value>Columna actual</value>
+  </data>
+  <data name="FindScopeSelection" xml:space="preserve">
+    <value>Selección</value>
+  </data>
+  <data name="FindFilterRows" xml:space="preserve">
+    <value>Mostrar solo las filas coincidentes</value>
+  </data>
+  <data name="FindMoreOptions" xml:space="preserve">
+    <value>Más opciones</value>
+  </data>
+  <data name="FindScopeCurrentRow" xml:space="preserve">
+    <value>Fila actual</value>
+  </data>
 </root>

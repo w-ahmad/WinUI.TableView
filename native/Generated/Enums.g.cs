@@ -63,6 +63,19 @@ public enum TableViewEditAction
     Commit = 1,
 }
 
+/// <inheritdoc cref="Core.TableViewFindScope"/>
+public enum TableViewFindScope
+{
+    /// <inheritdoc cref="Core.TableViewFindScope.AllCells"/>
+    AllCells = 0,
+    /// <inheritdoc cref="Core.TableViewFindScope.CurrentColumn"/>
+    CurrentColumn = 1,
+    /// <inheritdoc cref="Core.TableViewFindScope.CurrentRow"/>
+    CurrentRow = 2,
+    /// <inheritdoc cref="Core.TableViewFindScope.Selection"/>
+    Selection = 3,
+}
+
 /// <inheritdoc cref="Core.TableViewGridLinesVisibility"/>
 public enum TableViewGridLinesVisibility
 {

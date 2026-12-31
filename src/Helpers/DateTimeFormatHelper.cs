@@ -17,7 +17,11 @@ internal static class DateTimeFormatHelper
 {
     private const string _12HourClock = "12HourClock";
     private const string _24HourClock = "24HourClock";
+    private const int MaxFindTexts = 4096;
     private static readonly Dictionary<(string Format, string? Clock), DateTimeFormatter> _formatters = [];
+
+    [ThreadStatic]
+    private static Dictionary<(string Format, int Kind, long Value, long Offset), string?>? t_findTexts;
 
     /// <summary>
     /// Sets the formatted text for a TextBlock based on its value and format.
@@ -25,49 +29,113 @@ internal static class DateTimeFormatHelper
     /// <param name="textBlock">The TextBlock to set the formatted text for.</param>
     private static void SetFormattedText(TextBlock textBlock)
     {
-        var value = GetValue(textBlock);
-        var format = GetFormat(textBlock);
-
         try
         {
-            if (value is not null && format is _12HourClock or _24HourClock)
-            {
-                var formatter = GetDateTimeFormatter("shorttime", format);
-                var dateTimeOffset = value switch
-                {
-                    TimeSpan timeSpan => timeSpan.ToDateTimeOffset(),
-                    TimeOnly timeOnly => timeOnly.ToDateTimeOffset(),
-                    DateTime dateTime => dateTime.ToDateTimeOffset(),
-                    DateTimeOffset => (DateTimeOffset)value,
-                    _ => throw new FormatException()
-                };
-
-                textBlock.Text = formatter.Format(dateTimeOffset);
-            }
-            else if (value is not null)
-            {
-                var formatter = GetDateTimeFormatter(format);
-
-                var dateTimeOffset = value switch
-                {
-                    DateOnly dateOnly => dateOnly.ToDateTimeOffset(),
-                    DateTime dateTime => dateTime.ToDateTimeOffset(),
-                    DateTimeOffset => (DateTimeOffset)value,
-                    _ => throw new FormatException()
-                };
-
-                textBlock.Text = formatter.Format(dateTimeOffset);
-            }
-            else
-            {
-                textBlock.Text = value?.ToString();
-            }
+            textBlock.Text = FormatValue(GetValue(textBlock), GetFormat(textBlock));
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"Unable to format value. Error: {ex.Message}");
             throw;
         }
+    }
+
+    /// <summary>
+    /// Formats a date or time value the way a cell shows it.
+    /// </summary>
+    /// <exception cref="FormatException">The value is not a date or time the format applies to.</exception>
+    internal static string? FormatValue(object? value, string format)
+    {
+        if (value is not null && format is _12HourClock or _24HourClock)
+        {
+            var formatter = GetDateTimeFormatter("shorttime", format);
+            var dateTimeOffset = value switch
+            {
+                TimeSpan timeSpan => timeSpan.ToDateTimeOffset(),
+                TimeOnly timeOnly => timeOnly.ToDateTimeOffset(),
+                DateTime dateTime => dateTime.ToDateTimeOffset(),
+                DateTimeOffset => (DateTimeOffset)value,
+                _ => throw new FormatException()
+            };
+
+            return formatter.Format(dateTimeOffset);
+        }
+        else if (value is not null)
+        {
+            var formatter = GetDateTimeFormatter(format);
+
+            var dateTimeOffset = value switch
+            {
+                DateOnly dateOnly => dateOnly.ToDateTimeOffset(),
+                DateTime dateTime => dateTime.ToDateTimeOffset(),
+                DateTimeOffset => (DateTimeOffset)value,
+                _ => throw new FormatException()
+            };
+
+            return formatter.Format(dateTimeOffset);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Formats a date or time value as the text find and replace searches: what the cell shows, without the
+    /// invisible direction marks the system formatter puts around the parts of a date.
+    /// </summary>
+    internal static string? FormatFindText(object? value, string? format)
+    {
+        if (value is null || format is null)
+        {
+            return null;
+        }
+
+        // The system formatter takes far longer than a search of the text, and a column repeats its values.
+        (string Format, int Kind, long Value, long Offset) key = value switch
+        {
+            DateTimeOffset dateTimeOffset => (format, 1, dateTimeOffset.Ticks, dateTimeOffset.Offset.Ticks),
+            DateTime dateTime => (format, 2, dateTime.Ticks, (long)dateTime.Kind),
+            DateOnly dateOnly => (format, 3, dateOnly.DayNumber, 0),
+            TimeOnly timeOnly => (format, 4, timeOnly.Ticks, 0),
+            TimeSpan timeSpan => (format, 5, timeSpan.Ticks, 0),
+            _ => (format, 0, 0, 0)
+        };
+
+        if (key.Kind is 0)
+        {
+            return FormatFindTextCore(value, format);
+        }
+
+        var texts = t_findTexts ??= [];
+
+        if (!texts.TryGetValue(key, out var found))
+        {
+            if (texts.Count >= MaxFindTexts)
+            {
+                texts.Clear();
+            }
+
+            texts[key] = found = FormatFindTextCore(value, format);
+        }
+
+        return found;
+    }
+
+    private static string? FormatFindTextCore(object value, string format)
+    {
+        string? text;
+
+        try
+        {
+            text = FormatValue(value, format);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+
+        return text is null || text.AsSpan().IndexOfAny('\u200E', '\u200F') < 0
+            ? text
+            : text.Replace("\u200E", string.Empty, StringComparison.Ordinal).Replace("\u200F", string.Empty, StringComparison.Ordinal);
     }
 
     /// <summary>

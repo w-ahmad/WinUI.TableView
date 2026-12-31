@@ -3,6 +3,7 @@
                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                     xmlns:local="using:WinUI.TableView"
                     xmlns:helpers="using:WinUI.TableView.Helpers"
+                    xmlns:controls="using:WinUI.TableView.Controls"
                     xmlns:win="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:not_win="http://uno.ui/not_win"
                     mc:Ignorable="not_win">
@@ -117,6 +118,13 @@
                                         CornerRadius="{ThemeResource TableViewDragRectangleCornerRadius}"
                                         Visibility="Collapsed" />
                             </Canvas>
+
+                            <controls:TableViewFindReplacePanel x:Name="FindReplacePanel"
+                                                                Grid.Row="1"
+                                                                Margin="8,8,24,8"
+                                                                HorizontalAlignment="Right"
+                                                                VerticalAlignment="Top"
+                                                                Visibility="Collapsed" />
                         </Grid>
                     </Border>
                 </ControlTemplate>

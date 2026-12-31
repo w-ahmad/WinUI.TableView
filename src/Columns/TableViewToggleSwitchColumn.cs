@@ -111,4 +111,10 @@ public partial class TableViewToggleSwitchColumn : TableViewBoundColumn
     /// Identifies the OffContent dependency property.
     /// </summary>
     public static readonly DependencyProperty OffContentProperty = DependencyProperty.Register(nameof(OffContent), typeof(object), typeof(TableViewToggleSwitchColumn), new PropertyMetadata(null));
+
+    /// <inheritdoc/>
+    internal override string? GetFindText(object? dataItem) => null; // shows no text
+
+    /// <inheritdoc/>
+    internal override bool SetFindText(object? dataItem, string text) => false;
 }

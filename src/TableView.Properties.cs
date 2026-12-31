@@ -1222,6 +1222,7 @@ public partial class TableView
         if (d is TableView tableView)
         {
             tableView.OnIsReadOnlyChanged(e);
+            tableView.UpdateFindReplacePanel();
 
             if (!tableView.IsReadOnly) return;
 
@@ -1440,6 +1441,8 @@ public partial class TableView
         var oldSlot = e.OldValue as TableViewCellSlot?;
         var newSlot = e.NewValue as TableViewCellSlot?;
 
+        tableView.OnCurrentCellChangedForFind(oldSlot, newSlot);
+
         await tableView.OnCurrentCellChanged(oldSlot, newSlot, hadFocus);
     }
 
@@ -1598,6 +1601,225 @@ public partial class TableView
                 row.RowPresenter?.InvalidateArrange();
             }
         }
+    }
+
+    /// <summary>
+    /// Identifies the <see cref="CanFindReplace"/> dependency property.
+    /// </summary>
+    public static readonly DependencyProperty CanFindReplaceProperty = DependencyProperty.Register(nameof(CanFindReplace), typeof(bool), typeof(TableView), new PropertyMetadata(true, OnCanFindReplaceChanged));
+
+    /// <summary>
+    /// Identifies the <see cref="FindText"/> dependency property.
+    /// </summary>
+    public static readonly DependencyProperty FindTextProperty = DependencyProperty.Register(nameof(FindText), typeof(string), typeof(TableView), new PropertyMetadata(null, OnFindCriteriaChanged));
+
+    /// <summary>
+    /// Identifies the <see cref="ReplaceText"/> dependency property.
+    /// </summary>
+    public static readonly DependencyProperty ReplaceTextProperty = DependencyProperty.Register(nameof(ReplaceText), typeof(string), typeof(TableView), new PropertyMetadata(null, OnFindPanelPropertyChanged));
+
+    /// <summary>
+    /// Identifies the <see cref="FindMatchCase"/> dependency property.
+    /// </summary>
+    public static readonly DependencyProperty FindMatchCaseProperty = DependencyProperty.Register(nameof(FindMatchCase), typeof(bool), typeof(TableView), new PropertyMetadata(false, OnFindCriteriaChanged));
+
+    /// <summary>
+    /// Identifies the <see cref="FindMatchWholeWord"/> dependency property.
+    /// </summary>
+    public static readonly DependencyProperty FindMatchWholeWordProperty = DependencyProperty.Register(nameof(FindMatchWholeWord), typeof(bool), typeof(TableView), new PropertyMetadata(false, OnFindCriteriaChanged));
+
+    /// <summary>
+    /// Identifies the <see cref="FindScope"/> dependency property.
+    /// </summary>
+    public static readonly DependencyProperty FindScopeProperty = DependencyProperty.Register(nameof(FindScope), typeof(TableViewFindScope), typeof(TableView), new PropertyMetadata(TableViewFindScope.AllCells, OnFindCriteriaChanged));
+
+    /// <summary>
+    /// Identifies the <see cref="IsFindFilterEnabled"/> dependency property.
+    /// </summary>
+    public static readonly DependencyProperty IsFindFilterEnabledProperty = DependencyProperty.Register(nameof(IsFindFilterEnabled), typeof(bool), typeof(TableView), new PropertyMetadata(false, OnFindCriteriaChanged));
+
+    /// <summary>
+    /// Identifies the <see cref="IsFindReplaceOpen"/> dependency property.
+    /// </summary>
+    public static readonly DependencyProperty IsFindReplaceOpenProperty = DependencyProperty.Register(nameof(IsFindReplaceOpen), typeof(bool), typeof(TableView), new PropertyMetadata(false, OnIsFindReplaceOpenChanged));
+
+    /// <summary>
+    /// Identifies the <see cref="IsReplaceExpanded"/> dependency property.
+    /// </summary>
+    public static readonly DependencyProperty IsReplaceExpandedProperty = DependencyProperty.Register(nameof(IsReplaceExpanded), typeof(bool), typeof(TableView), new PropertyMetadata(false, OnFindPanelPropertyChanged));
+
+    /// <summary>
+    /// Identifies the <see cref="FindMatchCount"/> dependency property.
+    /// </summary>
+    public static readonly DependencyProperty FindMatchCountProperty = DependencyProperty.Register(nameof(FindMatchCount), typeof(int), typeof(TableView), new PropertyMetadata(0));
+
+    /// <summary>
+    /// Identifies the <see cref="CurrentFindMatchIndex"/> dependency property.
+    /// </summary>
+    public static readonly DependencyProperty CurrentFindMatchIndexProperty = DependencyProperty.Register(nameof(CurrentFindMatchIndex), typeof(int), typeof(TableView), new PropertyMetadata(0));
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the table offers find and replace: its panel, its shortcut keys
+    /// (Ctrl+F, Ctrl+H, F3 and Shift+F3) and its entry in the options menu.
+    /// </summary>
+    public bool CanFindReplace
+    {
+        get => (bool)GetValue(CanFindReplaceProperty);
+        set => SetValue(CanFindReplaceProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the text to find.
+    /// </summary>
+    public string? FindText
+    {
+        get => (string?)GetValue(FindTextProperty);
+        set => SetValue(FindTextProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the text that replaces a match.
+    /// </summary>
+    public string? ReplaceText
+    {
+        get => (string?)GetValue(ReplaceTextProperty);
+        set => SetValue(ReplaceTextProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether find tells upper case from lower case.
+    /// </summary>
+    public bool FindMatchCase
+    {
+        get => (bool)GetValue(FindMatchCaseProperty);
+        set => SetValue(FindMatchCaseProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether find only matches whole words.
+    /// </summary>
+    public bool FindMatchWholeWord
+    {
+        get => (bool)GetValue(FindMatchWholeWordProperty);
+        set => SetValue(FindMatchWholeWordProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets which cells find and replace searches.
+    /// </summary>
+    public TableViewFindScope FindScope
+    {
+        get => (TableViewFindScope)GetValue(FindScopeProperty);
+        set => SetValue(FindScopeProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the table shows only the rows with a cell matching
+    /// <see cref="FindText"/> while the find panel is open.
+    /// </summary>
+    public bool IsFindFilterEnabled
+    {
+        get => (bool)GetValue(IsFindFilterEnabledProperty);
+        set => SetValue(IsFindFilterEnabledProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the find panel is open. Matches are highlighted and counted while it is.
+    /// </summary>
+    public bool IsFindReplaceOpen
+    {
+        get => (bool)GetValue(IsFindReplaceOpenProperty);
+        set => SetValue(IsFindReplaceOpenProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the find panel shows its replace row.
+    /// </summary>
+    public bool IsReplaceExpanded
+    {
+        get => (bool)GetValue(IsReplaceExpandedProperty);
+        set => SetValue(IsReplaceExpandedProperty, value);
+    }
+
+    /// <summary>
+    /// Gets the number of cells matching <see cref="FindText"/> counted so far while the find panel is open.
+    /// A large table is counted in the background, so the number grows until every cell has been looked at.
+    /// </summary>
+    public int FindMatchCount
+    {
+        get => (int)GetValue(FindMatchCountProperty);
+        private set => SetValue(FindMatchCountProperty, value);
+    }
+
+    /// <summary>
+    /// Gets the position of the current match among all matches, starting at 1, or 0 when there is no current
+    /// match or its position is not counted yet.
+    /// </summary>
+    public int CurrentFindMatchIndex
+    {
+        get => (int)GetValue(CurrentFindMatchIndexProperty);
+        private set => SetValue(CurrentFindMatchIndexProperty, value);
+    }
+
+    /// <summary>
+    /// Handles changes to the CanFindReplace property.
+    /// </summary>
+    private static void OnCanFindReplaceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is TableView tableView)
+        {
+            tableView._canFindReplace = (bool)e.NewValue;
+
+            if (e.NewValue is false)
+            {
+                tableView.CloseFindReplace();
+            }
+
+            tableView._headerRow?.SetFindReplaceOptionVisibility();
+            tableView.InvalidateFind();
+            tableView.UpdateFindFilter();
+        }
+    }
+
+    /// <summary>
+    /// Handles changes to the properties that say what find looks for and where.
+    /// </summary>
+    private static void OnFindCriteriaChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is TableView tableView)
+        {
+            tableView._findText = tableView.FindText;
+            tableView._findMatchCase = tableView.FindMatchCase;
+            tableView._findMatchWholeWord = tableView.FindMatchWholeWord;
+            tableView._findScope = tableView.FindScope;
+            tableView._isFindFilterEnabled = tableView.IsFindFilterEnabled;
+            tableView._findNavigationId++; // a search for the old criteria stops
+            tableView.InvalidateFind();
+
+            // Text being typed in the panel filters the rows when the typing pauses.
+            if (!tableView._isFindTextFromPanel)
+            {
+                tableView.UpdateFindFilter();
+            }
+
+            tableView.UpdateFindReplacePanel();
+        }
+    }
+
+    /// <summary>
+    /// Handles changes to the properties the find panel shows but does not search by.
+    /// </summary>
+    private static void OnFindPanelPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        (d as TableView)?.UpdateFindReplacePanel();
+    }
+
+    /// <summary>
+    /// Handles changes to the IsFindReplaceOpen property.
+    /// </summary>
+    private static void OnIsFindReplaceOpenChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        (d as TableView)?.OnIsFindReplaceOpenChanged((bool)e.NewValue);
     }
 
     /// <summary>

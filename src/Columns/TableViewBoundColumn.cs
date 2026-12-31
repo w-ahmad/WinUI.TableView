@@ -1,5 +1,8 @@
 ﻿using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Data;
+using System;
+using System.Diagnostics;
+using WinUI.TableView.Extensions;
 
 namespace WinUI.TableView;
 
@@ -8,6 +11,13 @@ namespace WinUI.TableView;
 /// </summary>
 public abstract class TableViewBoundColumn : TableViewColumn
 {
+    private Func<object, object?>? _displayValueGetter;
+    private Action<object, object?>? _displayValueSetter;
+    private Binding? _displayGetterBinding;
+    private Binding? _displaySetterBinding;
+    private Type? _displayGetterItemType;
+    private Type? _displaySetterItemType;
+
     /// <summary>
     /// Gets the property path for the binding.
     /// </summary>
@@ -46,6 +56,96 @@ public abstract class TableViewBoundColumn : TableViewColumn
     {
         get => base.OperationContentBinding ?? Binding;
         set => base.OperationContentBinding = value;
+    }
+
+    /// <summary>
+    /// Gets the value <see cref="Binding"/> gives a cell's element for an item, converter applied.
+    /// </summary>
+    internal virtual object? GetDisplayValue(object? dataItem)
+    {
+        if (dataItem is null)
+        {
+            return null;
+        }
+
+        // The operation binding is this binding unless the app set another, and the base class caches its getter.
+        if (ReferenceEquals(OperationContentBinding, Binding))
+        {
+            return GetCellContent(dataItem);
+        }
+
+        var binding = Binding;
+
+        // Reading the path makes a WinRT object each time, so it is read once per binding, not per cell.
+        if (!ReferenceEquals(binding, _displayGetterBinding) || (_displayValueGetter is null && dataItem.GetType() != _displayGetterItemType))
+        {
+            var path = PropertyPath;
+
+            _displayGetterBinding = binding;
+            _displayGetterItemType = dataItem.GetType();
+            _displayValueGetter = string.IsNullOrWhiteSpace(path) ? null : dataItem.GetCompiledValueGetter(path!);
+        }
+
+        var value = _displayValueGetter is null ? dataItem : _displayValueGetter(dataItem);
+
+        return binding.Converter is { } converter
+            ? converter.Convert(value, typeof(object), binding.ConverterParameter, binding.ConverterLanguage)
+            : value;
+    }
+
+    /// <summary>
+    /// Sets the property <see cref="Binding"/> reads on an item, converting the value to the property's type.
+    /// </summary>
+    internal virtual bool SetDisplayValue(object? dataItem, object? value)
+    {
+        if (dataItem is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            var binding = Binding;
+
+            if (!ReferenceEquals(binding, _displaySetterBinding) || (_displayValueSetter is null && dataItem.GetType() != _displaySetterItemType))
+            {
+                var path = PropertyPath;
+
+                _displaySetterBinding = binding;
+                _displaySetterItemType = dataItem.GetType();
+                _displayValueSetter = string.IsNullOrWhiteSpace(path) ? null : dataItem.GetCompiledValueSetter(path!);
+            }
+
+            if (_displayValueSetter is null)
+            {
+                return false;
+            }
+
+            if (binding.Converter is { } converter)
+            {
+                value = converter.ConvertBack(value, typeof(object), binding.ConverterParameter, binding.ConverterLanguage);
+            }
+
+            _displayValueSetter(dataItem, value);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"TableViewBoundColumn: SetDisplayValue failed: {ex}");
+            return false;
+        }
+    }
+
+    /// <inheritdoc/>
+    internal override string? GetFindText(object? dataItem)
+    {
+        return GetDisplayValue(dataItem)?.ToString();
+    }
+
+    /// <inheritdoc/>
+    internal override bool SetFindText(object? dataItem, string text)
+    {
+        return SetDisplayValue(dataItem, text);
     }
 
     /// <summary>

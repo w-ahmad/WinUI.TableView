@@ -460,7 +460,16 @@ internal sealed class Generator(Assembly library)
             text.Append("    private readonly ColumnValues _values = new();\n\n");
             text.Append("    public override object GetCellContent(object dataItem) => _values.TryGetCellContent(TableView, OperationContentBinding, dataItem, out var value) ? value : base.GetCellContent(dataItem);\n\n");
             text.Append("    public override object GetClipboardContent(object dataItem) => _values.TryGetClipboardContent(TableView, ClipboardContentBinding, dataItem, out var value) ? value : base.GetClipboardContent(dataItem);\n\n");
-            text.Append("    public override bool SetClipboardContent(object dataItem, object value) => _values.TrySetClipboardContent(TableView, ClipboardContentBinding, dataItem, value, out var written) ? written : base.SetClipboardContent(dataItem, value);\n}\n");
+            text.Append("    public override bool SetClipboardContent(object dataItem, object value) => _values.TrySetClipboardContent(TableView, ClipboardContentBinding, dataItem, value, out var written) ? written : base.SetClipboardContent(dataItem, value);\n");
+
+            // Find and replace read and write what the cell shows, which a bound column takes from its Binding.
+            if (IsSubclassOf(column, library.GetType("WinUI.TableView.TableViewBoundColumn", true)!))
+            {
+                text.Append("\n    internal override object GetDisplayValue(object dataItem) => _values.TryGetDisplayValue(TableView, Binding, dataItem, out var value) ? value : base.GetDisplayValue(dataItem);\n\n");
+                text.Append("    internal override bool SetDisplayValue(object dataItem, object value) => _values.TrySetDisplayValue(TableView, Binding, dataItem, value, out var written) ? written : base.SetDisplayValue(dataItem, value);\n");
+            }
+
+            text.Append("}\n");
         }
 
         text.Append("\ninternal static partial class ColumnMap\n{\n    private static ITableViewColumn Create(Core.TableViewColumn inner) => inner switch\n    {\n");
@@ -602,7 +611,9 @@ internal sealed class Generator(Assembly library)
             }
         }
 
-        if (type.IsGenericType && type.GetGenericTypeDefinition().FullName == "System.Threading.Tasks.Task`1" && ElementBase(type.GetGenericArguments()[0]) is { } element)
+        // Converters has a ToOperation for each result type listed here.
+        if (type.IsGenericType && type.GetGenericTypeDefinition().FullName == "System.Threading.Tasks.Task`1" && type.GetGenericArguments()[0] is var taskResult
+            && (ElementBase(taskResult) ?? (taskResult.FullName is "System.Boolean" or "System.Int32" ? Foreign(taskResult) : null)) is { } element)
         {
             return new($"global::Windows.Foundation.IAsyncOperation<{element}>", x => $"Converters.ToOperation({x})", null, false);
         }

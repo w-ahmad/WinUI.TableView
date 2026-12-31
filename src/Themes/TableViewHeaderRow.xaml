@@ -161,6 +161,15 @@
                                         <MenuFlyoutItem x:Name="ClearSortingMenuItem" />
                                         <MenuFlyoutItem x:Name="ClearFilterMenuItem" />
                                         <MenuFlyoutItem x:Name="UngroupAllMenuItem" />
+                                        <MenuFlyoutSeparator x:Name="FindReplaceMenuSeparator" />
+                                        <MenuFlyoutItem x:Name="FindReplaceMenuItem"
+                                                        Icon="Find">
+                                            <MenuFlyoutItem.KeyboardAccelerators>
+                                                <KeyboardAccelerator Key="F"
+                                                                     Modifiers="Control"
+                                                                     ScopeOwner="{TemplateBinding TableView}" />
+                                            </MenuFlyoutItem.KeyboardAccelerators>
+                                        </MenuFlyoutItem>
                                         <MenuFlyoutSeparator Visibility="{Binding Visibility, ElementName=ExportAllMenuItem}" />
                                         <MenuFlyoutItem x:Name="ExportAllMenuItem">
                                             <MenuFlyoutItem.Icon>

@@ -55,6 +55,8 @@ public partial class TableView
 
             if (pastedAnyValue)
             {
+                InvalidateFind();
+
                 // Refresh the view to ensure any changes are reflected in the UI
                 if (SortDescriptions.Count > 0 || FilterDescriptions.Count > 0)
                     RefreshView();

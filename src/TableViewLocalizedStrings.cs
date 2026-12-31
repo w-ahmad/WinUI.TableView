@@ -54,6 +54,28 @@ internal partial class TableViewLocalizedStrings
         CellControlType = GetValue(nameof(CellControlType));
         RowNumber = GetValue(nameof(RowNumber));
         Row = GetValue(nameof(Row));
+        FindReplace = GetValue(nameof(FindReplace));
+        FindPlaceholder = GetValue(nameof(FindPlaceholder));
+        FindReplacePlaceholder = GetValue(nameof(FindReplacePlaceholder));
+        FindMatchCase = GetValue(nameof(FindMatchCase));
+        FindMatchWholeWord = GetValue(nameof(FindMatchWholeWord));
+        FindNext = GetValue(nameof(FindNext));
+        FindPrevious = GetValue(nameof(FindPrevious));
+        FindReplaceOne = GetValue(nameof(FindReplaceOne));
+        FindReplaceAll = GetValue(nameof(FindReplaceAll));
+        FindNoResults = GetValue(nameof(FindNoResults));
+        FindSearching = GetValue(nameof(FindSearching));
+        FindMatchIndexFormat = GetValue(nameof(FindMatchIndexFormat));
+        FindMatchCountFormat = GetValue(nameof(FindMatchCountFormat));
+        FindReplacedFormat = GetValue(nameof(FindReplacedFormat));
+        FindClose = GetValue(nameof(FindClose));
+        FindMoreOptions = GetValue(nameof(FindMoreOptions));
+        FindScope = GetValue(nameof(FindScope));
+        FindScopeAllCells = GetValue(nameof(FindScopeAllCells));
+        FindScopeCurrentColumn = GetValue(nameof(FindScopeCurrentColumn));
+        FindScopeSelection = GetValue(nameof(FindScopeSelection));
+        FindScopeCurrentRow = GetValue(nameof(FindScopeCurrentRow));
+        FindFilterRows = GetValue(nameof(FindFilterRows));
     }
 
     private static string GetValue(string name)
@@ -114,6 +136,28 @@ internal partial class TableViewLocalizedStrings
     public static string CellControlType { get; set; }
     public static string RowNumber { get; set; }
     public static string Row { get; set; }
+    public static string FindReplace { get; set; }
+    public static string FindPlaceholder { get; set; }
+    public static string FindReplacePlaceholder { get; set; }
+    public static string FindMatchCase { get; set; }
+    public static string FindMatchWholeWord { get; set; }
+    public static string FindNext { get; set; }
+    public static string FindPrevious { get; set; }
+    public static string FindReplaceOne { get; set; }
+    public static string FindReplaceAll { get; set; }
+    public static string FindNoResults { get; set; }
+    public static string FindSearching { get; set; }
+    public static string FindMatchIndexFormat { get; set; }
+    public static string FindMatchCountFormat { get; set; }
+    public static string FindReplacedFormat { get; set; }
+    public static string FindClose { get; set; }
+    public static string FindMoreOptions { get; set; }
+    public static string FindScope { get; set; }
+    public static string FindScopeAllCells { get; set; }
+    public static string FindScopeCurrentColumn { get; set; }
+    public static string FindScopeSelection { get; set; }
+    public static string FindScopeCurrentRow { get; set; }
+    public static string FindFilterRows { get; set; }
 
     /// <summary>
     /// Formats the UI Automation name of a row from its one-based number, e.g. "Row 3".

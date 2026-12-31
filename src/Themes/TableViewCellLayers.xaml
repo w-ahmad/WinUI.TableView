@@ -59,4 +59,27 @@
                 Value="{ThemeResource TableViewCellSelectionBrush}" />
     </Style>
 
+    <Style x:Key="TableViewCellFindMatchLayerStyle"
+           TargetType="Border">
+        <Setter Property="Margin"
+                Value="{ThemeResource TableViewCellFindMatchMargin}" />
+        <Setter Property="Background"
+                Value="{ThemeResource TableViewCellFindMatchBackground}" />
+        <Setter Property="BorderBrush"
+                Value="{ThemeResource TableViewCellFindMatchBorderBrush}" />
+        <Setter Property="BorderThickness"
+                Value="{ThemeResource TableViewCellSelectionBorderThickness}" />
+        <Setter Property="CornerRadius"
+                Value="{ThemeResource TableViewRowCellSelectionBorderCornerRadius}" />
+    </Style>
+
+    <Style x:Key="TableViewCellCurrentFindMatchLayerStyle"
+           BasedOn="{StaticResource TableViewCellFindMatchLayerStyle}"
+           TargetType="Border">
+        <Setter Property="Background"
+                Value="{ThemeResource TableViewCellCurrentFindMatchBackground}" />
+        <Setter Property="BorderBrush"
+                Value="{ThemeResource TableViewCellCurrentFindMatchBorderBrush}" />
+    </Style>
+
 </ResourceDictionary>

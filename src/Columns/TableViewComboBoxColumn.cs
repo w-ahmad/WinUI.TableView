@@ -2,9 +2,12 @@
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Data;
+using System;
+using System.Collections;
 #if WINDOWS
 using WinUI.TableView.Collections;
 #endif
+using WinUI.TableView.Extensions;
 
 namespace WinUI.TableView;
 
@@ -137,6 +140,56 @@ public partial class TableViewComboBoxColumn : TableViewBoundColumn
             }
         }
     }
+
+    /// <inheritdoc/>
+    internal override string? GetFindText(object? dataItem)
+    {
+        return GetDisplayText(GetDisplayValue(dataItem));
+    }
+
+    /// <inheritdoc/>
+    internal override bool SetFindText(object? dataItem, string text)
+    {
+        if (string.IsNullOrEmpty(DisplayMemberPath))
+        {
+            return base.SetFindText(dataItem, text);
+        }
+
+        // The text names one of the choices; the cell takes that choice, and stays as it is when there is none.
+        if (ItemsSource is IEnumerable choices)
+        {
+            foreach (var choice in choices)
+            {
+                if (string.Equals(GetDisplayText(choice), text, StringComparison.Ordinal))
+                {
+                    return SetDisplayValue(dataItem, choice);
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private string? GetDisplayText(object? value)
+    {
+        var path = DisplayMemberPath;
+
+        if (value is null || string.IsNullOrEmpty(path))
+        {
+            return value?.ToString();
+        }
+
+        if (_displayMemberGetter is null || !string.Equals(path, _displayMemberGetterPath, StringComparison.Ordinal))
+        {
+            _displayMemberGetterPath = path;
+            _displayMemberGetter = value.GetCompiledValueGetter(path);
+        }
+
+        return _displayMemberGetter?.Invoke(value)?.ToString();
+    }
+
+    private Func<object, object?>? _displayMemberGetter;
+    private string? _displayMemberGetterPath;
 
     /// <summary>
     /// Gets or sets the items source for the ComboBox.

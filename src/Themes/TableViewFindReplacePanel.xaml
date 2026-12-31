@@ -1,0 +1,255 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:WinUI.TableView.Controls">
+
+    <Style x:Key="TableViewFindReplacePanelButtonStyle"
+           BasedOn="{StaticResource DefaultButtonStyle}"
+           TargetType="Button">
+        <Setter Property="Background"
+                Value="Transparent" />
+        <Setter Property="BorderBrush"
+                Value="Transparent" />
+        <Setter Property="Padding"
+                Value="0" />
+        <Setter Property="Width"
+                Value="32" />
+        <Setter Property="Height"
+                Value="32" />
+    </Style>
+
+    <Style x:Key="TableViewFindReplacePanelToggleButtonStyle"
+           BasedOn="{StaticResource DefaultToggleButtonStyle}"
+           TargetType="ToggleButton">
+        <Setter Property="Padding"
+                Value="0" />
+        <Setter Property="Width"
+                Value="32" />
+        <Setter Property="Height"
+                Value="32" />
+    </Style>
+
+    <Style x:Key="DefaultTableViewFindReplacePanelStyle"
+           TargetType="controls:TableViewFindReplacePanel">
+        <Setter Property="IsTabStop"
+                Value="False" />
+        <Setter Property="Background"
+                Value="{ThemeResource AcrylicInAppFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush"
+                Value="{ThemeResource SurfaceStrokeColorFlyoutBrush}" />
+        <Setter Property="BorderThickness"
+                Value="1" />
+        <Setter Property="CornerRadius"
+                Value="{ThemeResource OverlayCornerRadius}" />
+        <Setter Property="Padding"
+                Value="8" />
+        <!-- The panel keeps this width whichever option buttons show; the find box takes what they leave. -->
+        <Setter Property="MaxWidth"
+                Value="480" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:TableViewFindReplacePanel">
+                    <!-- Raised off the rows, so its shadow shows that it floats over them. -->
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}"
+                            Translation="0,0,32">
+                        <Border.Shadow>
+                            <ThemeShadow />
+                        </Border.Shadow>
+
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="ResultStates">
+                                <VisualState x:Name="HasResults" />
+                                <VisualState x:Name="NoResults">
+                                    <VisualState.Setters>
+                                        <Setter Target="StatusText.Foreground"
+                                                Value="{ThemeResource SystemFillColorCriticalBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+
+                        <Grid RowSpacing="8">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Grid ColumnSpacing="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- The icon and the match count sit over the box, in the room its padding leaves. -->
+                                <Grid>
+                                    <TextBox x:Name="FindBox"
+                                             MinWidth="120"
+                                             Padding="34,5,64,6"
+                                             TabIndex="0"
+                                             IsSpellCheckEnabled="False" />
+                                    <FontIcon Margin="10,0,0,0"
+                                              HorizontalAlignment="Left"
+                                              VerticalAlignment="Center"
+                                              FontSize="14"
+                                              Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                              Glyph="&#xE721;"
+                                              IsHitTestVisible="False" />
+                                    <TextBlock x:Name="StatusText"
+                                               Margin="0,0,36,0"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               Style="{StaticResource CaptionTextBlockStyle}"
+                                               IsHitTestVisible="False"
+                                               AutomationProperties.LiveSetting="Polite" />
+                                </Grid>
+
+                                <StackPanel Grid.Column="1"
+                                            Orientation="Horizontal"
+                                            Spacing="4">
+                                    <!-- An option's button is only here while the option is on. -->
+                                    <ToggleButton x:Name="MatchCaseButton"
+                                                  Style="{StaticResource TableViewFindReplacePanelToggleButtonStyle}"
+                                                  Visibility="Collapsed">
+                                        <TextBlock FontSize="13"
+                                                   Text="Aa" />
+                                    </ToggleButton>
+                                    <ToggleButton x:Name="MatchWholeWordButton"
+                                                  Style="{StaticResource TableViewFindReplacePanelToggleButtonStyle}"
+                                                  Visibility="Collapsed">
+                                        <TextBlock FontSize="13"
+                                                   Text="ab"
+                                                   TextDecorations="Underline" />
+                                    </ToggleButton>
+                                    <ToggleButton x:Name="FilterButton"
+                                                  Style="{StaticResource TableViewFindReplacePanelToggleButtonStyle}"
+                                                  Visibility="Collapsed">
+                                        <FontIcon FontSize="14"
+                                                  Glyph="&#xE71C;" />
+                                    </ToggleButton>
+                                    <Button x:Name="ScopeButton"
+                                            Style="{StaticResource AccentButtonStyle}"
+                                            Width="32"
+                                            Height="32"
+                                            Padding="0"
+                                            Visibility="Collapsed">
+                                        <FontIcon FontSize="14"
+                                                  Glyph="&#xE80A;" />
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                <RadioMenuFlyoutItem x:Name="ScopeAllCellsItem"
+                                                                     GroupName="TableViewFindScopeBar" />
+                                                <RadioMenuFlyoutItem x:Name="ScopeCurrentColumnItem"
+                                                                     GroupName="TableViewFindScopeBar" />
+                                                <RadioMenuFlyoutItem x:Name="ScopeCurrentRowItem"
+                                                                     GroupName="TableViewFindScopeBar" />
+                                                <RadioMenuFlyoutItem x:Name="ScopeSelectionItem"
+                                                                     GroupName="TableViewFindScopeBar" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                    <Button x:Name="PreviousButton"
+                                            Style="{StaticResource TableViewFindReplacePanelButtonStyle}">
+                                        <FontIcon FontSize="12"
+                                                  Glyph="&#xE70E;" />
+                                    </Button>
+                                    <Button x:Name="NextButton"
+                                            Style="{StaticResource TableViewFindReplacePanelButtonStyle}">
+                                        <FontIcon FontSize="12"
+                                                  Glyph="&#xE70D;" />
+                                    </Button>
+                                    <Button x:Name="MoreButton"
+                                            Style="{StaticResource TableViewFindReplacePanelButtonStyle}">
+                                        <FontIcon FontSize="14"
+                                                  Glyph="&#xE712;" />
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                <ToggleMenuFlyoutItem x:Name="MatchCaseMenuItem">
+                                                    <ToggleMenuFlyoutItem.Icon>
+                                                        <FontIcon FontFamily="{ThemeResource ContentControlThemeFontFamily}"
+                                                                  Glyph="Aa" />
+                                                    </ToggleMenuFlyoutItem.Icon>
+                                                </ToggleMenuFlyoutItem>
+                                                <ToggleMenuFlyoutItem x:Name="MatchWholeWordMenuItem">
+                                                    <ToggleMenuFlyoutItem.Icon>
+                                                        <FontIcon FontFamily="{ThemeResource ContentControlThemeFontFamily}"
+                                                                  Glyph="a&#x0332;b&#x0332;" />
+                                                    </ToggleMenuFlyoutItem.Icon>
+                                                </ToggleMenuFlyoutItem>
+                                                <ToggleMenuFlyoutItem x:Name="FilterMenuItem">
+                                                    <ToggleMenuFlyoutItem.Icon>
+                                                        <FontIcon Glyph="&#xE71C;" />
+                                                    </ToggleMenuFlyoutItem.Icon>
+                                                </ToggleMenuFlyoutItem>
+                                                <MenuFlyoutSeparator />
+                                                <MenuFlyoutSubItem x:Name="ScopeMenuItem">
+                                                    <MenuFlyoutSubItem.Icon>
+                                                        <FontIcon Glyph="&#xE80A;" />
+                                                    </MenuFlyoutSubItem.Icon>
+                                                    <RadioMenuFlyoutItem x:Name="ScopeAllCellsMenuItem"
+                                                                         GroupName="TableViewFindScopeMenu" />
+                                                    <RadioMenuFlyoutItem x:Name="ScopeCurrentColumnMenuItem"
+                                                                         GroupName="TableViewFindScopeMenu" />
+                                                    <RadioMenuFlyoutItem x:Name="ScopeCurrentRowMenuItem"
+                                                                         GroupName="TableViewFindScopeMenu" />
+                                                    <RadioMenuFlyoutItem x:Name="ScopeSelectionMenuItem"
+                                                                         GroupName="TableViewFindScopeMenu" />
+                                                </MenuFlyoutSubItem>
+                                                <MenuFlyoutSeparator x:Name="ReplaceMenuSeparator" />
+                                                <ToggleMenuFlyoutItem x:Name="ReplaceMenuItem"
+                                                                      KeyboardAcceleratorTextOverride="Ctrl+H">
+                                                    <ToggleMenuFlyoutItem.Icon>
+                                                        <FontIcon Glyph="&#xE8AB;" />
+                                                    </ToggleMenuFlyoutItem.Icon>
+                                                </ToggleMenuFlyoutItem>
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                    <Border Width="1"
+                                            Margin="2,6"
+                                            Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                    <Button x:Name="CloseButton"
+                                            Style="{StaticResource TableViewFindReplacePanelButtonStyle}">
+                                        <FontIcon FontSize="12"
+                                                  Glyph="&#xE711;" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid x:Name="ReplaceRow"
+                                  Grid.Row="1"
+                                  ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBox x:Name="ReplaceBox"
+                                         MinWidth="120"
+                                         Padding="34,5,6,6"
+                                         TabIndex="1"
+                                         IsSpellCheckEnabled="False" />
+                                <FontIcon Margin="10,0,0,0"
+                                          HorizontalAlignment="Left"
+                                          VerticalAlignment="Center"
+                                          FontSize="14"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                          Glyph="&#xE8AB;"
+                                          IsHitTestVisible="False" />
+                                <Button x:Name="ReplaceButton"
+                                        Grid.Column="1" />
+                                <Button x:Name="ReplaceAllButton"
+                                        Grid.Column="2" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>
