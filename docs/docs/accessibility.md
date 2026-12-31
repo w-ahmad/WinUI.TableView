@@ -60,6 +60,10 @@ When a column is sortable ([`CanSort`](xref:WinUI.TableView.TableViewColumn.CanS
 
 When [`RowDetailsVisibilityMode`](xref:WinUI.TableView.TableView.RowDetailsVisibilityMode) is `VisibleWhenExpanded`, each row exposes `IExpandCollapseProvider` so automation clients can expand or collapse the details pane programmatically.
 
+### ExpandCollapsePattern and level (tree rows)
+
+In a [tree](hierarchy.md), a row whose item has children exposes `IExpandCollapseProvider`: its state is `Expanded` or `Collapsed`, a row without children reports `LeafNode`, and `Expand` and `Collapse` do what the row's expander does, raising `RowExpanding`, `RowExpanded`, `RowCollapsing` and `RowCollapsed`. In a tree the pattern stands for the row's children, not for its details pane. Every row also reports its one-based level, so a screen reader can announce the depth. The expander itself is named "Expand row" or "Collapse row", in the table's language.
+
 ## Automation names
 
 ### TableView
@@ -128,6 +132,9 @@ Uses `AutomationProperties.Name` if set on the `TableViewRowHeader`, otherwise d
 | **Ctrl+A** | Select all |
 | **Ctrl+Shift+A** | Deselect all |
 | **Ctrl+C** | Copy to clipboard |
+| **+** on the number pad / **Alt+Right** | In a [tree](hierarchy.md), expand the current row |
+| **-** on the number pad / **Alt+Left** | In a tree, collapse the current row |
+| **Right** / **Left**, when a whole row is current | In a tree, expand the row or move to its first child / collapse the row or move to its parent |
 
 **Tab** steps through cells only when there are cells to step through: the table is editable and `SelectionUnit` is not `Row`, or a cell is being edited. Otherwise, for example in a read-only table or one that selects whole rows, **Tab** and **Shift+Tab** move focus straight to the next or previous control, so keyboard focus is never held inside the table. The same happens when focus is in the table but not on the current cell, for example on a control in another cell.
 

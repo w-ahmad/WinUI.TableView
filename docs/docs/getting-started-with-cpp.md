@@ -116,6 +116,28 @@ table.FilterDescriptions().Append(adults);
 
 Everything the table hands back is a row of yours: `SelectedItem`, `SelectedItems`, `Items`, and the items in event arguments are the objects in your vector.
 
+### A tree
+
+A function that returns the children of a row turns the table into a [tree](hierarchy.md). The children are an `IObservableVector<IInspectable>`, like the rows themselves, and the table follows the vector of an expanded row as it changes.
+
+```cpp
+table.ChildrenSelector([](IInspectable const& item) { return item.as<MyApp::Person>().Reports(); });
+
+// Optional: says whether a row has children without reading them, for children that are loaded in RowExpanding.
+table.HasChildrenSelector([](IInspectable const& item) { return item.as<MyApp::Person>().HasReports(); });
+
+table.RowExpanded([](IInspectable const&, tv::TableViewRowExpansionChangedEventArgs const& e)
+{
+    auto person = e.Item().as<MyApp::Person>();
+});
+
+table.ExpandItem(table.SelectedItem());
+```
+
+`ExpandItem`, `CollapseItem`, `ExpandAll`, `CollapseAll`, `ExpandToLevel`, `ExpandToItem`, `DefaultExpandedLevels`, `HierarchyColumn`, `HierarchyIndent` and `HierarchyExpanderStyle` are the same as in C#. Setting `ChildrenSelector` to `nullptr` shows a flat list again.
+
+Below the first level the rows are not part of the items source, so an `IndexPredicate`, an `IndexValueProvider` and a value provider set with `SetValueProvider` do not apply to them: a child row fails an `IndexPredicate`, and its values are read through the binding. Use `Predicate` and `ValueProvider` to filter and sort a tree.
+
 ### Many rows
 
 Reading a property path through a binding costs tens of microseconds per row and creates a wrapper for the row. With hundreds of thousands of rows, give the table a faster way to the values. Functions that take the row's **index in your vector** are the fastest, because nothing is wrapped:
@@ -152,6 +174,8 @@ The table keeps one small stand-in object per row and wraps a row itself only wh
 | --- | --- |
 | `ItemsSource` takes any collection | An `IObservableVector<IInspectable>` |
 | `AutoGenerateColumns`, `AutoGeneratingColumn` | Not available: columns are generated from .NET properties, which C++ rows do not have |
+| `ChildrenPath`, `HasChildrenPath`, `IsExpandedPath` | Not available: they are read from .NET properties, which C++ rows do not have. Use `ChildrenSelector` and `HasChildrenSelector`, and `ExpandItem`, `CollapseItem` and the `RowExpanded` and `RowCollapsed` events for the expanded state |
+| `ChildrenSelector` returns any collection | It returns an `IObservableVector<IInspectable>` |
 | `AllowLiveShaping` | Not available: it follows `INotifyPropertyChanged` on .NET rows. Call `RefreshSorting`, `RefreshFilter` or `RefreshView` after changing rows |
 | `FilterHandler`, `IColumnFilterHandler` | Not available: an interface written in C# cannot be implemented in C++. Use `FilterDescriptions` |
 | `CollectionView` | Not available: it lists the component's stand-ins for the rows, not the app's rows. Use `Items` |

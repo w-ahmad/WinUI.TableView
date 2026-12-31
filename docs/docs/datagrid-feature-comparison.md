@@ -50,6 +50,7 @@ WinUI.TableView is actively maintained and continues to add new features based o
 | Sorting | ✅ | ⚠️ | ✅ | No built-in sorting in WCT DataGrid but exposes sorting events. |
 | Filtering | ⚠️ | ❌ | ✅ | WPF commonly uses collection view/app logic. WCT docs explicitly say there is no built-in filtering. TableView provides Excel-like column filtering. |
 | Grouping | ✅ | ✅ | ✅ | Multi-level grouping with expand/collapse, sticky headers, and sort integration, on all targets. |
+| Hierarchical rows (tree) | ❌ | ❌ | ✅ | TableView shows a tree with `ChildrenPath`: expandable rows at any depth, virtualized, with per-level sorting and tree-aware filtering. See [Hierarchical Data](hierarchy.md). |
 | Row selection | ✅ | ✅ | ✅ |  |
 | Cell selection | ✅ | ❌ | ✅ | |
 | Clipboard copy | ✅ | ✅ | ✅ |  |
