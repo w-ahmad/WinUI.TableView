@@ -17,6 +17,7 @@ using Windows.Foundation.Collections;
 using Windows.Storage;
 using Windows.Storage.Pickers;
 using Windows.System;
+using WinUI.TableView.Controls;
 using WinUI.TableView.Extensions;
 using WinUI.TableView.Helpers;
 using WinUI.TableView.Selection;
@@ -121,6 +122,7 @@ public partial class TableView : Control
         _groupStyle.CollectionChanged += delegate { RefreshGroupHeaderTemplates(); };
         Columns.ColumnPropertyChanged += OnColumnPropertyChanged;
         Columns.CollectionChanged += delegate { UpdateRowsMinWidth(); };
+        Columns.CollectionChanged += delegate { InvalidateFind(); };
 #if !WINDOWS
         Columns.CollectionChanged += delegate { InvalidateRenderCulling(); };
         Columns.ColumnPropertyChanged += delegate { InvalidateRenderCulling(); };
@@ -159,6 +161,11 @@ public partial class TableView : Control
         {
             UpdateRowsMinWidth();
         }
+
+        if (e.PropertyName is nameof(TableViewColumn.Visibility) or nameof(TableViewDateColumn.DateFormat) or nameof(TableViewTimeColumn.ClockIdentifier))
+        {
+            InvalidateFind();
+        }
     }
 
     /// <summary>
@@ -171,6 +178,7 @@ public partial class TableView : Control
     private void OnRowSelectionChanged(TableViewSelectionModel added, TableViewSelectionModel removed)
     {
         TableViewTrace.Write($"TableViewSelectionChanged: Added={added.Count}, Removed={removed.Count}");
+        OnSelectionChangedForFind();
 
         if (_suppressSelectionChangedCellClear)
         {
@@ -226,6 +234,7 @@ public partial class TableView : Control
         var row = ContainerFromItem(sender) as TableViewRow;
 
         row?.EnsureCellsStyle(default, sender);
+        InvalidateFindAfterItemChange();
     }
 
     /// <summary>
@@ -456,6 +465,13 @@ public partial class TableView : Control
 
         if (IsInRowsHost(e.OriginalSource as DependencyObject)) return;
 #endif
+
+        // A key typed in the find panel is for its boxes; only the find shortcuts reach the table.
+        if (IsInFindReplacePanel(e.OriginalSource as DependencyObject))
+        {
+            e.Handled = HandleFindShortcutKeys(KeyboardHelper.IsShiftKeyDown(), KeyboardHelper.IsCtrlKeyDown(), e.Key);
+            return;
+        }
 
         ProcessKeyDown(e);
     }
@@ -1434,6 +1450,12 @@ public partial class TableView : Control
             cell.EndEditing(editAction);
             completed = true;
             OnCellEditEnded(new TableViewCellEditEndedEventArgs(cell, args.DataItem, args.Column, editAction));
+
+            if (editAction is TableViewEditAction.Commit)
+            {
+                InvalidateFind(keepCurrentMatch: true);
+            }
+
             return true;
         }
         finally
@@ -1473,7 +1495,7 @@ public partial class TableView : Control
             return TryStartPasteFromClipboard();
         }
 
-        return false;
+        return HandleFindShortcutKeys(shiftKey, ctrlKey, key);
     }
 
     /// <inheritdoc/>
@@ -1494,6 +1516,13 @@ public partial class TableView : Control
         _headerRowDefinition = GetTemplateChild("HeaderRowDefinition") as RowDefinition;
         DragRectangleCanvas = GetTemplateChild("DragRectangleCanvas") as FrameworkElement;
         _dragRectangle = GetTemplateChild("DragRectangle") as Border;
+        _findReplacePanel = GetTemplateChild("FindReplacePanel") as TableViewFindReplacePanel;
+
+        if (_findReplacePanel is not null)
+        {
+            _findReplacePanel.TableView = this;
+            _findReplacePanel.Visibility = IsFindReplaceOpen ? Visibility.Visible : Visibility.Collapsed;
+        }
         _scrollViewer?.Loaded += OnScrollViewerLoaded;
         _scrollViewer?.ViewChanged += OnScrollViewerViewChanged;
         _scrollViewer?.SizeChanged += OnScrollViewerSizeChanged;
@@ -1655,6 +1684,7 @@ public partial class TableView : Control
         ConsiderLoadingMoreItems(RealizedRows.LastVisualIndex);
         EnsureAutoColumns();
         ApplyStickyGroupHeadersSetting();
+        InvalidateFind();
     }
 
     /// <summary>
@@ -1669,6 +1699,7 @@ public partial class TableView : Control
         EndDragSelection();
         StopAutoScroll();
         StopColumnTimers();
+        SuspendFind();
 
         CancelTouchTap();
         EndEditOfReleasedRow();
@@ -2828,6 +2859,8 @@ public partial class TableView : Control
             return;
         }
 
+        var keepFocus = _keepFocusOnCurrentCellChange; // read before the yield, while the caller still has it set
+
         // This runs from CurrentCellSlot's DependencyProperty changed callback, which fires synchronously
         // as part of CurrentCellSlot's own SetValue call. Without yielding first, everything below - down
         // through ScrollCellIntoView's native ScrollIntoView call - executes re-entrantly on that same
@@ -2838,8 +2871,9 @@ public partial class TableView : Control
 
         if (oldSlot.HasValue)
         {
+            // It can be the current cell again by now, when the selection cleared the current cell on its way to it.
             var cell = GetCellFromSlot(oldSlot.Value);
-            cell?.ApplyCurrentCellState();
+            cell?.ApplyCurrentCellState(keepFocus);
 
             // The row no longer has to keep that cell when its column is out of view.
             (ContainerFromIndex(oldSlot.Value.Row) as TableViewRow)?.SyncCells();
@@ -2848,9 +2882,10 @@ public partial class TableView : Control
         if (newSlot.HasValue)
         {
             var cell = await ScrollCellIntoView(newSlot.Value);
+            keepFocus |= KeepsFocusInFindPanel;
 
             // Focus that was moved out of the table in the meantime is not taken back.
-            var skipFocus = hadFocus && !this.IsFocusWithin();
+            var skipFocus = keepFocus || (hadFocus && !this.IsFocusWithin());
             cell?.ApplyCurrentCellState(skipFocus);
 
             if (!skipFocus)
@@ -2880,6 +2915,7 @@ public partial class TableView : Control
         if (removedRanges.Count is 0 && addedRanges.Count is 0) return;
 
         _previousSelectedCellRanges = currentRanges;
+        OnSelectionChangedForFind();
 
         OnCellSelectionChanged(new TableViewCellSelectionChangedEventArgs(
             new TableViewCellSlotCollection(removedRanges),
@@ -3339,8 +3375,9 @@ public partial class TableView : Control
     /// </summary>
     internal async Task<UIElement?> ScrollVisualRowIntoView(int visualIndex, bool alignToTop)
     {
-        // The repeater has no items while the table is unloaded, and cannot realize a row then.
-        if (_scrollViewer is null || !IsRowsHostActive || visualIndex < 0 || visualIndex >= (_visualRows?.Count ?? _collectionView.Count))
+        // The repeater has no items while the table is unloaded, and cannot realize a row then - nor once the table
+        // is out of the tree, which it can be a moment before it is told so.
+        if (_scrollViewer is null || !IsLoaded || !IsRowsHostActive || visualIndex < 0 || visualIndex >= (_visualRows?.Count ?? _collectionView.Count))
         {
             return null;
         }

@@ -88,6 +88,8 @@ public static class SampleCatalog
             "Every key the table handles, with live focus tracking and the options that change what Tab does.") { AddedIn = "2.0" },
         new("Clipboard Actions", "", typeof(ClipboardActionsPage),
             "Copy and paste rows and cell ranges, with or without headers."),
+        new("Find and Replace", "\uE721", typeof(FindReplacePage),
+            "Find text in cells with Ctrl+F, see every match highlighted, and replace one or all with Ctrl+H.") { AddedIn = "2.1" },
         new("Context Flyouts", "", typeof(ContextFlyoutsPage),
             "Row and cell context menus that know which row and cell were clicked."),
         new("Data Export", "", typeof(ExportPage),

@@ -806,6 +806,18 @@ public partial class TableViewRow : ContentControl
         {
             cell.ApplySelectionState();
             cell.ApplyCurrentVisualState();
+            cell.ApplyFindState();
+        }
+    }
+
+    /// <summary>
+    /// Brings every cell's find highlight up to date.
+    /// </summary>
+    internal void ApplyFindStates()
+    {
+        foreach (var cell in Cells)
+        {
+            cell.ApplyFindState();
         }
     }
 

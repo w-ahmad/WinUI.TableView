@@ -9,6 +9,7 @@ public partial class TableViewCell
 {
     private const string SelectionLayerName = "SelectionBorder";
     private const string BackgroundLayerName = "BackgroundBorder";
+    private const string FindLayerName = "FindMatchBorder";
 
     [ThreadStatic]
     private static ResourceDictionary? t_layerResources;
@@ -99,6 +100,33 @@ public partial class TableViewCell
             (false, true) => "TableViewCellCurrentLayerStyle",
             _ => "TableViewCellSelectionLayerStyle"
         });
+    }
+
+    /// <summary>
+    /// Highlights the cell as a match of the current search, in a layer of its own behind its content.
+    /// </summary>
+    /// <remarks>
+    /// The layer is added the first time the cell is a match, and kept, so only cells that have been one have it.
+    /// </remarks>
+    private void UpdateFindLayer()
+    {
+        if (_layersRoot is null)
+        {
+            return;
+        }
+
+        if (_appliedFindState is TableViewFindCellState.None)
+        {
+            _findBorder?.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        // In front of the background and behind the selection, which is drawn around it.
+        _findBorder ??= AddLayer(FindLayerName, null, _backgroundBorder is not null ? _layersRoot.Children.IndexOf(_backgroundBorder) + 1 : 0);
+        _findBorder.Style = GetLayerStyle(_appliedFindState is TableViewFindCellState.CurrentMatch
+            ? "TableViewCellCurrentFindMatchLayerStyle"
+            : "TableViewCellFindMatchLayerStyle");
+        _findBorder.Visibility = Visibility.Visible;
     }
 
     /// <summary>

@@ -1202,6 +1202,10 @@ internal sealed partial class InnerTableViewCheckBoxColumn : Core.TableViewCheck
     public override object GetClipboardContent(object dataItem) => _values.TryGetClipboardContent(TableView, ClipboardContentBinding, dataItem, out var value) ? value : base.GetClipboardContent(dataItem);
 
     public override bool SetClipboardContent(object dataItem, object value) => _values.TrySetClipboardContent(TableView, ClipboardContentBinding, dataItem, value, out var written) ? written : base.SetClipboardContent(dataItem, value);
+
+    internal override object GetDisplayValue(object dataItem) => _values.TryGetDisplayValue(TableView, Binding, dataItem, out var value) ? value : base.GetDisplayValue(dataItem);
+
+    internal override bool SetDisplayValue(object dataItem, object value) => _values.TrySetDisplayValue(TableView, Binding, dataItem, value, out var written) ? written : base.SetDisplayValue(dataItem, value);
 }
 
 // The library's column, reading and writing its values through the native table.
@@ -1214,6 +1218,10 @@ internal sealed partial class InnerTableViewComboBoxColumn : Core.TableViewCombo
     public override object GetClipboardContent(object dataItem) => _values.TryGetClipboardContent(TableView, ClipboardContentBinding, dataItem, out var value) ? value : base.GetClipboardContent(dataItem);
 
     public override bool SetClipboardContent(object dataItem, object value) => _values.TrySetClipboardContent(TableView, ClipboardContentBinding, dataItem, value, out var written) ? written : base.SetClipboardContent(dataItem, value);
+
+    internal override object GetDisplayValue(object dataItem) => _values.TryGetDisplayValue(TableView, Binding, dataItem, out var value) ? value : base.GetDisplayValue(dataItem);
+
+    internal override bool SetDisplayValue(object dataItem, object value) => _values.TrySetDisplayValue(TableView, Binding, dataItem, value, out var written) ? written : base.SetDisplayValue(dataItem, value);
 }
 
 // The library's column, reading and writing its values through the native table.
@@ -1226,6 +1234,10 @@ internal sealed partial class InnerTableViewDateColumn : Core.TableViewDateColum
     public override object GetClipboardContent(object dataItem) => _values.TryGetClipboardContent(TableView, ClipboardContentBinding, dataItem, out var value) ? value : base.GetClipboardContent(dataItem);
 
     public override bool SetClipboardContent(object dataItem, object value) => _values.TrySetClipboardContent(TableView, ClipboardContentBinding, dataItem, value, out var written) ? written : base.SetClipboardContent(dataItem, value);
+
+    internal override object GetDisplayValue(object dataItem) => _values.TryGetDisplayValue(TableView, Binding, dataItem, out var value) ? value : base.GetDisplayValue(dataItem);
+
+    internal override bool SetDisplayValue(object dataItem, object value) => _values.TrySetDisplayValue(TableView, Binding, dataItem, value, out var written) ? written : base.SetDisplayValue(dataItem, value);
 }
 
 // The library's column, reading and writing its values through the native table.
@@ -1238,6 +1250,10 @@ internal sealed partial class InnerTableViewHyperlinkColumn : Core.TableViewHype
     public override object GetClipboardContent(object dataItem) => _values.TryGetClipboardContent(TableView, ClipboardContentBinding, dataItem, out var value) ? value : base.GetClipboardContent(dataItem);
 
     public override bool SetClipboardContent(object dataItem, object value) => _values.TrySetClipboardContent(TableView, ClipboardContentBinding, dataItem, value, out var written) ? written : base.SetClipboardContent(dataItem, value);
+
+    internal override object GetDisplayValue(object dataItem) => _values.TryGetDisplayValue(TableView, Binding, dataItem, out var value) ? value : base.GetDisplayValue(dataItem);
+
+    internal override bool SetDisplayValue(object dataItem, object value) => _values.TrySetDisplayValue(TableView, Binding, dataItem, value, out var written) ? written : base.SetDisplayValue(dataItem, value);
 }
 
 // The library's column, reading and writing its values through the native table.
@@ -1250,6 +1266,10 @@ internal sealed partial class InnerTableViewNumberColumn : Core.TableViewNumberC
     public override object GetClipboardContent(object dataItem) => _values.TryGetClipboardContent(TableView, ClipboardContentBinding, dataItem, out var value) ? value : base.GetClipboardContent(dataItem);
 
     public override bool SetClipboardContent(object dataItem, object value) => _values.TrySetClipboardContent(TableView, ClipboardContentBinding, dataItem, value, out var written) ? written : base.SetClipboardContent(dataItem, value);
+
+    internal override object GetDisplayValue(object dataItem) => _values.TryGetDisplayValue(TableView, Binding, dataItem, out var value) ? value : base.GetDisplayValue(dataItem);
+
+    internal override bool SetDisplayValue(object dataItem, object value) => _values.TrySetDisplayValue(TableView, Binding, dataItem, value, out var written) ? written : base.SetDisplayValue(dataItem, value);
 }
 
 // The library's column, reading and writing its values through the native table.
@@ -1274,6 +1294,10 @@ internal sealed partial class InnerTableViewTextColumn : Core.TableViewTextColum
     public override object GetClipboardContent(object dataItem) => _values.TryGetClipboardContent(TableView, ClipboardContentBinding, dataItem, out var value) ? value : base.GetClipboardContent(dataItem);
 
     public override bool SetClipboardContent(object dataItem, object value) => _values.TrySetClipboardContent(TableView, ClipboardContentBinding, dataItem, value, out var written) ? written : base.SetClipboardContent(dataItem, value);
+
+    internal override object GetDisplayValue(object dataItem) => _values.TryGetDisplayValue(TableView, Binding, dataItem, out var value) ? value : base.GetDisplayValue(dataItem);
+
+    internal override bool SetDisplayValue(object dataItem, object value) => _values.TrySetDisplayValue(TableView, Binding, dataItem, value, out var written) ? written : base.SetDisplayValue(dataItem, value);
 }
 
 // The library's column, reading and writing its values through the native table.
@@ -1286,6 +1310,10 @@ internal sealed partial class InnerTableViewTimeColumn : Core.TableViewTimeColum
     public override object GetClipboardContent(object dataItem) => _values.TryGetClipboardContent(TableView, ClipboardContentBinding, dataItem, out var value) ? value : base.GetClipboardContent(dataItem);
 
     public override bool SetClipboardContent(object dataItem, object value) => _values.TrySetClipboardContent(TableView, ClipboardContentBinding, dataItem, value, out var written) ? written : base.SetClipboardContent(dataItem, value);
+
+    internal override object GetDisplayValue(object dataItem) => _values.TryGetDisplayValue(TableView, Binding, dataItem, out var value) ? value : base.GetDisplayValue(dataItem);
+
+    internal override bool SetDisplayValue(object dataItem, object value) => _values.TrySetDisplayValue(TableView, Binding, dataItem, value, out var written) ? written : base.SetDisplayValue(dataItem, value);
 }
 
 // The library's column, reading and writing its values through the native table.
@@ -1298,6 +1326,10 @@ internal sealed partial class InnerTableViewToggleSwitchColumn : Core.TableViewT
     public override object GetClipboardContent(object dataItem) => _values.TryGetClipboardContent(TableView, ClipboardContentBinding, dataItem, out var value) ? value : base.GetClipboardContent(dataItem);
 
     public override bool SetClipboardContent(object dataItem, object value) => _values.TrySetClipboardContent(TableView, ClipboardContentBinding, dataItem, value, out var written) ? written : base.SetClipboardContent(dataItem, value);
+
+    internal override object GetDisplayValue(object dataItem) => _values.TryGetDisplayValue(TableView, Binding, dataItem, out var value) ? value : base.GetDisplayValue(dataItem);
+
+    internal override bool SetDisplayValue(object dataItem, object value) => _values.TrySetDisplayValue(TableView, Binding, dataItem, value, out var written) ? written : base.SetDisplayValue(dataItem, value);
 }
 
 internal static partial class ColumnMap

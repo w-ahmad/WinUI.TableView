@@ -18,6 +18,8 @@ public abstract partial class TableViewColumn : DependencyObject
     private Func<object, object?>? _compliedValueGetter;
     private Func<object, object?>? _compliedClipboardValueGetter;
     private Action<object, object?>? _compliedClipboardValueSetter;
+    private Binding? _clipboardPathBinding;
+    private bool _hasClipboardPath;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TableViewColumn"/> class with default conditional cell styles.
@@ -195,6 +197,41 @@ public abstract partial class TableViewColumn : DependencyObject
             Debug.WriteLine($"TableViewColumn: SetClipboardContent failed: {ex}");
             return false;
         }
+    }
+
+    /// <summary>
+    /// Gets the text a cell of this column shows for an item, which is what find and replace searches.
+    /// </summary>
+    /// <returns>The text, or <see langword="null"/> when the column shows no text for the item.</returns>
+    internal virtual string? GetFindText(object? dataItem)
+    {
+        // A column that builds its own element is only known by what it copies to the clipboard.
+        return dataItem is null || !HasClipboardContentPath()
+            ? null
+            : GetClipboardContent(dataItem)?.ToString();
+    }
+
+    /// <summary>
+    /// Writes text changed by a replace back to an item.
+    /// </summary>
+    /// <returns><see langword="true"/> if a write was attempted; the caller checks what the cell shows afterwards.</returns>
+    internal virtual bool SetFindText(object? dataItem, string text)
+    {
+        return HasClipboardContentPath() && SetClipboardContent(dataItem, text);
+    }
+
+    // Reading a binding's path makes a WinRT object each time, so the answer is kept per binding.
+    private bool HasClipboardContentPath()
+    {
+        var binding = ClipboardContentBinding;
+
+        if (!ReferenceEquals(binding, _clipboardPathBinding))
+        {
+            _clipboardPathBinding = binding;
+            _hasClipboardPath = !string.IsNullOrWhiteSpace(binding?.Path?.Path);
+        }
+
+        return _hasClipboardPath;
     }
 
     /// <summary>

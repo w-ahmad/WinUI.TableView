@@ -228,4 +228,70 @@
     <value>Row</value>
     <comment>UI Automation name of a row whose index is not known.</comment>
   </data>
+  <data name="FindReplace" xml:space="preserve">
+    <value>Find and Replace</value>
+  </data>
+  <data name="FindPlaceholder" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="FindReplacePlaceholder" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="FindMatchCase" xml:space="preserve">
+    <value>Match case</value>
+  </data>
+  <data name="FindMatchWholeWord" xml:space="preserve">
+    <value>Match whole word</value>
+  </data>
+  <data name="FindNext" xml:space="preserve">
+    <value>Next match</value>
+  </data>
+  <data name="FindPrevious" xml:space="preserve">
+    <value>Previous match</value>
+  </data>
+  <data name="FindReplaceOne" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="FindReplaceAll" xml:space="preserve">
+    <value>Replace all</value>
+  </data>
+  <data name="FindNoResults" xml:space="preserve">
+    <value>No results</value>
+  </data>
+  <data name="FindSearching" xml:space="preserve">
+    <value>Searching…</value>
+  </data>
+  <data name="FindMatchIndexFormat" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="FindMatchCountFormat" xml:space="preserve">
+    <value>{0} found</value>
+  </data>
+  <data name="FindReplacedFormat" xml:space="preserve">
+    <value>{0} replaced</value>
+  </data>
+  <data name="FindClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="FindScope" xml:space="preserve">
+    <value>Search in</value>
+  </data>
+  <data name="FindScopeAllCells" xml:space="preserve">
+    <value>All cells</value>
+  </data>
+  <data name="FindScopeCurrentColumn" xml:space="preserve">
+    <value>Current column</value>
+  </data>
+  <data name="FindScopeSelection" xml:space="preserve">
+    <value>Selection</value>
+  </data>
+  <data name="FindFilterRows" xml:space="preserve">
+    <value>Show only matching rows</value>
+  </data>
+  <data name="FindMoreOptions" xml:space="preserve">
+    <value>More options</value>
+  </data>
+  <data name="FindScopeCurrentRow" xml:space="preserve">
+    <value>Current row</value>
+  </data>
 </root>

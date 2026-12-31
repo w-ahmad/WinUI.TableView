@@ -44,6 +44,7 @@ Explore the interactive `WinUI.TableView` samples with code snippets in a Sample
 - **Row Detail Template**: Displays expandable additional content for each row using `RowDetailsTemplate`. [↗](https://w-ahmad.dev/WinUI.TableView/docs/row-details.html)
 - **Row Headers**: Adds header for each rows to display custom content using `RowHeaderTemplate`. [↗](https://w-ahmad.dev/WinUI.TableView/docs/row-headers.html)
 - **Editing Events**: Provides events to control and respond to cell edit lifecycle actions. [↗](https://w-ahmad.dev/WinUI.TableView/docs/commands-events.html)
+- **Find and Replace**: A built-in find panel that highlights and counts matches, searches the whole table, one column or the selection, can show only the matching rows, and replaces text in editable cells. [↗](https://w-ahmad.dev/WinUI.TableView/docs/find-replace.html)
 - **Column Clipboard Binding**: Enables custom clipboard copy behavior by binding column values for copy operations. [↗](https://w-ahmad.dev/WinUI.TableView/docs/clipboard.html)
 - **Column Reordering**: Allows users to drag and rearrange columns at runtime. [↗](https://w-ahmad.dev/WinUI.TableView/docs/column-reordering.html)
 - **Frozen Columns**: Keeps specified number of columns fixed in place while horizontally scrolling. [↗](https://w-ahmad.dev/WinUI.TableView/docs/frozen-columns.html)

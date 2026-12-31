@@ -238,4 +238,70 @@
     <value>行</value>
     <comment>UI Automation name of a row whose index is not known.</comment>
   </data>
+  <data name="FindReplace" xml:space="preserve">
+    <value>検索と置換</value>
+  </data>
+  <data name="FindPlaceholder" xml:space="preserve">
+    <value>検索</value>
+  </data>
+  <data name="FindReplacePlaceholder" xml:space="preserve">
+    <value>置換</value>
+  </data>
+  <data name="FindMatchCase" xml:space="preserve">
+    <value>大文字と小文字を区別する</value>
+  </data>
+  <data name="FindMatchWholeWord" xml:space="preserve">
+    <value>単語単位で検索する</value>
+  </data>
+  <data name="FindNext" xml:space="preserve">
+    <value>次の一致</value>
+  </data>
+  <data name="FindPrevious" xml:space="preserve">
+    <value>前の一致</value>
+  </data>
+  <data name="FindReplaceOne" xml:space="preserve">
+    <value>置換</value>
+  </data>
+  <data name="FindReplaceAll" xml:space="preserve">
+    <value>すべて置換</value>
+  </data>
+  <data name="FindNoResults" xml:space="preserve">
+    <value>結果なし</value>
+  </data>
+  <data name="FindSearching" xml:space="preserve">
+    <value>検索中…</value>
+  </data>
+  <data name="FindMatchIndexFormat" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
+  <data name="FindMatchCountFormat" xml:space="preserve">
+    <value>{0} 件見つかりました</value>
+  </data>
+  <data name="FindReplacedFormat" xml:space="preserve">
+    <value>{0} 件置換しました</value>
+  </data>
+  <data name="FindClose" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="FindScope" xml:space="preserve">
+    <value>検索対象</value>
+  </data>
+  <data name="FindScopeAllCells" xml:space="preserve">
+    <value>すべてのセル</value>
+  </data>
+  <data name="FindScopeCurrentColumn" xml:space="preserve">
+    <value>現在の列</value>
+  </data>
+  <data name="FindScopeSelection" xml:space="preserve">
+    <value>選択範囲</value>
+  </data>
+  <data name="FindFilterRows" xml:space="preserve">
+    <value>一致する行のみ表示</value>
+  </data>
+  <data name="FindMoreOptions" xml:space="preserve">
+    <value>その他のオプション</value>
+  </data>
+  <data name="FindScopeCurrentRow" xml:space="preserve">
+    <value>現在の行</value>
+  </data>
 </root>

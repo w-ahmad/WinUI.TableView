@@ -494,6 +494,24 @@ namespace winrt::CppSampleApp::implementation
             table.SelectAll();
             report.Check(table.SelectedRanges().Size() == 1 && table.SelectedItems().Size() == rows, L"select all", std::to_wstring(table.SelectedItems().Size()));
             table.DeselectAll();
+
+            // Find and replace read and write the text a cell shows.
+            int cellsReplacing = 0;
+            auto replacingToken = table.CellReplacing([&](IInspectable const&, tv::TableViewCellReplacingEventArgs const&) { cellsReplacing++; });
+            table.FindText(L"P0000001");
+            auto found = co_await table.FindNext();
+            auto match = table.CurrentCellSlot();
+            report.Check(found && match && match.Value().Row == 1 && match.Value().Column == 0, L"find next moves to the matching cell", match ? std::to_wstring(match.Value().Row) + L"," + std::to_wstring(match.Value().Column) : L"none");
+            table.ReplaceText(L"Q0000001");
+            auto replaced = co_await table.ReplaceAll();
+            report.Check(replaced == 1 && NameOf(people.GetAt(1)) == L"Q0000001", L"replace all writes the C++ row", std::to_wstring(replaced) + L" " + NameOf(people.GetAt(1)));
+            report.Check(cellsReplacing >= replaced && cellsReplacing > 0, L"cell replacing event", std::to_wstring(cellsReplacing));
+            table.CellReplacing(replacingToken);
+            table.FindText(L"Q0000001");
+            table.ReplaceText(L"P0000001");
+            co_await table.ReplaceAll();
+            table.FindText(L"");
+            table.CurrentCellSlot(nullptr);
         }
         catch (hresult_error const& error)
         {

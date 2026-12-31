@@ -228,4 +228,70 @@
     <value>Riadok</value>
     <comment>UI Automation name of a row whose index is not known.</comment>
   </data>
+  <data name="FindReplace" xml:space="preserve">
+    <value>Hľadať a nahradiť</value>
+  </data>
+  <data name="FindPlaceholder" xml:space="preserve">
+    <value>Hľadať</value>
+  </data>
+  <data name="FindReplacePlaceholder" xml:space="preserve">
+    <value>Nahradiť</value>
+  </data>
+  <data name="FindMatchCase" xml:space="preserve">
+    <value>Rozlišovať veľké a malé písmená</value>
+  </data>
+  <data name="FindMatchWholeWord" xml:space="preserve">
+    <value>Iba celé slová</value>
+  </data>
+  <data name="FindNext" xml:space="preserve">
+    <value>Ďalšia zhoda</value>
+  </data>
+  <data name="FindPrevious" xml:space="preserve">
+    <value>Predchádzajúca zhoda</value>
+  </data>
+  <data name="FindReplaceOne" xml:space="preserve">
+    <value>Nahradiť</value>
+  </data>
+  <data name="FindReplaceAll" xml:space="preserve">
+    <value>Nahradiť všetko</value>
+  </data>
+  <data name="FindNoResults" xml:space="preserve">
+    <value>Žiadne výsledky</value>
+  </data>
+  <data name="FindSearching" xml:space="preserve">
+    <value>Hľadá sa…</value>
+  </data>
+  <data name="FindMatchIndexFormat" xml:space="preserve">
+    <value>{0} z {1}</value>
+  </data>
+  <data name="FindMatchCountFormat" xml:space="preserve">
+    <value>Nájdené: {0}</value>
+  </data>
+  <data name="FindReplacedFormat" xml:space="preserve">
+    <value>Nahradené: {0}</value>
+  </data>
+  <data name="FindClose" xml:space="preserve">
+    <value>Zavrieť</value>
+  </data>
+  <data name="FindScope" xml:space="preserve">
+    <value>Hľadať v</value>
+  </data>
+  <data name="FindScopeAllCells" xml:space="preserve">
+    <value>Všetky bunky</value>
+  </data>
+  <data name="FindScopeCurrentColumn" xml:space="preserve">
+    <value>Aktuálny stĺpec</value>
+  </data>
+  <data name="FindScopeSelection" xml:space="preserve">
+    <value>Výber</value>
+  </data>
+  <data name="FindFilterRows" xml:space="preserve">
+    <value>Zobraziť iba zodpovedajúce riadky</value>
+  </data>
+  <data name="FindMoreOptions" xml:space="preserve">
+    <value>Ďalšie možnosti</value>
+  </data>
+  <data name="FindScopeCurrentRow" xml:space="preserve">
+    <value>Aktuálny riadok</value>
+  </data>
 </root>

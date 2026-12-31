@@ -27,6 +27,7 @@ public partial class TableViewCell : ContentControl
     private Panel? _layersRoot;
     private Border? _selectionBorder;
     private Border? _backgroundBorder;
+    private Border? _findBorder;
     private Border? _rootBorder;
     private bool _templateHasSelectionLayer;
     private bool _templateHasBackgroundLayer;
@@ -36,6 +37,7 @@ public partial class TableViewCell : ContentControl
     private IList<TableViewConditionalCellStyle>? _cellStyles;
     private bool? _appliedSelected;
     private bool? _appliedCurrent;
+    private TableViewFindCellState _appliedFindState;
     private bool _hasAppliedStyle;
     private bool _autoWidthDirty = true;
     private Style? _appliedStyle;
@@ -128,6 +130,11 @@ public partial class TableViewCell : ContentControl
         UpdateBackgroundLayer();
         ApplySelectionState();
         ApplyCurrentVisualState();
+
+        // The layer belonged to the template that was replaced.
+        _findBorder = null;
+        _appliedFindState = TableViewFindCellState.None;
+        ApplyFindState();
     }
 
     /// <inheritdoc/>
@@ -311,6 +318,7 @@ public partial class TableViewCell : ContentControl
             var bordersRect = new Rect(0, 0, _resizePreviewMaxWidth, finalSize.Height);
             _backgroundBorder?.Arrange(bordersRect);
             _selectionBorder?.Arrange(bordersRect);
+            _findBorder?.Arrange(bordersRect);
             _rootBorder?.Arrange(new Rect(0, 0, _resizePreviewWidth, finalSize.Height));
         }
 
@@ -878,20 +886,35 @@ public partial class TableViewCell : ContentControl
     }
 
     /// <summary>
+    /// Shows whether the cell matches what find is looking for, and whether it is the current match.
+    /// </summary>
+    internal void ApplyFindState()
+    {
+        var state = TableView?.GetFindCellState(this) ?? TableViewFindCellState.None;
+
+        if (_appliedFindState != state)
+        {
+            _appliedFindState = state;
+            UpdateFindLayer();
+        }
+    }
+
+    /// <summary>
     /// Applies the current cell state to the cell.
     /// </summary>
     internal async void ApplyCurrentCellState(bool skipFocus = false)
     {
         ApplyCurrentVisualState();
 
-        if (IsCurrent && !skipFocus)
+        if (IsCurrent && !skipFocus && TableView?.KeepsFocusInFindPanel is not true)
         {
             var focused = Focus(FocusState.Pointer);
 
             await Task.Delay(20);
 
             // Focus that was moved elsewhere in the meantime is not taken back.
-            if (IsCurrent && (!focused || this.IsFocusWithin()) && Content is UIElement { IsHitTestVisible: true } element)
+            if (IsCurrent && (!focused || this.IsFocusWithin()) && TableView?.KeepsFocusInFindPanel is not true
+                && Content is UIElement { IsHitTestVisible: true } element)
             {
                 element.Focus(FocusState.Pointer);
             }

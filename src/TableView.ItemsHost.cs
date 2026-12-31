@@ -700,6 +700,7 @@ public partial class TableView
         }
 
         OnItemsChangedForSelection();
+        InvalidateFind();
 
         if (_collectionView.Count is 0)
         {

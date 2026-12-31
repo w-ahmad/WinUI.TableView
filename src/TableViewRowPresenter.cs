@@ -915,6 +915,7 @@ public partial class TableViewRowPresenter : Control
         cell.EnsureStyle(TableViewRow?.Content);
         cell.ApplySelectionState();
         cell.ApplyCurrentVisualState();
+        cell.ApplyFindState();
     }
 
     /// <summary>

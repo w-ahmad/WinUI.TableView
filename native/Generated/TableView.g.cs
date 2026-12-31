@@ -1210,6 +1210,201 @@ partial class TableView
         Sync(CanReorderColumnsProperty, _table.CanReorderColumns);
     }
 
+    /// <inheritdoc cref="Core.TableView.CanFindReplace"/>
+    public bool CanFindReplace
+    {
+        get => _table.CanFindReplace;
+        set => _table.CanFindReplace = value;
+    }
+
+    /// <summary>Identifies the <see cref="CanFindReplace"/> dependency property.</summary>
+    public static global::Microsoft.UI.Xaml.DependencyProperty CanFindReplaceProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
+        nameof(CanFindReplace), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.CanFindReplaceProperty), (d, e) => ((TableView)d).OnCanFindReplaceChanged(e.NewValue)));
+
+    private void OnCanFindReplaceChanged(object newValue)
+    {
+        if (IsSyncing(CanFindReplaceProperty, newValue)) return;
+
+        if (IsCleared(CanFindReplaceProperty, newValue)) _table.ClearValue(Core.TableView.CanFindReplaceProperty);
+        else if (newValue is bool value) _table.CanFindReplace = value;
+
+        Sync(CanFindReplaceProperty, _table.CanFindReplace);
+    }
+
+    /// <inheritdoc cref="Core.TableView.FindText"/>
+    public string FindText
+    {
+        get => _table.FindText;
+        set => _table.FindText = value;
+    }
+
+    /// <summary>Identifies the <see cref="FindText"/> dependency property.</summary>
+    public static global::Microsoft.UI.Xaml.DependencyProperty FindTextProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
+        nameof(FindText), typeof(string), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<string>(Core.TableView.FindTextProperty), (d, e) => ((TableView)d).OnFindTextChanged(e.NewValue)));
+
+    private void OnFindTextChanged(object newValue)
+    {
+        if (IsSyncing(FindTextProperty, newValue)) return;
+
+        if (IsCleared(FindTextProperty, newValue)) _table.ClearValue(Core.TableView.FindTextProperty);
+        else _table.FindText = ((string)newValue);
+
+        Sync(FindTextProperty, _table.FindText);
+    }
+
+    /// <inheritdoc cref="Core.TableView.ReplaceText"/>
+    public string ReplaceText
+    {
+        get => _table.ReplaceText;
+        set => _table.ReplaceText = value;
+    }
+
+    /// <summary>Identifies the <see cref="ReplaceText"/> dependency property.</summary>
+    public static global::Microsoft.UI.Xaml.DependencyProperty ReplaceTextProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
+        nameof(ReplaceText), typeof(string), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<string>(Core.TableView.ReplaceTextProperty), (d, e) => ((TableView)d).OnReplaceTextChanged(e.NewValue)));
+
+    private void OnReplaceTextChanged(object newValue)
+    {
+        if (IsSyncing(ReplaceTextProperty, newValue)) return;
+
+        if (IsCleared(ReplaceTextProperty, newValue)) _table.ClearValue(Core.TableView.ReplaceTextProperty);
+        else _table.ReplaceText = ((string)newValue);
+
+        Sync(ReplaceTextProperty, _table.ReplaceText);
+    }
+
+    /// <inheritdoc cref="Core.TableView.FindMatchCase"/>
+    public bool FindMatchCase
+    {
+        get => _table.FindMatchCase;
+        set => _table.FindMatchCase = value;
+    }
+
+    /// <summary>Identifies the <see cref="FindMatchCase"/> dependency property.</summary>
+    public static global::Microsoft.UI.Xaml.DependencyProperty FindMatchCaseProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
+        nameof(FindMatchCase), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.FindMatchCaseProperty), (d, e) => ((TableView)d).OnFindMatchCaseChanged(e.NewValue)));
+
+    private void OnFindMatchCaseChanged(object newValue)
+    {
+        if (IsSyncing(FindMatchCaseProperty, newValue)) return;
+
+        if (IsCleared(FindMatchCaseProperty, newValue)) _table.ClearValue(Core.TableView.FindMatchCaseProperty);
+        else if (newValue is bool value) _table.FindMatchCase = value;
+
+        Sync(FindMatchCaseProperty, _table.FindMatchCase);
+    }
+
+    /// <inheritdoc cref="Core.TableView.FindMatchWholeWord"/>
+    public bool FindMatchWholeWord
+    {
+        get => _table.FindMatchWholeWord;
+        set => _table.FindMatchWholeWord = value;
+    }
+
+    /// <summary>Identifies the <see cref="FindMatchWholeWord"/> dependency property.</summary>
+    public static global::Microsoft.UI.Xaml.DependencyProperty FindMatchWholeWordProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
+        nameof(FindMatchWholeWord), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.FindMatchWholeWordProperty), (d, e) => ((TableView)d).OnFindMatchWholeWordChanged(e.NewValue)));
+
+    private void OnFindMatchWholeWordChanged(object newValue)
+    {
+        if (IsSyncing(FindMatchWholeWordProperty, newValue)) return;
+
+        if (IsCleared(FindMatchWholeWordProperty, newValue)) _table.ClearValue(Core.TableView.FindMatchWholeWordProperty);
+        else if (newValue is bool value) _table.FindMatchWholeWord = value;
+
+        Sync(FindMatchWholeWordProperty, _table.FindMatchWholeWord);
+    }
+
+    /// <inheritdoc cref="Core.TableView.FindScope"/>
+    public TableViewFindScope FindScope
+    {
+        get => (TableViewFindScope)_table.FindScope;
+        set => _table.FindScope = (Core.TableViewFindScope)value;
+    }
+
+    /// <summary>Identifies the <see cref="FindScope"/> dependency property.</summary>
+    public static global::Microsoft.UI.Xaml.DependencyProperty FindScopeProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
+        nameof(FindScope), typeof(TableViewFindScope), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata((TableViewFindScope)DefaultOf<Core.TableViewFindScope>(Core.TableView.FindScopeProperty), (d, e) => ((TableView)d).OnFindScopeChanged(e.NewValue)));
+
+    private void OnFindScopeChanged(object newValue)
+    {
+        if (IsSyncing(FindScopeProperty, newValue)) return;
+
+        if (IsCleared(FindScopeProperty, newValue)) _table.ClearValue(Core.TableView.FindScopeProperty);
+        else if (newValue is TableViewFindScope value) _table.FindScope = (Core.TableViewFindScope)value;
+
+        Sync(FindScopeProperty, (TableViewFindScope)_table.FindScope);
+    }
+
+    /// <inheritdoc cref="Core.TableView.IsFindFilterEnabled"/>
+    public bool IsFindFilterEnabled
+    {
+        get => _table.IsFindFilterEnabled;
+        set => _table.IsFindFilterEnabled = value;
+    }
+
+    /// <summary>Identifies the <see cref="IsFindFilterEnabled"/> dependency property.</summary>
+    public static global::Microsoft.UI.Xaml.DependencyProperty IsFindFilterEnabledProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
+        nameof(IsFindFilterEnabled), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.IsFindFilterEnabledProperty), (d, e) => ((TableView)d).OnIsFindFilterEnabledChanged(e.NewValue)));
+
+    private void OnIsFindFilterEnabledChanged(object newValue)
+    {
+        if (IsSyncing(IsFindFilterEnabledProperty, newValue)) return;
+
+        if (IsCleared(IsFindFilterEnabledProperty, newValue)) _table.ClearValue(Core.TableView.IsFindFilterEnabledProperty);
+        else if (newValue is bool value) _table.IsFindFilterEnabled = value;
+
+        Sync(IsFindFilterEnabledProperty, _table.IsFindFilterEnabled);
+    }
+
+    /// <inheritdoc cref="Core.TableView.IsFindReplaceOpen"/>
+    public bool IsFindReplaceOpen
+    {
+        get => _table.IsFindReplaceOpen;
+        set => _table.IsFindReplaceOpen = value;
+    }
+
+    /// <summary>Identifies the <see cref="IsFindReplaceOpen"/> dependency property.</summary>
+    public static global::Microsoft.UI.Xaml.DependencyProperty IsFindReplaceOpenProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
+        nameof(IsFindReplaceOpen), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.IsFindReplaceOpenProperty), (d, e) => ((TableView)d).OnIsFindReplaceOpenChanged(e.NewValue)));
+
+    private void OnIsFindReplaceOpenChanged(object newValue)
+    {
+        if (IsSyncing(IsFindReplaceOpenProperty, newValue)) return;
+
+        if (IsCleared(IsFindReplaceOpenProperty, newValue)) _table.ClearValue(Core.TableView.IsFindReplaceOpenProperty);
+        else if (newValue is bool value) _table.IsFindReplaceOpen = value;
+
+        Sync(IsFindReplaceOpenProperty, _table.IsFindReplaceOpen);
+    }
+
+    /// <inheritdoc cref="Core.TableView.IsReplaceExpanded"/>
+    public bool IsReplaceExpanded
+    {
+        get => _table.IsReplaceExpanded;
+        set => _table.IsReplaceExpanded = value;
+    }
+
+    /// <summary>Identifies the <see cref="IsReplaceExpanded"/> dependency property.</summary>
+    public static global::Microsoft.UI.Xaml.DependencyProperty IsReplaceExpandedProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
+        nameof(IsReplaceExpanded), typeof(bool), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<bool>(Core.TableView.IsReplaceExpandedProperty), (d, e) => ((TableView)d).OnIsReplaceExpandedChanged(e.NewValue)));
+
+    private void OnIsReplaceExpandedChanged(object newValue)
+    {
+        if (IsSyncing(IsReplaceExpandedProperty, newValue)) return;
+
+        if (IsCleared(IsReplaceExpandedProperty, newValue)) _table.ClearValue(Core.TableView.IsReplaceExpandedProperty);
+        else if (newValue is bool value) _table.IsReplaceExpanded = value;
+
+        Sync(IsReplaceExpandedProperty, _table.IsReplaceExpanded);
+    }
+
+    /// <inheritdoc cref="Core.TableView.FindMatchCount"/>
+    public int FindMatchCount => _table.FindMatchCount;
+
+    /// <inheritdoc cref="Core.TableView.CurrentFindMatchIndex"/>
+    public int CurrentFindMatchIndex => _table.CurrentFindMatchIndex;
+
     /// <inheritdoc cref="Core.TableView.IncrementalLoadingTrigger"/>
     public global::Microsoft.UI.Xaml.Controls.IncrementalLoadingTrigger IncrementalLoadingTrigger
     {
@@ -1387,6 +1582,9 @@ partial class TableView
     /// <inheritdoc cref="Core.TableView.CellEditEnded"/>
     public event global::System.EventHandler<TableViewCellEditEndedEventArgs> CellEditEnded;
 
+    /// <inheritdoc cref="Core.TableView.CellReplacing"/>
+    public event global::System.EventHandler<TableViewCellReplacingEventArgs> CellReplacing;
+
     /// <inheritdoc cref="Core.TableView.ColumnReordering"/>
     public event global::System.EventHandler<TableViewColumnReorderingEventArgs> ColumnReordering;
 
@@ -1449,6 +1647,27 @@ partial class TableView
 
     /// <inheritdoc cref="Core.TableView.ScrollIntoView"/>
     public void ScrollIntoView(object item) => _table.ScrollIntoView(Rows.Wrap(this, item));
+
+    /// <inheritdoc cref="Core.TableView.ShowFind"/>
+    public void ShowFind() => _table.ShowFind();
+
+    /// <inheritdoc cref="Core.TableView.ShowReplace"/>
+    public void ShowReplace() => _table.ShowReplace();
+
+    /// <inheritdoc cref="Core.TableView.CloseFindReplace"/>
+    public void CloseFindReplace() => _table.CloseFindReplace();
+
+    /// <inheritdoc cref="Core.TableView.FindNext"/>
+    public global::Windows.Foundation.IAsyncOperation<bool> FindNext() => Converters.ToOperation(_table.FindNext());
+
+    /// <inheritdoc cref="Core.TableView.FindPrevious"/>
+    public global::Windows.Foundation.IAsyncOperation<bool> FindPrevious() => Converters.ToOperation(_table.FindPrevious());
+
+    /// <inheritdoc cref="Core.TableView.Replace"/>
+    public global::Windows.Foundation.IAsyncOperation<bool> Replace() => Converters.ToOperation(_table.Replace());
+
+    /// <inheritdoc cref="Core.TableView.ReplaceAll"/>
+    public global::Windows.Foundation.IAsyncOperation<int> ReplaceAll() => Converters.ToOperation(_table.ReplaceAll());
 
     /// <inheritdoc cref="Core.TableView.ContainerFromIndex"/>
     public global::Microsoft.UI.Xaml.DependencyObject ContainerFromIndex(int index) => _table.ContainerFromIndex(index);
@@ -1550,6 +1769,15 @@ partial class TableView
         _table.RegisterPropertyChangedCallback(Core.TableView.RowDetailsTemplateSelectorProperty, (_, _) => Sync(RowDetailsTemplateSelectorProperty, _table.RowDetailsTemplateSelector));
         _table.RegisterPropertyChangedCallback(Core.TableView.AreRowDetailsFrozenProperty, (_, _) => Sync(AreRowDetailsFrozenProperty, _table.AreRowDetailsFrozen));
         _table.RegisterPropertyChangedCallback(Core.TableView.CanReorderColumnsProperty, (_, _) => Sync(CanReorderColumnsProperty, _table.CanReorderColumns));
+        _table.RegisterPropertyChangedCallback(Core.TableView.CanFindReplaceProperty, (_, _) => Sync(CanFindReplaceProperty, _table.CanFindReplace));
+        _table.RegisterPropertyChangedCallback(Core.TableView.FindTextProperty, (_, _) => Sync(FindTextProperty, _table.FindText));
+        _table.RegisterPropertyChangedCallback(Core.TableView.ReplaceTextProperty, (_, _) => Sync(ReplaceTextProperty, _table.ReplaceText));
+        _table.RegisterPropertyChangedCallback(Core.TableView.FindMatchCaseProperty, (_, _) => Sync(FindMatchCaseProperty, _table.FindMatchCase));
+        _table.RegisterPropertyChangedCallback(Core.TableView.FindMatchWholeWordProperty, (_, _) => Sync(FindMatchWholeWordProperty, _table.FindMatchWholeWord));
+        _table.RegisterPropertyChangedCallback(Core.TableView.FindScopeProperty, (_, _) => Sync(FindScopeProperty, (TableViewFindScope)_table.FindScope));
+        _table.RegisterPropertyChangedCallback(Core.TableView.IsFindFilterEnabledProperty, (_, _) => Sync(IsFindFilterEnabledProperty, _table.IsFindFilterEnabled));
+        _table.RegisterPropertyChangedCallback(Core.TableView.IsFindReplaceOpenProperty, (_, _) => Sync(IsFindReplaceOpenProperty, _table.IsFindReplaceOpen));
+        _table.RegisterPropertyChangedCallback(Core.TableView.IsReplaceExpandedProperty, (_, _) => Sync(IsReplaceExpandedProperty, _table.IsReplaceExpanded));
         _table.RegisterPropertyChangedCallback(Core.TableView.IncrementalLoadingTriggerProperty, (_, _) => Sync(IncrementalLoadingTriggerProperty, _table.IncrementalLoadingTrigger));
         _table.RegisterPropertyChangedCallback(Core.TableView.IncrementalLoadingThresholdProperty, (_, _) => Sync(IncrementalLoadingThresholdProperty, _table.IncrementalLoadingThreshold));
         _table.RegisterPropertyChangedCallback(Core.TableView.DataFetchSizeProperty, (_, _) => Sync(DataFetchSizeProperty, _table.DataFetchSize));
@@ -1571,6 +1799,7 @@ partial class TableView
         _table.PreparingCellForEdit += (_, e) => PreparingCellForEdit?.Invoke(this, new TableViewPreparingCellForEditEventArgs(e));
         _table.CellEditEnding += (_, e) => CellEditEnding?.Invoke(this, new TableViewCellEditEndingEventArgs(e));
         _table.CellEditEnded += (_, e) => CellEditEnded?.Invoke(this, new TableViewCellEditEndedEventArgs(e));
+        _table.CellReplacing += (_, e) => CellReplacing?.Invoke(this, new TableViewCellReplacingEventArgs(e));
         _table.ColumnReordering += (_, e) => ColumnReordering?.Invoke(this, new TableViewColumnReorderingEventArgs(e));
         _table.ColumnReordered += (_, e) => ColumnReordered?.Invoke(this, new TableViewColumnReorderedEventArgs(e));
     }

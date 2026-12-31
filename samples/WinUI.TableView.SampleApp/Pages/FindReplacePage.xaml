@@ -1,0 +1,128 @@
+<Page x:Class="WinUI.TableView.SampleApp.Pages.FindReplacePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:WinUI.TableView.SampleApp"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:tv="using:WinUI.TableView"
+      xmlns:controls="using:WinUI.TableView.SampleApp.Controls"
+      d:DataContext="{d:DesignInstance Type=local:ExampleViewModel}"
+      mc:Ignorable="d">
+
+    <Grid>
+        <controls:SamplePresenter x:Name="presenter"
+                                  Header="Find and Replace"
+                                  Description="Ctrl+F opens the find panel and Ctrl+H adds the replace row; Enter, F3 and Shift+F3 move between matches. Every match on screen is highlighted, the search can be kept to the current column or to the selection, and the table can show only the rows with a match.">
+            <controls:SamplePresenter.Example>
+                <tv:TableView x:Name="tableView"
+                              ItemsSource="{Binding Items}"
+                              CanFindReplace="{x:Bind canFindReplaceToggle.IsOn, Mode=OneWay}"
+                              IsReadOnly="{x:Bind isReadOnlyToggle.IsOn, Mode=OneWay}"
+                              CellReplacing="OnCellReplacing"
+                              AutoGeneratingColumn="{x:Bind local:ExampleModelColumnsHelper.OnAutoGeneratingColumns}" />
+            </controls:SamplePresenter.Example>
+            <controls:SamplePresenter.Options>
+                <StackPanel Spacing="16"
+                            Width="300">
+                    <ToggleSwitch x:Name="canFindReplaceToggle"
+                                  Header="CanFindReplace"
+                                  IsOn="True"
+                                  OnContent="True"
+                                  OffContent="False" />
+                    <ToggleSwitch x:Name="isReadOnlyToggle"
+                                  Header="IsReadOnly"
+                                  OnContent="True"
+                                  OffContent="False" />
+                    <ToggleSwitch Header="IsFindFilterEnabled"
+                                  IsOn="{x:Bind tableView.IsFindFilterEnabled, Mode=TwoWay}"
+                                  OnContent="True"
+                                  OffContent="False" />
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="From code"
+                                   Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <TextBox x:Name="findText"
+                                 Header="FindText"
+                                 Text="{x:Bind tableView.FindText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <ComboBox x:Name="scopeBox"
+                                  Header="FindScope"
+                                  HorizontalAlignment="Stretch"
+                                  SelectedIndex="0"
+                                  SelectionChanged="OnScopeChanged">
+                            <x:String>AllCells</x:String>
+                            <x:String>CurrentColumn</x:String>
+                            <x:String>CurrentRow</x:String>
+                            <x:String>Selection</x:String>
+                        </ComboBox>
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="8">
+                            <Button Content="ShowFind"
+                                    Click="OnShowFindClicked" />
+                            <Button Content="FindPrevious"
+                                    Click="OnFindPreviousClicked" />
+                            <Button Content="FindNext"
+                                    Click="OnFindNextClicked" />
+                        </StackPanel>
+                        <TextBlock>
+                            <Run Text="Match" />
+                            <Run Text="{x:Bind tableView.CurrentFindMatchIndex, Mode=OneWay}" />
+                            <Run Text="of" />
+                            <Run Text="{x:Bind tableView.FindMatchCount, Mode=OneWay}" />
+                        </TextBlock>
+                    </StackPanel>
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="CellReplacing"
+                                   Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <CheckBox x:Name="keepNames"
+                                  Content="Cancel replacing in First Name" />
+                        <TextBox x:Name="replaceLog"
+                                 Height="140"
+                                 IsReadOnly="True"
+                                 AcceptsReturn="True"
+                                 FontFamily="Consolas"
+                                 FontSize="12"
+                                 PlaceholderText="Nothing replaced yet."
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                    </StackPanel>
+                </StackPanel>
+            </controls:SamplePresenter.Options>
+            <controls:SamplePresenter.Xaml>
+                <x:String xml:space="preserve">
+&lt;tv:TableView x:Name="tableView"
+              ItemsSource="{Binding Items}"
+              CanFindReplace="$(CanFindReplace)"
+              IsReadOnly="$(IsReadOnly)"
+              CellReplacing="OnCellReplacing" />
+                </x:String>
+            </controls:SamplePresenter.Xaml>
+            <controls:SamplePresenter.CSharp>
+                <x:String xml:space="preserve">
+// Open the panel, or search without it.
+tableView.ShowFind();
+
+tableView.FindText = "an";
+tableView.FindScope = TableViewFindScope.CurrentColumn;
+var found = await tableView.FindNext();
+
+// Raised for every cell before it is replaced. Change the new text, or cancel.
+private void OnCellReplacing(object? sender, TableViewCellReplacingEventArgs e)
+{
+    if (e.Column.Header is "First Name")
+    {
+        e.Cancel = true;
+    }
+}
+
+tableView.ReplaceText = "AN";
+var replacedCells = await tableView.ReplaceAll();
+                </x:String>
+            </controls:SamplePresenter.CSharp>
+            <controls:SamplePresenter.Substitutions>
+                <controls:CodeSubstitution Key="CanFindReplace"
+                                           Value="{x:Bind canFindReplaceToggle.IsOn, Mode=OneWay}" />
+                <controls:CodeSubstitution Key="IsReadOnly"
+                                           Value="{x:Bind isReadOnlyToggle.IsOn, Mode=OneWay}" />
+            </controls:SamplePresenter.Substitutions>
+        </controls:SamplePresenter>
+    </Grid>
+</Page>

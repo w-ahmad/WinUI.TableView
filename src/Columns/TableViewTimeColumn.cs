@@ -50,6 +50,12 @@ public partial class TableViewTimeColumn : TableViewBoundColumn
     }
 
     /// <inheritdoc/>
+    internal override string? GetFindText(object? dataItem)
+    {
+        return DateTimeFormatHelper.FormatFindText(GetDisplayValue(dataItem), ClockIdentifier);
+    }
+
+    /// <inheritdoc/>
     internal override void UpdateElementFormat(TableViewCell cell)
     {
         if (cell.Content is TextBlock textBlock)

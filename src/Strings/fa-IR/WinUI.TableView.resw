@@ -228,4 +228,70 @@
     <value>سطر</value>
     <comment>UI Automation name of a row whose index is not known.</comment>
   </data>
+  <data name="FindReplace" xml:space="preserve">
+    <value>جستجو و جایگزینی</value>
+  </data>
+  <data name="FindPlaceholder" xml:space="preserve">
+    <value>جستجو</value>
+  </data>
+  <data name="FindReplacePlaceholder" xml:space="preserve">
+    <value>جایگزینی</value>
+  </data>
+  <data name="FindMatchCase" xml:space="preserve">
+    <value>تطابق بزرگی و کوچکی حروف</value>
+  </data>
+  <data name="FindMatchWholeWord" xml:space="preserve">
+    <value>تطابق کل کلمه</value>
+  </data>
+  <data name="FindNext" xml:space="preserve">
+    <value>مورد بعدی</value>
+  </data>
+  <data name="FindPrevious" xml:space="preserve">
+    <value>مورد قبلی</value>
+  </data>
+  <data name="FindReplaceOne" xml:space="preserve">
+    <value>جایگزینی</value>
+  </data>
+  <data name="FindReplaceAll" xml:space="preserve">
+    <value>جایگزینی همه</value>
+  </data>
+  <data name="FindNoResults" xml:space="preserve">
+    <value>نتیجه‌ای یافت نشد</value>
+  </data>
+  <data name="FindSearching" xml:space="preserve">
+    <value>در حال جستجو…</value>
+  </data>
+  <data name="FindMatchIndexFormat" xml:space="preserve">
+    <value>{0} از {1}</value>
+  </data>
+  <data name="FindMatchCountFormat" xml:space="preserve">
+    <value>{0} مورد یافت شد</value>
+  </data>
+  <data name="FindReplacedFormat" xml:space="preserve">
+    <value>{0} مورد جایگزین شد</value>
+  </data>
+  <data name="FindClose" xml:space="preserve">
+    <value>بستن</value>
+  </data>
+  <data name="FindScope" xml:space="preserve">
+    <value>جستجو در</value>
+  </data>
+  <data name="FindScopeAllCells" xml:space="preserve">
+    <value>همه سلول‌ها</value>
+  </data>
+  <data name="FindScopeCurrentColumn" xml:space="preserve">
+    <value>ستون فعلی</value>
+  </data>
+  <data name="FindScopeSelection" xml:space="preserve">
+    <value>انتخاب</value>
+  </data>
+  <data name="FindFilterRows" xml:space="preserve">
+    <value>فقط ردیف‌های مطابق نمایش داده شوند</value>
+  </data>
+  <data name="FindMoreOptions" xml:space="preserve">
+    <value>گزینه‌های بیشتر</value>
+  </data>
+  <data name="FindScopeCurrentRow" xml:space="preserve">
+    <value>ردیف فعلی</value>
+  </data>
 </root>

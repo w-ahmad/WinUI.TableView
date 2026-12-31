@@ -107,6 +107,11 @@ internal static class Converters
 
     internal static IAsyncOperation<ContentControl?> ToOperation(Task<Core.TableViewRow?> task) => Upcast(task).AsAsyncOperation();
 
+    // One per result type, not a generic method: CsWinRT has to see each IAsyncOperation it marshals under Native AOT.
+    internal static IAsyncOperation<bool> ToOperation(Task<bool> task) => task.AsAsyncOperation();
+
+    internal static IAsyncOperation<int> ToOperation(Task<int> task) => task.AsAsyncOperation();
+
     // Completes in step with the task, so the element is handed over before it can be recycled.
     private static Task<ContentControl?> Upcast<T>(Task<T?> task) where T : ContentControl
     {

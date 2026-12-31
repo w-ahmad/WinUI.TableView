@@ -228,4 +228,70 @@
     <value>行</value>
     <comment>UI Automation name of a row whose index is not known.</comment>
   </data>
+  <data name="FindReplace" xml:space="preserve">
+    <value>查找和替换</value>
+  </data>
+  <data name="FindPlaceholder" xml:space="preserve">
+    <value>查找</value>
+  </data>
+  <data name="FindReplacePlaceholder" xml:space="preserve">
+    <value>替换</value>
+  </data>
+  <data name="FindMatchCase" xml:space="preserve">
+    <value>区分大小写</value>
+  </data>
+  <data name="FindMatchWholeWord" xml:space="preserve">
+    <value>全字匹配</value>
+  </data>
+  <data name="FindNext" xml:space="preserve">
+    <value>下一个匹配项</value>
+  </data>
+  <data name="FindPrevious" xml:space="preserve">
+    <value>上一个匹配项</value>
+  </data>
+  <data name="FindReplaceOne" xml:space="preserve">
+    <value>替换</value>
+  </data>
+  <data name="FindReplaceAll" xml:space="preserve">
+    <value>全部替换</value>
+  </data>
+  <data name="FindNoResults" xml:space="preserve">
+    <value>无结果</value>
+  </data>
+  <data name="FindSearching" xml:space="preserve">
+    <value>正在搜索…</value>
+  </data>
+  <data name="FindMatchIndexFormat" xml:space="preserve">
+    <value>第 {0} 项，共 {1} 项</value>
+  </data>
+  <data name="FindMatchCountFormat" xml:space="preserve">
+    <value>找到 {0} 项</value>
+  </data>
+  <data name="FindReplacedFormat" xml:space="preserve">
+    <value>已替换 {0} 项</value>
+  </data>
+  <data name="FindClose" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="FindScope" xml:space="preserve">
+    <value>搜索范围</value>
+  </data>
+  <data name="FindScopeAllCells" xml:space="preserve">
+    <value>所有单元格</value>
+  </data>
+  <data name="FindScopeCurrentColumn" xml:space="preserve">
+    <value>当前列</value>
+  </data>
+  <data name="FindScopeSelection" xml:space="preserve">
+    <value>所选内容</value>
+  </data>
+  <data name="FindFilterRows" xml:space="preserve">
+    <value>仅显示匹配的行</value>
+  </data>
+  <data name="FindMoreOptions" xml:space="preserve">
+    <value>更多选项</value>
+  </data>
+  <data name="FindScopeCurrentRow" xml:space="preserve">
+    <value>当前行</value>
+  </data>
 </root>

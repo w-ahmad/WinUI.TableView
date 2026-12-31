@@ -122,6 +122,30 @@ public sealed partial class TableViewCellEditEndingEventArgs
 
 }
 
+/// <inheritdoc cref="Core.TableViewCellReplacingEventArgs"/>
+public sealed partial class TableViewCellReplacingEventArgs
+{
+    private readonly Core.TableViewCellReplacingEventArgs _inner;
+
+    internal TableViewCellReplacingEventArgs(Core.TableViewCellReplacingEventArgs inner) => _inner = inner;
+
+    /// <inheritdoc cref="Core.TableViewCellReplacingEventArgs.DataItem"/>
+    public object DataItem => Rows.Unwrap(_inner.DataItem);
+
+    /// <inheritdoc cref="Core.TableViewCellReplacingEventArgs.Column"/>
+    public ITableViewColumn Column => ColumnMap.Get(_inner.Column);
+
+    /// <inheritdoc cref="Core.TableViewCellReplacingEventArgs.OldText"/>
+    public string OldText => _inner.OldText;
+
+    /// <inheritdoc cref="Core.TableViewCellReplacingEventArgs.NewText"/>
+    public string NewText { get => _inner.NewText; set => _inner.NewText = value; }
+
+    /// <inheritdoc cref="global::System.ComponentModel.CancelEventArgs.Cancel"/>
+    public bool Cancel { get => _inner.Cancel; set => _inner.Cancel = value; }
+
+}
+
 /// <inheritdoc cref="Core.TableViewCellSelectionChangedEventArgs"/>
 public sealed partial class TableViewCellSelectionChangedEventArgs
 {

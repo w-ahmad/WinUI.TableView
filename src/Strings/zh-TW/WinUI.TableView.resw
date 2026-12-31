@@ -228,4 +228,70 @@
     <value>列</value>
     <comment>UI Automation name of a row whose index is not known.</comment>
   </data>
+  <data name="FindReplace" xml:space="preserve">
+    <value>尋找及取代</value>
+  </data>
+  <data name="FindPlaceholder" xml:space="preserve">
+    <value>尋找</value>
+  </data>
+  <data name="FindReplacePlaceholder" xml:space="preserve">
+    <value>取代</value>
+  </data>
+  <data name="FindMatchCase" xml:space="preserve">
+    <value>大小寫須相符</value>
+  </data>
+  <data name="FindMatchWholeWord" xml:space="preserve">
+    <value>全字拼寫須相符</value>
+  </data>
+  <data name="FindNext" xml:space="preserve">
+    <value>下一個相符項目</value>
+  </data>
+  <data name="FindPrevious" xml:space="preserve">
+    <value>上一個相符項目</value>
+  </data>
+  <data name="FindReplaceOne" xml:space="preserve">
+    <value>取代</value>
+  </data>
+  <data name="FindReplaceAll" xml:space="preserve">
+    <value>全部取代</value>
+  </data>
+  <data name="FindNoResults" xml:space="preserve">
+    <value>沒有結果</value>
+  </data>
+  <data name="FindSearching" xml:space="preserve">
+    <value>正在搜尋…</value>
+  </data>
+  <data name="FindMatchIndexFormat" xml:space="preserve">
+    <value>第 {0} 個，共 {1} 個</value>
+  </data>
+  <data name="FindMatchCountFormat" xml:space="preserve">
+    <value>找到 {0} 個</value>
+  </data>
+  <data name="FindReplacedFormat" xml:space="preserve">
+    <value>已取代 {0} 個</value>
+  </data>
+  <data name="FindClose" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="FindScope" xml:space="preserve">
+    <value>搜尋範圍</value>
+  </data>
+  <data name="FindScopeAllCells" xml:space="preserve">
+    <value>所有儲存格</value>
+  </data>
+  <data name="FindScopeCurrentColumn" xml:space="preserve">
+    <value>目前的欄</value>
+  </data>
+  <data name="FindScopeSelection" xml:space="preserve">
+    <value>選取範圍</value>
+  </data>
+  <data name="FindFilterRows" xml:space="preserve">
+    <value>僅顯示相符的列</value>
+  </data>
+  <data name="FindMoreOptions" xml:space="preserve">
+    <value>更多選項</value>
+  </data>
+  <data name="FindScopeCurrentRow" xml:space="preserve">
+    <value>目前的列</value>
+  </data>
 </root>

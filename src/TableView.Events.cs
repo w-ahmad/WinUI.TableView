@@ -277,6 +277,20 @@ partial class TableView
     }
 
     /// <summary>
+    /// Occurs before find and replace changes the text of a cell, and lets a handler change the new text or cancel.
+    /// </summary>
+    public event EventHandler<TableViewCellReplacingEventArgs>? CellReplacing;
+
+    /// <summary>
+    /// Called before the <see cref="CellReplacing"/> event occurs.
+    /// </summary>
+    /// <param name="args">Cancelable event args.</param>
+    protected virtual void OnCellReplacing(TableViewCellReplacingEventArgs args)
+    {
+        CellReplacing?.Invoke(this, args);
+    }
+
+    /// <summary>
     /// Occurs before a column is reordered.
     /// </summary>
     public event EventHandler<TableViewColumnReorderingEventArgs>? ColumnReordering;

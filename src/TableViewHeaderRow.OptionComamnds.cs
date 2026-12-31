@@ -13,6 +13,8 @@ partial class TableViewHeaderRow
     private bool _commandsInitialized;
     private MenuFlyoutItem? _exportAllMenuItem;
     private MenuFlyoutItem? _exportSelectedMenuItem;
+    private MenuFlyoutItem? _findReplaceMenuItem;
+    private MenuFlyoutSeparator? _findReplaceMenuSeparator;
     private readonly StandardUICommand _selectAllCommand = new(StandardUICommandKind.SelectAll) { Label = TableViewLocalizedStrings.SelectAll };
     private readonly StandardUICommand _deselectAllCommand = new() { Label = TableViewLocalizedStrings.DeselectAll };
     private readonly StandardUICommand _copyCommand = new(StandardUICommandKind.Copy) { Label = TableViewLocalizedStrings.Copy };
@@ -23,6 +25,7 @@ partial class TableViewHeaderRow
     private readonly StandardUICommand _ungroupAllCommand = new() { Label = TableViewLocalizedStrings.UngroupAll };
     private readonly StandardUICommand _exportAllToCSVCommand = new() { Label = TableViewLocalizedStrings.ExportAll };
     private readonly StandardUICommand _exportSelectedToCSVCommand = new() { Label = TableViewLocalizedStrings.ExportSelected };
+    private readonly StandardUICommand _findReplaceCommand = new() { Label = TableViewLocalizedStrings.FindReplace };
 
     /// <summary>
     /// Sets the visibility of the export options.
@@ -33,6 +36,17 @@ partial class TableViewHeaderRow
 
         _exportAllMenuItem?.Visibility = visibility;
         _exportSelectedMenuItem?.Visibility = visibility;
+    }
+
+    /// <summary>
+    /// Shows the find and replace option only while the table offers find and replace.
+    /// </summary>
+    internal void SetFindReplaceOptionVisibility()
+    {
+        var visibility = TableView?.CanFindReplace is true ? Visibility.Visible : Visibility.Collapsed;
+
+        _findReplaceMenuItem?.Visibility = visibility;
+        _findReplaceMenuSeparator?.Visibility = visibility;
     }
 
     /// <summary>
@@ -58,6 +72,13 @@ partial class TableViewHeaderRow
             clearFilterMenuItem.Command = _clearFilterCommand;
         if (GetTemplateChild("UngroupAllMenuItem") is MenuFlyoutItem ungroupAllMenuItem)
             ungroupAllMenuItem.Command = _ungroupAllCommand;
+        if (GetTemplateChild("FindReplaceMenuItem") is MenuFlyoutItem findReplaceMenuItem)
+        {
+            _findReplaceMenuItem = findReplaceMenuItem;
+            _findReplaceMenuSeparator = GetTemplateChild("FindReplaceMenuSeparator") as MenuFlyoutSeparator;
+            findReplaceMenuItem.Command = _findReplaceCommand;
+            SetFindReplaceOptionVisibility();
+        }
         if (GetTemplateChild("ExportAllMenuItem") is MenuFlyoutItem exportAllMenuItem)
         {
             _exportAllMenuItem = exportAllMenuItem;
@@ -113,6 +134,8 @@ partial class TableViewHeaderRow
 
         _exportSelectedToCSVCommand.ExecuteRequested += delegate { TableView?.ExportSelectedToCSV(); };
         _exportSelectedToCSVCommand.CanExecuteRequested += CanExecuteExportSelectedToCSVCommand;
+
+        _findReplaceCommand.ExecuteRequested += delegate { TableView?.ShowFind(); };
         _commandsInitialized = true;
     }
 

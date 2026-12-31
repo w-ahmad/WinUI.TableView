@@ -228,4 +228,70 @@
     <value>Строка</value>
     <comment>UI Automation name of a row whose index is not known.</comment>
   </data>
+  <data name="FindReplace" xml:space="preserve">
+    <value>Найти и заменить</value>
+  </data>
+  <data name="FindPlaceholder" xml:space="preserve">
+    <value>Найти</value>
+  </data>
+  <data name="FindReplacePlaceholder" xml:space="preserve">
+    <value>Заменить</value>
+  </data>
+  <data name="FindMatchCase" xml:space="preserve">
+    <value>Учитывать регистр</value>
+  </data>
+  <data name="FindMatchWholeWord" xml:space="preserve">
+    <value>Слово целиком</value>
+  </data>
+  <data name="FindNext" xml:space="preserve">
+    <value>Следующее совпадение</value>
+  </data>
+  <data name="FindPrevious" xml:space="preserve">
+    <value>Предыдущее совпадение</value>
+  </data>
+  <data name="FindReplaceOne" xml:space="preserve">
+    <value>Заменить</value>
+  </data>
+  <data name="FindReplaceAll" xml:space="preserve">
+    <value>Заменить все</value>
+  </data>
+  <data name="FindNoResults" xml:space="preserve">
+    <value>Нет результатов</value>
+  </data>
+  <data name="FindSearching" xml:space="preserve">
+    <value>Поиск…</value>
+  </data>
+  <data name="FindMatchIndexFormat" xml:space="preserve">
+    <value>{0} из {1}</value>
+  </data>
+  <data name="FindMatchCountFormat" xml:space="preserve">
+    <value>Найдено: {0}</value>
+  </data>
+  <data name="FindReplacedFormat" xml:space="preserve">
+    <value>Заменено: {0}</value>
+  </data>
+  <data name="FindClose" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="FindScope" xml:space="preserve">
+    <value>Искать в</value>
+  </data>
+  <data name="FindScopeAllCells" xml:space="preserve">
+    <value>Все ячейки</value>
+  </data>
+  <data name="FindScopeCurrentColumn" xml:space="preserve">
+    <value>Текущий столбец</value>
+  </data>
+  <data name="FindScopeSelection" xml:space="preserve">
+    <value>Выделение</value>
+  </data>
+  <data name="FindFilterRows" xml:space="preserve">
+    <value>Показывать только строки с совпадениями</value>
+  </data>
+  <data name="FindMoreOptions" xml:space="preserve">
+    <value>Дополнительные параметры</value>
+  </data>
+  <data name="FindScopeCurrentRow" xml:space="preserve">
+    <value>Текущая строка</value>
+  </data>
 </root>

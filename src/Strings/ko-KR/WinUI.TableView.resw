@@ -228,4 +228,70 @@
     <value>행</value>
     <comment>UI Automation name of a row whose index is not known.</comment>
   </data>
+  <data name="FindReplace" xml:space="preserve">
+    <value>찾기 및 바꾸기</value>
+  </data>
+  <data name="FindPlaceholder" xml:space="preserve">
+    <value>찾기</value>
+  </data>
+  <data name="FindReplacePlaceholder" xml:space="preserve">
+    <value>바꾸기</value>
+  </data>
+  <data name="FindMatchCase" xml:space="preserve">
+    <value>대/소문자 구분</value>
+  </data>
+  <data name="FindMatchWholeWord" xml:space="preserve">
+    <value>단어 단위로</value>
+  </data>
+  <data name="FindNext" xml:space="preserve">
+    <value>다음 일치 항목</value>
+  </data>
+  <data name="FindPrevious" xml:space="preserve">
+    <value>이전 일치 항목</value>
+  </data>
+  <data name="FindReplaceOne" xml:space="preserve">
+    <value>바꾸기</value>
+  </data>
+  <data name="FindReplaceAll" xml:space="preserve">
+    <value>모두 바꾸기</value>
+  </data>
+  <data name="FindNoResults" xml:space="preserve">
+    <value>결과 없음</value>
+  </data>
+  <data name="FindSearching" xml:space="preserve">
+    <value>검색 중…</value>
+  </data>
+  <data name="FindMatchIndexFormat" xml:space="preserve">
+    <value>{0}/{1}</value>
+  </data>
+  <data name="FindMatchCountFormat" xml:space="preserve">
+    <value>{0}개 찾음</value>
+  </data>
+  <data name="FindReplacedFormat" xml:space="preserve">
+    <value>{0}개 바꿈</value>
+  </data>
+  <data name="FindClose" xml:space="preserve">
+    <value>닫기</value>
+  </data>
+  <data name="FindScope" xml:space="preserve">
+    <value>검색 범위</value>
+  </data>
+  <data name="FindScopeAllCells" xml:space="preserve">
+    <value>모든 셀</value>
+  </data>
+  <data name="FindScopeCurrentColumn" xml:space="preserve">
+    <value>현재 열</value>
+  </data>
+  <data name="FindScopeSelection" xml:space="preserve">
+    <value>선택 영역</value>
+  </data>
+  <data name="FindFilterRows" xml:space="preserve">
+    <value>일치하는 행만 표시</value>
+  </data>
+  <data name="FindMoreOptions" xml:space="preserve">
+    <value>추가 옵션</value>
+  </data>
+  <data name="FindScopeCurrentRow" xml:space="preserve">
+    <value>현재 행</value>
+  </data>
 </root>
