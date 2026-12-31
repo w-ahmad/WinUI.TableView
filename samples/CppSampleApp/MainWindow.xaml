@@ -74,6 +74,20 @@
                     </MenuFlyout>
                 </DropDownButton.Flyout>
             </DropDownButton>
+            <DropDownButton Content="Tree">
+                <DropDownButton.Flyout>
+                    <MenuFlyout>
+                        <MenuFlyoutItem Text="Show the people with their reports as a tree" Tag="tree-on" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Add a report to the selected rows" Tag="tree-add-report" Click="OnCommand" />
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem Text="Expand the selected rows" Tag="tree-expand-selected" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Expand the first level" Tag="tree-expand-level" Click="OnCommand" />
+                        <MenuFlyoutItem Text="Collapse all" Tag="tree-collapse-all" Click="OnCommand" />
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem Text="Show a flat list again" Tag="tree-off" Click="OnCommand" />
+                    </MenuFlyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
             <DropDownButton Content="Selection">
                 <DropDownButton.Flyout>
                     <MenuFlyout>

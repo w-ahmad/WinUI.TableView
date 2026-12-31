@@ -1,0 +1,93 @@
+<Page x:Class="WinUI.TableView.SampleApp.Pages.HierarchyLargeTreePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:tv="using:WinUI.TableView"
+      xmlns:controls="using:WinUI.TableView.SampleApp.Controls">
+
+    <Grid>
+        <controls:SamplePresenter Header="Large Tree"
+                                  Description="A tree of a million items. Only the children of expanded items are read, and only the rows in view are realized, so the table opens at once and expanding a row costs what its children cost. ChildrenSelector and HasChildrenSelector describe the tree with functions, without reflection.">
+            <controls:SamplePresenter.Example>
+                <tv:TableView x:Name="tableView"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True"
+                              AllowLiveShaping="False"
+                              SelectionMode="Extended"
+                              RowExpanded="OnRowExpansionChanged"
+                              RowCollapsed="OnRowExpansionChanged">
+                    <tv:TableView.Columns>
+                        <tv:TableViewTextColumn Header="Name"
+                                                Width="320"
+                                                Binding="{Binding Name}" />
+                        <tv:TableViewTextColumn Header="Path"
+                                                Width="180"
+                                                Binding="{Binding Path}" />
+                        <tv:TableViewNumberColumn Header="Level"
+                                                  Width="90"
+                                                  Binding="{Binding Level}" />
+                        <tv:TableViewNumberColumn Header="Value"
+                                                  Width="120"
+                                                  Binding="{Binding Value}" />
+                    </tv:TableView.Columns>
+                </tv:TableView>
+            </controls:SamplePresenter.Example>
+            <controls:SamplePresenter.Options>
+                <StackPanel Spacing="16">
+                    <ComboBox x:Name="shapes"
+                              Header="Shape of the tree"
+                              HorizontalAlignment="Stretch"
+                              SelectionChanged="OnShapeChanged" />
+
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="8">
+                        <Button Content="Expand all"
+                                Click="OnExpandAllClicked" />
+                        <Button Content="Collapse all"
+                                Click="OnCollapseAllClicked" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="8">
+                        <Button Content="Expand first level"
+                                Click="OnExpandFirstLevelClicked" />
+                        <Button Content="Sort by value"
+                                Click="OnSortClicked" />
+                    </StackPanel>
+
+                    <Border Style="{StaticResource OptionsCardStyle}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Live counters"
+                                       FontWeight="SemiBold" />
+                            <TextBlock>
+                                <Run Text="Items in the tree:" />
+                                <Run x:Name="itemCountRun" />
+                            </TextBlock>
+                            <TextBlock>
+                                <Run Text="Items created so far:" />
+                                <Run x:Name="createdRun" />
+                            </TextBlock>
+                            <TextBlock>
+                                <Run Text="Rows:" />
+                                <Run x:Name="rowCountRun" />
+                            </TextBlock>
+                            <TextBlock>
+                                <Run Text="Realized row elements:" />
+                                <Run x:Name="realizedRowsRun" />
+                            </TextBlock>
+                            <TextBlock TextWrapping="Wrap">
+                                <Run Text="Last action:" />
+                                <Run x:Name="timingRun"
+                                     Text="none yet" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="The items of this tree are created when their parent is first expanded. Expand all has to create and read every one of them, which is the slowest thing a tree can be asked to do."
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </controls:SamplePresenter.Options>
+        </controls:SamplePresenter>
+    </Grid>
+</Page>

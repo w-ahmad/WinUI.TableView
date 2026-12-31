@@ -36,6 +36,17 @@ public partial class TableView
     public IList<object> Items => _collectionView;
 
     /// <summary>
+    /// Gets the view that shapes the items: the same object as <see cref="CollectionView"/>, by its own type.
+    /// </summary>
+    internal CollectionView ItemsView => _collectionView;
+
+    /// <summary>
+    /// Gets a value indicating whether a row has to listen to the children of its item to know whether it has
+    /// any, which it does not when the items say so themselves.
+    /// </summary>
+    internal bool ObservesHierarchyChildren => _hasChildrenAccessor is null && HasChildrenSelector is null;
+
+    /// <summary>
     /// Gets the currently realized row containers.
     /// </summary>
     internal IReadOnlyList<TableViewRow> Rows => _rows;
@@ -397,6 +408,7 @@ public partial class TableView
         foreach (var row in _rows)
         {
             row.IsAttached = false;
+            row.RowPresenter?.ReleaseHierarchy();
         }
 
         _rows.Clear();
@@ -472,6 +484,7 @@ public partial class TableView
         row.IsAttached = false;
         row.VisualIndex = -1;
         row.Index = -1;
+        row.RowPresenter?.ReleaseHierarchy();
     }
 
     /// <summary>
@@ -533,6 +546,7 @@ public partial class TableView
         row.EnsureAlternateColors();
         row.RowPresenter?.ApplyDetailsPaneState(row.ViewItem);
         row.RowPresenter?.SetGroupIndent();
+        row.RowPresenter?.UpdateHierarchy();
         row.RowPresenter?.SetRowNumber();
         row.RowPresenter?.SyncRowHeaderWidth();
 
@@ -640,12 +654,15 @@ public partial class TableView
     private void OnCollectionViewVectorChanged(IObservableVector<object> sender, IVectorChangedEventArgs args)
     {
         var index = (int)args.Index;
+        var items = (args as VectorChangedEventArgs)?.Items; // several rows, when an item of a tree is expanded or collapsed
+        var count = items?.Count ?? 1;
 
         switch (args.CollectionChange)
         {
             case CollectionChange.ItemInserted:
-                _rowSelection.OnItemsInserted(index, 1);
-                _visualRows?.OnItemInserted(index);
+                _rowSelection.OnItemsInserted(index, count);
+                ShiftRowAnchors(index, count);
+                _visualRows?.OnItemsInserted(index, items);
 
                 // The selected rows may have moved down. A reattach settles the selection once, at its end.
                 if (_rowSelection.Count > 0 && !_isReattachingItemsSource)
@@ -660,16 +677,28 @@ public partial class TableView
                 // where the removed row was.
                 var removedVisualIndex = _visualRows?.GetVisualIndex(index) ?? index;
                 var removedItem = (args as VectorChangedEventArgs)?.Item;
-                var wasSelected = _rowSelection.OnItemsRemoved(index, 1);
-                _visualRows?.OnItemRemoved(removedVisualIndex, removedItem);
+                var removedSelection = items is not null ? GetSelectedItems(index, items) : null;
+                var wasSelected = _rowSelection.OnItemsRemoved(index, count);
+                ShiftRowAnchors(index, -count);
+                _visualRows?.OnItemsRemoved(removedVisualIndex, removedItem, items);
 
                 if (_isReattachingItemsSource)
                 {
                     // The item may only have moved; SettleSelectionAfterReattach finds out.
-                    if (wasSelected && removedItem is not null)
+                    if (removedSelection is not null)
+                    {
+                        (_selectedItemsRemovedWhileReattaching ??= []).AddRange(removedSelection);
+                    }
+                    else if (wasSelected && removedItem is not null)
                     {
                         (_selectedItemsRemovedWhileReattaching ??= []).Add(removedItem);
                     }
+                }
+                else if (removedSelection is not null)
+                {
+                    // The rows below a collapsed item are gone, and with them the selection of the ones selected.
+                    SyncSelectionProperties();
+                    SelectionChanged?.Invoke(this, new SelectionChangedEventArgs(removedSelection, []));
                 }
                 else if (wasSelected)
                 {

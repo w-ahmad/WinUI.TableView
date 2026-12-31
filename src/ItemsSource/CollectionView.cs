@@ -151,6 +151,7 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
 
         DetachCollectionChangedHandlers(Source);
         DetachPropertyChangedHandlers(Source);
+        UnsubscribeNodes();
         _isSourceDetached = true;
         _detachedGroupKeys = GetGroupKeys();
     }
@@ -174,6 +175,11 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
 
         var detachedGroupKeys = _detachedGroupKeys;
         _detachedGroupKeys = null;
+
+        if (!alwaysReset && IsHierarchical)
+        {
+            return AttachHierarchy(detachedGroupKeys);
+        }
 
         if (!alwaysReset)
         {
@@ -204,7 +210,7 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
     /// <returns><see langword="true"/> if the view now holds <paramref name="items"/>.</returns>
     private bool TrySyncViewIncrementally(List<object?> items)
     {
-        if (GroupDescriptions.Count > 0) return false;
+        if (GroupDescriptions.Count > 0 || IsHierarchical) return false;
 
         var comparer = ItemIdentityComparer.Instance;
         var oldIndexes = new Dictionary<object, int>(comparer!);
@@ -498,6 +504,12 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
     /// </summary>
     private void ApplyItemChange(object item, PropertyChangedEventArgs e)
     {
+        if (IsHierarchical)
+        {
+            ApplyHierarchyItemChange(item, e);
+            return;
+        }
+
         if (FilterDescriptions.Any(fd => string.IsNullOrEmpty(fd.PropertyName) || fd.PropertyName == e.PropertyName))
         {
             var filterResult = FilterDescriptions.All(x => x.Predicate(item));
@@ -565,6 +577,7 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
     private void HandleSourceChanged()
     {
         var currentItem = CurrentItem;
+        _subtreeFilterCache.Clear();
         var items = GetFilteredSortedItems();
         _groupingSourceItems.Clear();
         _groupingSourceItems.AddRange(items);
@@ -595,7 +608,7 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
             {
                 foreach (var item in Source)
                 {
-                    if (FilterDescriptions.All(x => x.Predicate(item)))
+                    if (PassesViewFilters(item))
                         items.Add(item);
                 }
             }
@@ -613,13 +626,13 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
 
     /// <summary>
     /// Copies <see cref="_groupingSourceItems"/> into <see cref="_view"/> as-is - the ungrouped case, where
-    /// nothing is pruned.
+    /// nothing is pruned. In a tree, each is followed by the rows below it.
     /// </summary>
     private void RebuildFlatView()
     {
         OnViewResetting();
-        _view.Clear();
-        _view.AddRange(_groupingSourceItems);
+        ClearView();
+        AppendRoots(_groupingSourceItems);
     }
 
 
@@ -630,12 +643,12 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
     private void CreateGroupCollections()
     {
         OnViewResetting();
-        _view.Clear();
+        ClearView();
 
         if (GroupDescriptions.Count == 0)
         {
             CollectionGroups?.Clear();
-            _view.AddRange(_groupingSourceItems);
+            AppendRoots(_groupingSourceItems);
             return;
         }
 
@@ -774,18 +787,22 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
             };
 
             var showsItems = isLeafLevel && isExpanded && !isHidden && addsItems;
+            var firstRow = _view.Count;
+
+            if (showsItems)
+            {
+                AppendRoots(groupedItems);
+            }
+
+            // In a tree the rows of a group are its items and the rows below them.
+            var rows = showsItems && IsHierarchical ? _view.GetRange(firstRow, _view.Count - firstRow) : groupedItems;
 
             groups.Add(new CollectionViewGroup
             {
                 GroupInfo = groupInfo,
                 IsHidden = isHidden,
-                GroupItems = new ObservableVector<object?>(showsItems ? groupedItems : [])
+                GroupItems = new ObservableVector<object?>(showsItems ? rows : [])
             });
-
-            if (showsItems)
-            {
-                _view.AddRange(groupedItems);
-            }
 
             if (!isLeafLevel && (isExpanded || CollapsedSubgroups))
             {
@@ -971,6 +988,8 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
     /// </summary>
     private void HandleFilterChanged()
     {
+        _subtreeFilterCache.Clear();
+
         // A grouped view is rebuilt for any change, so only an unchanged one is left alone.
         var maxChanges = GroupDescriptions.Count > 0 ? 0 : MaxIncrementalSyncChanges;
 
@@ -1001,6 +1020,9 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
     /// <returns><see langword="true"/> if the view now holds the filtered items.</returns>
     private bool TryFilterViewIncrementally(int maxChanges)
     {
+        // Whether an item of a tree stays depends on the items below it.
+        if (IsHierarchical) return false;
+
         var changes = 0;
         var kept = new HashSet<object?>();
         List<int>? removedIndexes = null;
@@ -1099,7 +1121,7 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
     /// </summary>
     private bool HandleItemAdded(int newStartingIndex, object? newItem, int? sourceItemsIndex = null)
     {
-        if (!FilterDescriptions.All(x => x.Predicate(newItem)))
+        if (!PassesViewFilters(newItem))
         {
             return false;
         }
@@ -1132,6 +1154,12 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
             return true;
         }
 
+        if (IsHierarchical)
+        {
+            InsertRootRows(newIndex, newItem);
+            return true;
+        }
+
         _view.Insert(newIndex, newItem!);
         if (newIndex <= CurrentPosition)
         {
@@ -1158,7 +1186,8 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
         // An item that can no longer be read cannot be asked whether it was shown; it is looked up instead.
         var canAsk = oldItem is null || ItemResolver is not { } resolver || resolver(oldItem) is not null;
 
-        if (canAsk && FilterDescriptions != null && !FilterDescriptions.All(x => x.Predicate(oldItem)))
+        // A root of a tree is also shown for the items below it, which may have changed since.
+        if (canAsk && !IsHierarchical && FilterDescriptions != null && !FilterDescriptions.All(x => x.Predicate(oldItem)))
         {
             return;
         }
@@ -1187,6 +1216,13 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
         if (GroupDescriptions.Count > 0)
         {
             HandleGroupChanged();
+            return;
+        }
+
+        if (IsHierarchical)
+        {
+            _subtreeFilterCache.Clear();
+            RemoveRootRows(itemIndex);
             return;
         }
 

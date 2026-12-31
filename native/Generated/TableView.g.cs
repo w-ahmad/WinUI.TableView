@@ -7,6 +7,93 @@ namespace WinUI.TableView.Native;
 
 partial class TableView
 {
+    /// <inheritdoc cref="Core.TableView.DefaultExpandedLevels"/>
+    public int DefaultExpandedLevels
+    {
+        get => _table.DefaultExpandedLevels;
+        set => _table.DefaultExpandedLevels = value;
+    }
+
+    /// <summary>Identifies the <see cref="DefaultExpandedLevels"/> dependency property.</summary>
+    public static global::Microsoft.UI.Xaml.DependencyProperty DefaultExpandedLevelsProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
+        nameof(DefaultExpandedLevels), typeof(int), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<int>(Core.TableView.DefaultExpandedLevelsProperty), (d, e) => ((TableView)d).OnDefaultExpandedLevelsChanged(e.NewValue)));
+
+    private void OnDefaultExpandedLevelsChanged(object newValue)
+    {
+        if (IsSyncing(DefaultExpandedLevelsProperty, newValue)) return;
+
+        if (IsCleared(DefaultExpandedLevelsProperty, newValue)) _table.ClearValue(Core.TableView.DefaultExpandedLevelsProperty);
+        else if (newValue is int value) _table.DefaultExpandedLevels = value;
+
+        Sync(DefaultExpandedLevelsProperty, _table.DefaultExpandedLevels);
+    }
+
+    /// <inheritdoc cref="Core.TableView.HierarchyIndent"/>
+    public double HierarchyIndent
+    {
+        get => _table.HierarchyIndent;
+        set => _table.HierarchyIndent = value;
+    }
+
+    /// <summary>Identifies the <see cref="HierarchyIndent"/> dependency property.</summary>
+    public static global::Microsoft.UI.Xaml.DependencyProperty HierarchyIndentProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
+        nameof(HierarchyIndent), typeof(double), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<double>(Core.TableView.HierarchyIndentProperty), (d, e) => ((TableView)d).OnHierarchyIndentChanged(e.NewValue)));
+
+    private void OnHierarchyIndentChanged(object newValue)
+    {
+        if (IsSyncing(HierarchyIndentProperty, newValue)) return;
+
+        if (IsCleared(HierarchyIndentProperty, newValue)) _table.ClearValue(Core.TableView.HierarchyIndentProperty);
+        else if (newValue is double value) _table.HierarchyIndent = value;
+
+        Sync(HierarchyIndentProperty, _table.HierarchyIndent);
+    }
+
+    /// <inheritdoc cref="Core.TableView.HierarchyColumn"/>
+    public ITableViewColumn HierarchyColumn
+    {
+        get => ColumnMap.Get(_table.HierarchyColumn);
+        set => _table.HierarchyColumn = ColumnMap.Inner(value);
+    }
+
+    /// <summary>Identifies the <see cref="HierarchyColumn"/> dependency property.</summary>
+    public static global::Microsoft.UI.Xaml.DependencyProperty HierarchyColumnProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
+        nameof(HierarchyColumn), typeof(ITableViewColumn), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(ColumnMap.Get(DefaultOf<Core.TableViewColumn>(Core.TableView.HierarchyColumnProperty)), (d, e) => ((TableView)d).OnHierarchyColumnChanged(e.NewValue)));
+
+    private void OnHierarchyColumnChanged(object newValue)
+    {
+        if (IsSyncing(HierarchyColumnProperty, newValue)) return;
+
+        if (IsCleared(HierarchyColumnProperty, newValue)) _table.ClearValue(Core.TableView.HierarchyColumnProperty);
+        else _table.HierarchyColumn = ColumnMap.Inner(((ITableViewColumn)newValue));
+
+        Sync(HierarchyColumnProperty, ColumnMap.Get(_table.HierarchyColumn));
+    }
+
+    /// <inheritdoc cref="Core.TableView.HierarchyExpanderStyle"/>
+    public global::Microsoft.UI.Xaml.Style HierarchyExpanderStyle
+    {
+        get => _table.HierarchyExpanderStyle;
+        set => _table.HierarchyExpanderStyle = value;
+    }
+
+    /// <summary>Identifies the <see cref="HierarchyExpanderStyle"/> dependency property.</summary>
+    public static global::Microsoft.UI.Xaml.DependencyProperty HierarchyExpanderStyleProperty { get; } = global::Microsoft.UI.Xaml.DependencyProperty.Register(
+        nameof(HierarchyExpanderStyle), typeof(global::Microsoft.UI.Xaml.Style), typeof(TableView), new global::Microsoft.UI.Xaml.PropertyMetadata(DefaultOf<global::Microsoft.UI.Xaml.Style>(Core.TableView.HierarchyExpanderStyleProperty), (d, e) => ((TableView)d).OnHierarchyExpanderStyleChanged(e.NewValue)));
+
+    private void OnHierarchyExpanderStyleChanged(object newValue)
+    {
+        if (IsSyncing(HierarchyExpanderStyleProperty, newValue)) return;
+
+        if (IsCleared(HierarchyExpanderStyleProperty, newValue)) _table.ClearValue(Core.TableView.HierarchyExpanderStyleProperty);
+        else _table.HierarchyExpanderStyle = ((global::Microsoft.UI.Xaml.Style)newValue);
+
+        Sync(HierarchyExpanderStyleProperty, _table.HierarchyExpanderStyle);
+    }
+
+    /// <inheritdoc cref="Core.TableView.IsHierarchical"/>
+    public bool IsHierarchical => _table.IsHierarchical;
+
     /// <inheritdoc cref="Core.TableView.CanCopy"/>
     public bool CanCopy
     {
@@ -1393,6 +1480,18 @@ partial class TableView
     /// <inheritdoc cref="Core.TableView.ColumnReordered"/>
     public event global::System.EventHandler<TableViewColumnReorderedEventArgs> ColumnReordered;
 
+    /// <inheritdoc cref="Core.TableView.RowExpanding"/>
+    public event global::System.EventHandler<TableViewRowExpansionChangingEventArgs> RowExpanding;
+
+    /// <inheritdoc cref="Core.TableView.RowExpanded"/>
+    public event global::System.EventHandler<TableViewRowExpansionChangedEventArgs> RowExpanded;
+
+    /// <inheritdoc cref="Core.TableView.RowCollapsing"/>
+    public event global::System.EventHandler<TableViewRowExpansionChangingEventArgs> RowCollapsing;
+
+    /// <inheritdoc cref="Core.TableView.RowCollapsed"/>
+    public event global::System.EventHandler<TableViewRowExpansionChangedEventArgs> RowCollapsed;
+
     /// <inheritdoc cref="Core.TableView.GetSelectedContent"/>
     public string GetSelectedContent(bool includeHeaders, char separator) => _table.GetSelectedContent(includeHeaders, separator);
 
@@ -1450,6 +1549,36 @@ partial class TableView
     /// <inheritdoc cref="Core.TableView.ScrollIntoView"/>
     public void ScrollIntoView(object item) => _table.ScrollIntoView(Rows.Wrap(this, item));
 
+    /// <inheritdoc cref="Core.TableView.ExpandItem"/>
+    public bool ExpandItem(object item) => _table.ExpandItem(Rows.Wrap(this, item));
+
+    /// <inheritdoc cref="Core.TableView.CollapseItem"/>
+    public bool CollapseItem(object item) => _table.CollapseItem(Rows.Wrap(this, item));
+
+    /// <inheritdoc cref="Core.TableView.ExpandAll"/>
+    public void ExpandAll() => _table.ExpandAll();
+
+    /// <inheritdoc cref="Core.TableView.CollapseAll"/>
+    public void CollapseAll() => _table.CollapseAll();
+
+    /// <inheritdoc cref="Core.TableView.ExpandToLevel"/>
+    public void ExpandToLevel(int levels) => _table.ExpandToLevel(levels);
+
+    /// <inheritdoc cref="Core.TableView.ExpandToItem"/>
+    public bool ExpandToItem(object item) => _table.ExpandToItem(Rows.Wrap(this, item));
+
+    /// <inheritdoc cref="Core.TableView.IsItemExpanded"/>
+    public bool IsItemExpanded(object item) => _table.IsItemExpanded(Rows.Wrap(this, item));
+
+    /// <inheritdoc cref="Core.TableView.HasChildItems"/>
+    public bool HasChildItems(object item) => _table.HasChildItems(Rows.Wrap(this, item));
+
+    /// <inheritdoc cref="Core.TableView.GetItemLevel"/>
+    public int GetItemLevel(object item) => _table.GetItemLevel(Rows.Wrap(this, item));
+
+    /// <inheritdoc cref="Core.TableView.GetParentItem"/>
+    public object GetParentItem(object item) => Rows.Unwrap(_table.GetParentItem(Rows.Wrap(this, item)));
+
     /// <inheritdoc cref="Core.TableView.ContainerFromIndex"/>
     public global::Microsoft.UI.Xaml.DependencyObject ContainerFromIndex(int index) => _table.ContainerFromIndex(index);
 
@@ -1494,6 +1623,10 @@ partial class TableView
 
     private void InitializeForwarding()
     {
+        _table.RegisterPropertyChangedCallback(Core.TableView.DefaultExpandedLevelsProperty, (_, _) => Sync(DefaultExpandedLevelsProperty, _table.DefaultExpandedLevels));
+        _table.RegisterPropertyChangedCallback(Core.TableView.HierarchyIndentProperty, (_, _) => Sync(HierarchyIndentProperty, _table.HierarchyIndent));
+        _table.RegisterPropertyChangedCallback(Core.TableView.HierarchyColumnProperty, (_, _) => Sync(HierarchyColumnProperty, ColumnMap.Get(_table.HierarchyColumn)));
+        _table.RegisterPropertyChangedCallback(Core.TableView.HierarchyExpanderStyleProperty, (_, _) => Sync(HierarchyExpanderStyleProperty, _table.HierarchyExpanderStyle));
         _table.RegisterPropertyChangedCallback(Core.TableView.CanCopyProperty, (_, _) => Sync(CanCopyProperty, _table.CanCopy));
         _table.RegisterPropertyChangedCallback(Core.TableView.CanPasteProperty, (_, _) => Sync(CanPasteProperty, _table.CanPaste));
         _table.RegisterPropertyChangedCallback(Core.TableView.UseRightClickForColumnFilterProperty, (_, _) => Sync(UseRightClickForColumnFilterProperty, _table.UseRightClickForColumnFilter));
@@ -1573,5 +1706,9 @@ partial class TableView
         _table.CellEditEnded += (_, e) => CellEditEnded?.Invoke(this, new TableViewCellEditEndedEventArgs(e));
         _table.ColumnReordering += (_, e) => ColumnReordering?.Invoke(this, new TableViewColumnReorderingEventArgs(e));
         _table.ColumnReordered += (_, e) => ColumnReordered?.Invoke(this, new TableViewColumnReorderedEventArgs(e));
+        _table.RowExpanding += (_, e) => RowExpanding?.Invoke(this, new TableViewRowExpansionChangingEventArgs(e));
+        _table.RowExpanded += (_, e) => RowExpanded?.Invoke(this, new TableViewRowExpansionChangedEventArgs(e));
+        _table.RowCollapsing += (_, e) => RowCollapsing?.Invoke(this, new TableViewRowExpansionChangingEventArgs(e));
+        _table.RowCollapsed += (_, e) => RowCollapsed?.Invoke(this, new TableViewRowExpansionChangedEventArgs(e));
     }
 }

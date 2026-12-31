@@ -41,7 +41,12 @@ public class ColumnFilterHandler : IColumnFilterHandler
                     }));
             }
 
-            collectionView.Source = (column.TableView.ItemsSource as IEnumerable) ?? Enumerable.Empty<object>();
+            var source = (column.TableView.ItemsSource as IEnumerable) ?? Enumerable.Empty<object>();
+
+            // The values to choose from are those of every item of a tree, whether or not its row is expanded.
+            collectionView.Source = column.TableView.ItemsView.IsHierarchical
+                ? column.TableView.ItemsView.EnumerateHierarchy(source).ToList()
+                : source;
 
             var items = _tableView.ShowFilterItemsCount ?
                         GetFilterItemsWithCount(column, searchText, collectionView) :

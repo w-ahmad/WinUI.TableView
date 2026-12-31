@@ -40,6 +40,15 @@ This page lists all public events exposed by `TableView` and related types.
 |---|---|---|
 | [`Grouping`](xref:WinUI.TableView.TableView.Grouping) | [`TableViewGroupingEventArgs`](xref:WinUI.TableView.TableViewGroupingEventArgs) | Fires before a column's **Group** option applies a new group - not when ungrouping. Set `Handled = true` to suppress the default grouping. |
 
+### Hierarchy
+
+| Event | Args type | Description |
+|---|---|---|
+| [`RowExpanding`](xref:WinUI.TableView.TableView.RowExpanding) | [`TableViewRowExpansionChangingEventArgs`](xref:WinUI.TableView.TableViewRowExpansionChangingEventArgs) | Fires before a row of a [tree](hierarchy.md) is expanded. Set `Cancel = true` to keep it collapsed. The place to load the children of the item. |
+| [`RowExpanded`](xref:WinUI.TableView.TableView.RowExpanded) | [`TableViewRowExpansionChangedEventArgs`](xref:WinUI.TableView.TableViewRowExpansionChangedEventArgs) | Fires after a row has been expanded. |
+| [`RowCollapsing`](xref:WinUI.TableView.TableView.RowCollapsing) | [`TableViewRowExpansionChangingEventArgs`](xref:WinUI.TableView.TableViewRowExpansionChangingEventArgs) | Fires before a row is collapsed. Set `Cancel = true` to keep it expanded. |
+| [`RowCollapsed`](xref:WinUI.TableView.TableView.RowCollapsed) | [`TableViewRowExpansionChangedEventArgs`](xref:WinUI.TableView.TableViewRowExpansionChangedEventArgs) | Fires after a row has been collapsed. |
+
 ### Clipboard and export
 
 | Event | Args type | Description |
@@ -124,6 +133,21 @@ This page lists all public events exposed by `TableView` and related types.
 |---|---|---|
 | `Column` | [`TableViewColumn`](xref:WinUI.TableView.TableViewColumn) | The column being grouped |
 | `Handled` (inherited) | `bool` | Set `true` to suppress default grouping |
+
+### TableViewRowExpansionChangingEventArgs
+
+| Property | Type | Description |
+|---|---|---|
+| `Item` | `object` | The item whose row is about to be expanded or collapsed |
+| `Level` | `int` | The depth of the item in the tree; `0` for a root item |
+| `Cancel` (inherited) | `bool` | Set `true` to leave the row as it is |
+
+### TableViewRowExpansionChangedEventArgs
+
+| Property | Type | Description |
+|---|---|---|
+| `Item` | `object` | The item whose row was expanded or collapsed |
+| `Level` | `int` | The depth of the item in the tree; `0` for a root item |
 
 ### TableViewCopyToClipboardEventArgs
 

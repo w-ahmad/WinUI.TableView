@@ -54,6 +54,8 @@ internal partial class TableViewLocalizedStrings
         CellControlType = GetValue(nameof(CellControlType));
         RowNumber = GetValue(nameof(RowNumber));
         Row = GetValue(nameof(Row));
+        ExpandRow = GetValue(nameof(ExpandRow));
+        CollapseRow = GetValue(nameof(CollapseRow));
     }
 
     private static string GetValue(string name)
@@ -114,6 +116,8 @@ internal partial class TableViewLocalizedStrings
     public static string CellControlType { get; set; }
     public static string RowNumber { get; set; }
     public static string Row { get; set; }
+    public static string ExpandRow { get; set; }
+    public static string CollapseRow { get; set; }
 
     /// <summary>
     /// Formats the UI Automation name of a row from its one-based number, e.g. "Row 3".

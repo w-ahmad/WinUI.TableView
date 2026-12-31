@@ -30,6 +30,14 @@ public partial class App : Application
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Pages.ProcessInfo))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Pages.InvoiceLine))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Pages.TeamMember))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Pages.OrgMember))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Pages.FileNode))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Pages.CatalogNode))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Pages.OutlineTask))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Pages.Region))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Pages.PlanTask))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Pages.ProjectItem))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicProperties, typeof(Pages.BigTreeNode))]
     public App()
     {
         InitializeComponent();

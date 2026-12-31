@@ -85,6 +85,7 @@ public partial class TableViewRowPresenter : Control
         _detailsPresenter = GetTemplateChild("DetailsPresenter") as FrameworkElement;
         _detailsToggleButton = GetTemplateChild("DetailsToggleButton") as ToggleButton;
         _indentPlaceholder = GetTemplateChild("IndentPlaceholder") as Border;
+        ResetHierarchyParts();
         // Cells of a template that has been replaced are in panels that are gone.
         var hadCells = _cellsByColumn.Count > 0;
         _cellsByColumn.Clear();
@@ -380,6 +381,8 @@ public partial class TableViewRowPresenter : Control
             // positioned purely by HeaderColumn's width (see TableViewRowPresenter.xaml's ColumnDefinitions),
             // so it never depends on any data column's width and is safe to skip recomputing (via a real
             // TransformToVisual walk, on every visible row) during a resize drag.
+            ArrangeHierarchyExpander();
+
             if (TableView.CollectionView.Count > 0 && !TableView.IsColumnResizing && _v_gridLine is not null && _frozenCellsPanel is not null)
             {
                 // Measured from the cells, so it holds when the grid line is collapsed. RootPanel is arranged at
@@ -847,6 +850,7 @@ public partial class TableViewRowPresenter : Control
             EnsureStackOrder(_scrollableCellsPanel, isFrozen: false);
             _scrollableCellsPanel.InvalidateArrange();
             InvalidateMeasure();
+            ApplyHierarchyInset(); // the cell of the tree's column can be another one now
         }
     }
 
@@ -941,6 +945,7 @@ public partial class TableViewRowPresenter : Control
         {
             _cells = null;
             _scrollableCellsPanel?.InvalidateArrange();
+            ApplyHierarchyInset();
         }
 
         return GetCell(column, ((TableViewColumnsCollection)TableView.Columns).GetColumnOccurrence(columnIndex));

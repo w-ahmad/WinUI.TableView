@@ -394,6 +394,59 @@ namespace winrt::CppSampleApp::implementation
             table.UngroupAll();
         }
 
+        // A tree. The table asks for the children of a row with a function, and follows their vector while the row is expanded.
+        else if (command == L"tree-on")
+        {
+            // The first rows get a team, two levels deep.
+            for (uint32_t index = 0; index < m_people.Size() && index < 20; index++)
+            {
+                auto reports = m_people.GetAt(index).as<CppSampleApp::Person>().Reports();
+
+                for (int report = 0; reports.Size() < 3; report++)
+                {
+                    auto person = MakePerson(m_rows + m_added++);
+                    person.Reports().Append(MakePerson(m_rows + m_added++));
+                    person.Reports().Append(MakePerson(m_rows + m_added++));
+                    reports.Append(person);
+                }
+            }
+
+            table.ChildrenSelector([](IInspectable const& item) { return item.as<CppSampleApp::Person>().Reports(); });
+        }
+        else if (command == L"tree-add-report")
+        {
+            for (auto const& item : table.SelectedItems())
+            {
+                item.as<CppSampleApp::Person>().Reports().Append(MakePerson(m_rows + m_added++));
+            }
+        }
+        else if (command == L"tree-expand-selected")
+        {
+            std::vector<IInspectable> selected;
+
+            for (auto const& item : table.SelectedItems())
+            {
+                selected.push_back(item);
+            }
+
+            for (auto const& item : selected)
+            {
+                table.ExpandItem(item);
+            }
+        }
+        else if (command == L"tree-expand-level")
+        {
+            table.ExpandToLevel(1);
+        }
+        else if (command == L"tree-collapse-all")
+        {
+            table.CollapseAll();
+        }
+        else if (command == L"tree-off")
+        {
+            table.ChildrenSelector(nullptr);
+        }
+
         // Selection and content.
         else if (command == L"select-all")
         {
@@ -603,6 +656,17 @@ namespace winrt::CppSampleApp::implementation
         table.PasteFromClipboard([this](IInspectable const&, tv::TableViewPasteFromClipboardEventArgs const&) { Log(L"PasteFromClipboard"); });
         table.ExportAllContent([this](IInspectable const&, tv::TableViewExportContentEventArgs const&) { Log(L"ExportAllContent"); });
         table.ExportSelectedContent([this](IInspectable const&, tv::TableViewExportContentEventArgs const&) { Log(L"ExportSelectedContent"); });
+
+        table.RowExpanded([this](IInspectable const&, tv::TableViewRowExpansionChangedEventArgs const& e)
+        {
+            Log(L"RowExpanded: " + NameOf(e.Item()) + L", level " + std::to_wstring(e.Level()));
+            UpdateStatus();
+        });
+        table.RowCollapsed([this](IInspectable const&, tv::TableViewRowExpansionChangedEventArgs const& e)
+        {
+            Log(L"RowCollapsed: " + NameOf(e.Item()) + L", level " + std::to_wstring(e.Level()));
+            UpdateStatus();
+        });
 
         table.RowDoubleTapped([this](IInspectable const&, tv::TableViewRowDoubleTappedEventArgs const& e)
         {

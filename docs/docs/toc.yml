@@ -28,6 +28,8 @@
     href: sorting.md
   - name: Grouping
     href: grouping.md
+  - name: Hierarchical Data (Tree)
+    href: hierarchy.md
   - name: Filtering
     href: filtering.md
   - name: Editing

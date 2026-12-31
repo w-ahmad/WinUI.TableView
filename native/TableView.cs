@@ -142,7 +142,8 @@ public sealed partial class TableView : UserControl
 
     internal static TableView? From(Core.TableView? inner) => inner is not null && _tables.TryGetValue(inner, out var table) ? table : null;
 
-    internal object? ToViewItem(object? row) => row is null or RowHandle ? row : _rows?.HandleOf(row);
+    // Below the first level of a tree the table holds the rows themselves, which no stand-in names.
+    internal object? ToViewItem(object? row) => row is null or RowHandle ? row : _rows?.HandleOf(row) ?? (_table.IsHierarchical ? row : null);
 
     internal object? ReadValue(object item, string path)
     {

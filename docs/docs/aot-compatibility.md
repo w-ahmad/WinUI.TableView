@@ -32,6 +32,7 @@ The attribute only generates binding code. It does not keep the properties for r
 | Filter flyout | Not needed | Required | Loading the values throws `ArgumentException` |
 | Copy and CSV export | Not needed | Required | The type name is written instead of the value |
 | Paste | Not needed | Required | The value is not changed |
+| A tree with `ChildrenPath`, `HasChildrenPath` or `IsExpandedPath` | Not needed | Required | The rows have no expander, or do not follow the property. `ChildrenSelector` and `HasChildrenSelector` need nothing |
 
 Traditional binding (`{Binding PropertyName}`) resolves property values at runtime using the WinRT binding infrastructure. Under Native AOT, that infrastructure requires the `[WinRT.GeneratedBindableCustomProperty]` attribute to generate the necessary binding metadata at compile time. This attribute is part of [C#/WinRT](https://github.com/microsoft/CsWinRT).
 
@@ -215,6 +216,7 @@ These warnings do not tell you when a model class is missing the attribute or it
 - Only WinUI (Windows App SDK) targets support Native AOT publishing. Uno Platform targets have their own AOT characteristics — consult the [Uno Platform documentation](https://platform.uno/docs/articles/uno-development/aot-compilation.html) for those targets.
 - `AutoGenerateColumns="True"` uses reflection to discover properties, so no columns are created unless the properties are [kept from trimming](#how-to-keep-the-properties). Explicit columns (`AutoGenerateColumns="False"`) show their values without that, but still need it for the other features in the [table above](#the-rule).
 - `SortMemberPath`, and a `SortDescription` or `GroupDescription` with a property name, also read the property through reflection. The attribute does not help there; the property must be kept.
+- [`ChildrenPath`](xref:WinUI.TableView.TableView.ChildrenPath), [`HasChildrenPath`](xref:WinUI.TableView.TableView.HasChildrenPath) and [`IsExpandedPath`](xref:WinUI.TableView.TableView.IsExpandedPath) of a [tree](hierarchy.md) read their properties through reflection too. Keep the properties, or describe the tree with [`ChildrenSelector`](xref:WinUI.TableView.TableView.ChildrenSelector) and [`HasChildrenSelector`](xref:WinUI.TableView.TableView.HasChildrenSelector), which use none.
 - [`TableViewComboBoxColumn.ItemsSource`](xref:WinUI.TableView.TableViewComboBoxColumn.ItemsSource) takes any collection. When WinUI cannot use a collection as it is, because CsWinRT generated no marshaling code for its type, one that is not a list (such as a `HashSet<T>` or `SortedSet<T>`) is copied each time a cell enters edit mode. Prefer `List<T>` or `ObservableCollection<T>`; see [Performance guidance](performance.md#collection-type).
 
 ## Related articles

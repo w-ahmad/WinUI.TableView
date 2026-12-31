@@ -146,6 +146,8 @@ Control the visibility and appearance of grid lines:
 | [`AlternateRowBackground`](xref:WinUI.TableView.TableView.AlternateRowBackground) | Row background | Table |
 | [`AlternateRowForeground`](xref:WinUI.TableView.TableView.AlternateRowForeground) | Row foreground | Table |
 | [`GridLinesVisibility`](xref:WinUI.TableView.TableView.GridLinesVisibility) | Grid lines | Table |
+| [`HierarchyExpanderStyle`](xref:WinUI.TableView.TableView.HierarchyExpanderStyle) | The `ToggleButton` that expands and collapses a row of a [tree](hierarchy.md#appearance) | Table |
+| [`HierarchyIndent`](xref:WinUI.TableView.TableView.HierarchyIndent) | The indent of each level of a tree | Table |
 | [`HeaderGridLinesVisibility`](xref:WinUI.TableView.TableView.HeaderGridLinesVisibility) | Header grid lines | Table |
 
 ## Related articles

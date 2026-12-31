@@ -1,0 +1,98 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///WinUI.TableView/Themes/Resources.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!--
+        The button that expands and collapses a row of a tree. It is not in the row's template: only a table that
+        shows a tree has one in its rows, which add it when they first show an item of one. Its width is the room a
+        row leaves for it in the cell of the tree's column.
+    -->
+    <Style x:Key="DefaultTableViewHierarchyExpanderStyle"
+           TargetType="ToggleButton">
+        <Setter Property="Width" Value="{ThemeResource TableViewHierarchyExpanderWidth}" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource TableViewHierarchyExpanderForeground}" />
+        <Setter Property="FontSize" Value="{ThemeResource TableViewHierarchyExpanderGlyphSize}" />
+        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Grid x:Name="RootGrid"
+                          Background="Transparent">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Chevron.Foreground" Value="{ThemeResource TableViewHierarchyExpanderForegroundPointerOver}" />
+                                        <Setter Target="ChevronBackground.Background" Value="{ThemeResource TableViewHierarchyExpanderBackgroundPointerOver}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Chevron.Foreground" Value="{ThemeResource TableViewHierarchyExpanderForegroundPressed}" />
+                                        <Setter Target="ChevronBackground.Background" Value="{ThemeResource TableViewHierarchyExpanderBackgroundPressed}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled" />
+                                <VisualState x:Name="Checked">
+                                    <VisualState.Setters>
+                                        <Setter Target="ChevronRotation.Angle" Value="0" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedPointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="ChevronRotation.Angle" Value="0" />
+                                        <Setter Target="Chevron.Foreground" Value="{ThemeResource TableViewHierarchyExpanderForegroundPointerOver}" />
+                                        <Setter Target="ChevronBackground.Background" Value="{ThemeResource TableViewHierarchyExpanderBackgroundPointerOver}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedPressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="ChevronRotation.Angle" Value="0" />
+                                        <Setter Target="Chevron.Foreground" Value="{ThemeResource TableViewHierarchyExpanderForegroundPressed}" />
+                                        <Setter Target="ChevronBackground.Background" Value="{ThemeResource TableViewHierarchyExpanderBackgroundPressed}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="CheckedDisabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="ChevronRotation.Angle" Value="0" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+
+                        <Border x:Name="ChevronBackground"
+                                Width="20"
+                                Height="20"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="{TemplateBinding CornerRadius}">
+                            <FontIcon x:Name="Chevron"
+                                      FontSize="{TemplateBinding FontSize}"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      Glyph="&#xE70D;"
+                                      RenderTransformOrigin="0.5,0.5">
+                                <FontIcon.RenderTransform>
+                                    <RotateTransform x:Name="ChevronRotation"
+                                                     Angle="-90" />
+                                </FontIcon.RenderTransform>
+                            </FontIcon>
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

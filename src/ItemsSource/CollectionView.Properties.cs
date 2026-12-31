@@ -182,6 +182,8 @@ partial class CollectionView
                 AttachPropertyChangedHandlers(Source);
             else
                 DetachPropertyChangedHandlers(Source);
+
+            UpdateNodesLiveShaping();
         }
     }
 }

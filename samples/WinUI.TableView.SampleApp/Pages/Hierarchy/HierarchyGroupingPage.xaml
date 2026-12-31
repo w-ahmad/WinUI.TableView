@@ -1,0 +1,69 @@
+<Page x:Class="WinUI.TableView.SampleApp.Pages.HierarchyGroupingPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:tv="using:WinUI.TableView"
+      xmlns:controls="using:WinUI.TableView.SampleApp.Controls">
+
+    <Grid>
+        <controls:SamplePresenter Header="Tree with Grouping"
+                                  Description="Grouping and the tree work together. The root items are put into groups, and every item still expands into its children below it, inside its group. Group headers and tree rows each keep their own expander.">
+            <controls:SamplePresenter.Example>
+                <tv:TableView x:Name="tableView"
+                              ItemsSource="{x:Bind Projects}"
+                              ChildrenPath="Children"
+                              DefaultGroupState="Expanded"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True">
+                    <tv:TableView.Columns>
+                        <tv:TableViewTextColumn Header="Name"
+                                                Width="300"
+                                                Binding="{Binding Name}" />
+                        <tv:TableViewTextColumn Header="Team"
+                                                Width="130"
+                                                Binding="{Binding Team}" />
+                        <tv:TableViewTextColumn Header="Status"
+                                                Width="130"
+                                                Binding="{Binding Status}" />
+                        <tv:TableViewTextColumn Header="Owner"
+                                                Width="160"
+                                                Binding="{Binding Owner}" />
+                        <tv:TableViewNumberColumn Header="Budget"
+                                                  Width="120"
+                                                  Binding="{Binding Budget}" />
+                    </tv:TableView.Columns>
+                </tv:TableView>
+            </controls:SamplePresenter.Example>
+            <controls:SamplePresenter.Options>
+                <StackPanel Spacing="16">
+                    <ComboBox x:Name="groupBy"
+                              Header="Group the projects by"
+                              HorizontalAlignment="Stretch"
+                              SelectedIndex="1"
+                              SelectionChanged="OnGroupByChanged">
+                        <ComboBoxItem Content="Nothing" />
+                        <ComboBoxItem Content="Team" />
+                        <ComboBoxItem Content="Status" />
+                        <ComboBoxItem Content="Team, then status" />
+                    </ComboBox>
+
+                    <ToggleSwitch x:Name="sortByBudget"
+                                  Header="Sort by budget, largest first"
+                                  Toggled="OnSortToggled" />
+
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="8">
+                        <Button Content="Expand all rows"
+                                Click="OnExpandAllClicked" />
+                        <Button Content="Collapse all rows"
+                                Click="OnCollapseAllClicked" />
+                    </StackPanel>
+
+                    <TextBlock Text="Only the root items are grouped: a work package stays below its project, whatever its own status says."
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </controls:SamplePresenter.Options>
+        </controls:SamplePresenter>
+    </Grid>
+</Page>

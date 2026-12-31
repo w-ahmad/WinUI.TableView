@@ -308,6 +308,39 @@ public sealed partial class TableViewRowDoubleTappedEventArgs
 
 }
 
+/// <inheritdoc cref="Core.TableViewRowExpansionChangedEventArgs"/>
+public sealed partial class TableViewRowExpansionChangedEventArgs
+{
+    private readonly Core.TableViewRowExpansionChangedEventArgs _inner;
+
+    internal TableViewRowExpansionChangedEventArgs(Core.TableViewRowExpansionChangedEventArgs inner) => _inner = inner;
+
+    /// <inheritdoc cref="Core.TableViewRowExpansionChangedEventArgs.Item"/>
+    public object Item => Rows.Unwrap(_inner.Item);
+
+    /// <inheritdoc cref="Core.TableViewRowExpansionChangedEventArgs.Level"/>
+    public int Level => _inner.Level;
+
+}
+
+/// <inheritdoc cref="Core.TableViewRowExpansionChangingEventArgs"/>
+public sealed partial class TableViewRowExpansionChangingEventArgs
+{
+    private readonly Core.TableViewRowExpansionChangingEventArgs _inner;
+
+    internal TableViewRowExpansionChangingEventArgs(Core.TableViewRowExpansionChangingEventArgs inner) => _inner = inner;
+
+    /// <inheritdoc cref="Core.TableViewRowExpansionChangingEventArgs.Item"/>
+    public object Item => Rows.Unwrap(_inner.Item);
+
+    /// <inheritdoc cref="Core.TableViewRowExpansionChangingEventArgs.Level"/>
+    public int Level => _inner.Level;
+
+    /// <inheritdoc cref="global::System.ComponentModel.CancelEventArgs.Cancel"/>
+    public bool Cancel { get => _inner.Cancel; set => _inner.Cancel = value; }
+
+}
+
 /// <inheritdoc cref="Core.TableViewSortingEventArgs"/>
 public sealed partial class TableViewSortingEventArgs
 {

@@ -228,5 +228,13 @@
     <value>Wiersz</value>
     <comment>UI Automation name of a row whose index is not known.</comment>
   </data>
+  <data name="ExpandRow" xml:space="preserve">
+    <value>Rozwiń wiersz</value>
+    <comment>UI Automation name of the button that expands a row of a tree.</comment>
+  </data>
+  <data name="CollapseRow" xml:space="preserve">
+    <value>Zwiń wiersz</value>
+    <comment>UI Automation name of the button that collapses a row of a tree.</comment>
+  </data>
 </root>
 

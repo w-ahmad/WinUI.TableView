@@ -1,0 +1,122 @@
+<Page x:Class="WinUI.TableView.SampleApp.Pages.HierarchyBasicsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:tv="using:WinUI.TableView"
+      xmlns:controls="using:WinUI.TableView.SampleApp.Controls"
+      Loaded="OnLoaded">
+
+    <Grid>
+        <controls:SamplePresenter Header="Tree Basics"
+                                  Description="Set ChildrenPath to the property that holds an item's children and the table becomes a tree: the items of ItemsSource are the roots, and every row with children gets an expander. Rows stay virtualized, and sorting, filtering, selection and editing keep working.">
+            <controls:SamplePresenter.Example>
+                <tv:TableView x:Name="tableView"
+                              ItemsSource="{x:Bind People}"
+                              ChildrenPath="Reports"
+                              DefaultExpandedLevels="1"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True"
+                              RowExpanded="OnRowExpansionChanged"
+                              RowCollapsed="OnRowExpansionChanged">
+                    <tv:TableView.Columns>
+                        <tv:TableViewTextColumn x:Name="nameColumn"
+                                                Header="Name"
+                                                Width="260"
+                                                Binding="{Binding Name}" />
+                        <tv:TableViewTextColumn x:Name="titleColumn"
+                                                Header="Title"
+                                                Width="240"
+                                                Binding="{Binding Title}" />
+                        <tv:TableViewTextColumn x:Name="departmentColumn"
+                                                Header="Department"
+                                                Width="160"
+                                                Binding="{Binding Department}" />
+                        <tv:TableViewTextColumn Header="Location"
+                                                Width="140"
+                                                Binding="{Binding Location}" />
+                        <tv:TableViewNumberColumn Header="Team size"
+                                                  Width="110"
+                                                  Binding="{Binding TeamSize}" />
+                    </tv:TableView.Columns>
+                </tv:TableView>
+            </controls:SamplePresenter.Example>
+            <controls:SamplePresenter.Options>
+                <StackPanel Spacing="16">
+                    <ComboBox x:Name="expandedLevels"
+                              Header="DefaultExpandedLevels"
+                              HorizontalAlignment="Stretch"
+                              SelectedIndex="1"
+                              SelectionChanged="OnExpandedLevelsChanged">
+                        <ComboBoxItem Content="0 (all collapsed)"
+                                      Tag="0" />
+                        <ComboBoxItem Content="1 (the roots)"
+                                      Tag="1" />
+                        <ComboBoxItem Content="2"
+                                      Tag="2" />
+                        <ComboBoxItem Content="-1 (every level)"
+                                      Tag="-1" />
+                    </ComboBox>
+
+                    <Slider x:Name="indent"
+                            Header="HierarchyIndent"
+                            Minimum="0"
+                            Maximum="48"
+                            StepFrequency="2"
+                            Value="16"
+                            ValueChanged="OnIndentChanged" />
+
+                    <ComboBox x:Name="treeColumn"
+                              Header="HierarchyColumn"
+                              HorizontalAlignment="Stretch"
+                              SelectedIndex="0"
+                              SelectionChanged="OnTreeColumnChanged">
+                        <ComboBoxItem Content="Not set (first visible column)" />
+                        <ComboBoxItem Content="Title" />
+                        <ComboBoxItem Content="Department" />
+                    </ComboBox>
+
+                    <ComboBox x:Name="selectionUnit"
+                              Header="SelectionUnit"
+                              HorizontalAlignment="Stretch"
+                              SelectedIndex="0"
+                              SelectionChanged="OnSelectionUnitChanged">
+                        <ComboBoxItem Content="CellOrRow" />
+                        <ComboBoxItem Content="Row" />
+                        <ComboBoxItem Content="Cell" />
+                    </ComboBox>
+
+                    <ComboBox x:Name="selectionMode"
+                              Header="SelectionMode"
+                              HorizontalAlignment="Stretch"
+                              SelectedIndex="0"
+                              SelectionChanged="OnSelectionModeChanged">
+                        <ComboBoxItem Content="Extended" />
+                        <ComboBoxItem Content="Multiple (check boxes)" />
+                        <ComboBoxItem Content="Single" />
+                    </ComboBox>
+
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="8">
+                        <Button Content="Expand all"
+                                Click="OnExpandAllClicked" />
+                        <Button Content="Collapse all"
+                                Click="OnCollapseAllClicked" />
+                    </StackPanel>
+
+                    <Border Style="{StaticResource OptionsCardStyle}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Rows"
+                                       FontWeight="SemiBold" />
+                            <TextBlock x:Name="rowCount"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="Keyboard: with a row selected, Right expands it or steps into its children and Left collapses it or steps back to its parent. In a cell, use Alt+Right and Alt+Left, or + and - on the number pad."
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </controls:SamplePresenter.Options>
+        </controls:SamplePresenter>
+    </Grid>
+</Page>

@@ -1,0 +1,105 @@
+<Page x:Class="WinUI.TableView.SampleApp.Pages.HierarchyLazyLoadingPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:WinUI.TableView.SampleApp.Pages"
+      xmlns:tv="using:WinUI.TableView"
+      xmlns:controls="using:WinUI.TableView.SampleApp.Controls"
+      Loaded="OnLoaded">
+
+    <Grid>
+        <controls:SamplePresenter Header="Load on Demand"
+                                  Description="A folder's content is fetched the first time it is expanded. HasChildrenPath tells the table which rows get an expander without reading their children, and the RowExpanding event is the place to load them: the rows appear as the items are added to the collection.">
+            <controls:SamplePresenter.Example>
+                <tv:TableView x:Name="tableView"
+                              ItemsSource="{x:Bind Drives}"
+                              ChildrenPath="Children"
+                              HasChildrenPath="MayHaveChildren"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True"
+                              SelectionUnit="Row"
+                              RowExpanding="OnRowExpanding"
+                              RowCollapsed="OnRowCollapsed">
+                    <tv:TableView.Columns>
+                        <tv:TableViewTemplateColumn Header="Name"
+                                                    Width="340"
+                                                    SortMemberPath="Name">
+                            <tv:TableViewTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="local:FileNode">
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="8"
+                                                Margin="4,0,12,0">
+                                        <FontIcon Glyph="{x:Bind Glyph}"
+                                                  FontSize="16"
+                                                  Foreground="{x:Bind IconBrush}" />
+                                        <TextBlock Text="{x:Bind Name}"
+                                                   VerticalAlignment="Center" />
+                                        <ProgressRing Width="14"
+                                                      Height="14"
+                                                      MinWidth="14"
+                                                      MinHeight="14"
+                                                      IsActive="{x:Bind IsLoading, Mode=OneWay}"
+                                                      Visibility="{x:Bind IsLoading, Mode=OneWay}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </tv:TableViewTemplateColumn.CellTemplate>
+                        </tv:TableViewTemplateColumn>
+                        <tv:TableViewTextColumn Header="Type"
+                                                Width="150"
+                                                Binding="{Binding Kind}" />
+                        <tv:TableViewTextColumn Header="Size"
+                                                Width="110"
+                                                Binding="{Binding SizeText}"
+                                                SortMemberPath="Size" />
+                        <tv:TableViewTextColumn Header="Modified"
+                                                Width="170"
+                                                Binding="{Binding ModifiedText}"
+                                                SortMemberPath="Modified" />
+                    </tv:TableView.Columns>
+                </tv:TableView>
+            </controls:SamplePresenter.Example>
+            <controls:SamplePresenter.Options>
+                <StackPanel Spacing="16">
+                    <Slider x:Name="latency"
+                            Header="Time a folder takes to load (ms)"
+                            Minimum="0"
+                            Maximum="2000"
+                            StepFrequency="100"
+                            Value="600" />
+
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="8">
+                        <Button Content="Collapse all"
+                                Click="OnCollapseAllClicked" />
+                        <Button Content="Forget loaded folders"
+                                Click="OnResetClicked" />
+                    </StackPanel>
+
+                    <Border Style="{StaticResource OptionsCardStyle}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Loaded so far"
+                                       FontWeight="SemiBold" />
+                            <TextBlock x:Name="counts"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource OptionsCardStyle}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Events"
+                                       FontWeight="SemiBold" />
+                            <TextBlock x:Name="log"
+                                       Text="Expand a folder."
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="A folder that turns out to be empty sets MayHaveChildren to false and loses its expander."
+                               Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </controls:SamplePresenter.Options>
+        </controls:SamplePresenter>
+    </Grid>
+</Page>
