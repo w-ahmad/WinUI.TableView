@@ -104,6 +104,11 @@ public partial class TableViewCell : ContentControl
         _selectionBorder = GetTemplateChild("SelectionBorder") as Border;
         _backgroundBorder = GetTemplateChild("BackgroundBorder") as Border;
         _rootBorder = GetTemplateChild("RootBorder") as Border;
+
+        if (_hierarchyInset > 0d && _rootBorder is not null)
+        {
+            _rootBorder.Padding = new Thickness(_hierarchyInset, 0d, 0d, 0d);
+        }
         _v_gridLine = GetTemplateChild("VerticalGridLine") as FrameworkElement;
 
         // A template that has these parts draws them through its own visual states. Without them, and with a root to
@@ -283,7 +288,8 @@ public partial class TableViewCell : ContentControl
     /// </summary>
     private double GetChromeWidth()
     {
-        return Padding.Left
+        return _hierarchyInset
+               + Padding.Left
                + Padding.Right
                + BorderThickness.Left
                + BorderThickness.Right
@@ -838,6 +844,32 @@ public partial class TableViewCell : ContentControl
     }
 
     private bool _isPointerOverApplied;
+    private double _hierarchyInset;
+
+    /// <summary>
+    /// Gets the room the cell leaves at its start for the indent and the expander of a row of a tree.
+    /// </summary>
+    internal double HierarchyInset => _hierarchyInset;
+
+    /// <summary>
+    /// Leaves room at the start of the cell for the indent and the expander of a row of a tree, which the row
+    /// draws over it. Set by the row on the cell of the table's <see cref="TableView.HierarchyColumn"/>.
+    /// </summary>
+    internal void SetHierarchyInset(double inset)
+    {
+        if (_hierarchyInset == inset)
+        {
+            return;
+        }
+
+        _hierarchyInset = inset;
+        _autoWidthDirty = true; // the room is part of the width the cell asks of an auto-sized column
+
+        if (_rootBorder is not null)
+        {
+            _rootBorder.Padding = new Thickness(inset, 0d, 0d, 0d);
+        }
+    }
 
     /// <summary>
     /// Refreshes the element for the cell.

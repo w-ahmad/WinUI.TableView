@@ -28,4 +28,14 @@ internal static class KeyboardHelper
         var ctrlKey = InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control);
         return ctrlKey is CoreVirtualKeyStates.Down or (CoreVirtualKeyStates.Down | CoreVirtualKeyStates.Locked);
     }
+
+    /// <summary>
+    /// Determines whether the Alt key is currently pressed.
+    /// </summary>
+    /// <returns>True if the Alt key is down; otherwise, false.</returns>
+    public static bool IsAltKeyDown()
+    {
+        var altKey = InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu);
+        return altKey is CoreVirtualKeyStates.Down or (CoreVirtualKeyStates.Down | CoreVirtualKeyStates.Locked);
+    }
 }

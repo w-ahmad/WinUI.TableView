@@ -298,51 +298,65 @@ internal sealed partial class TableViewVisualRows : IList, INotifyCollectionChan
     }
 
     /// <summary>
-    /// Reprojects after an item was inserted at the given item index.
+    /// Reprojects after items were inserted at the given item index.
     /// </summary>
+    /// <param name="itemIndex">The item index of the first inserted item.</param>
+    /// <param name="items">The inserted items when there are several, such as the rows of an expanded item.</param>
     /// <remarks>
-    /// The item view only reports single inserts when it is not grouped (any change to a grouped view is a
-    /// reset), so this is a one-row add unless the projection disagrees, in which case a reset is the honest
-    /// report.
+    /// The item view only reports inserts when it is not grouped (any change to a grouped view is a reset), so
+    /// this is an add of as many rows unless the projection disagrees, in which case a reset is the honest report.
     /// </remarks>
-    public void OnItemInserted(int itemIndex)
+    public void OnItemsInserted(int itemIndex, IReadOnlyList<object?>? items = null)
     {
         var previousCount = _count;
+        var count = items?.Count ?? 1;
 
         Rebuild();
 
         var visualIndex = GetVisualIndex(itemIndex);
 
-        if (_count == previousCount + 1 && visualIndex >= 0)
+        if (_count != previousCount + count || visualIndex < 0)
+        {
+            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+        }
+        else if (items is IList list)
+        {
+            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(
+                NotifyCollectionChangedAction.Add, list, visualIndex));
+        }
+        else
         {
             CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(
                 NotifyCollectionChangedAction.Add, this[visualIndex], visualIndex));
         }
-        else
-        {
-            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
-        }
     }
 
     /// <summary>
-    /// Reprojects after an item was removed.
+    /// Reprojects after items were removed.
     /// </summary>
-    /// <param name="visualIndex">The visual index the removed row occupied, captured before the removal.</param>
-    /// <param name="item">The removed item.</param>
-    public void OnItemRemoved(int visualIndex, object? item)
+    /// <param name="visualIndex">The visual index the first removed row occupied, captured before the removal.</param>
+    /// <param name="item">The first removed item.</param>
+    /// <param name="items">The removed items when there are several, such as the rows of a collapsed item.</param>
+    public void OnItemsRemoved(int visualIndex, object? item, IReadOnlyList<object?>? items = null)
     {
         var previousCount = _count;
+        var count = items?.Count ?? 1;
 
         Rebuild();
 
-        if (_count == previousCount - 1 && visualIndex >= 0)
+        if (_count != previousCount - count || visualIndex < 0)
+        {
+            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+        }
+        else if (items is IList list)
         {
             CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(
-                NotifyCollectionChangedAction.Remove, item, visualIndex));
+                NotifyCollectionChangedAction.Remove, list, visualIndex));
         }
         else
         {
-            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+            CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(
+                NotifyCollectionChangedAction.Remove, item, visualIndex));
         }
     }
 

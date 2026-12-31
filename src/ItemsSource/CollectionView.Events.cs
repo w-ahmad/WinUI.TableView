@@ -8,6 +8,8 @@ namespace WinUI.TableView;
 
 partial class CollectionView
 {
+    private static readonly VectorChangedEventArgs _resetArgs = new(CollectionChange.Reset);
+
     /// <summary>
     /// Currently selected item changing event
     /// </summary>
@@ -50,7 +52,10 @@ partial class CollectionView
             return;
         }
 
-        VectorChanged?.Invoke(this, e);
+        ViewChanged?.Invoke(this, e);
+
+        // The vector interface has no change of several items, so a list bound to the view reads the view again.
+        VectorChanged?.Invoke(this, e is VectorChangedEventArgs { Count: > 1 } ? _resetArgs : e);
 
         // ReSharper disable once ExplicitCallerInfoArgument
         OnPropertyChanged(nameof(Count));
@@ -97,6 +102,17 @@ partial class CollectionView
     /// Occurs when the vector has changed.
     /// </summary>
     public event VectorChangedEventHandler<object>? VectorChanged;
+
+    /// <summary>
+    /// Occurs with <see cref="VectorChanged"/>, and says how many items an insert or a removal covers, which
+    /// <see cref="VectorChanged"/> reports as a reset.
+    /// </summary>
+    internal event VectorChangedEventHandler<object>? ViewChanged;
+
+    /// <summary>
+    /// Occurs when the row at an index has been expanded or collapsed without the view being reset.
+    /// </summary>
+    internal event Action<int>? RowExpansionChanged;
 
     /// <summary>
     /// Occurs when a property value is changing.

@@ -1437,6 +1437,9 @@ public partial class TableView
 
         tableView.OnCurrentCellChanged(e);
 
+        // The same cell at another index, after rows of a tree came or went above it: nothing to scroll to or focus.
+        if (tableView._isAdjustingCurrentCell) return;
+
         var oldSlot = e.OldValue as TableViewCellSlot?;
         var newSlot = e.NewValue as TableViewCellSlot?;
 

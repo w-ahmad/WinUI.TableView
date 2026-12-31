@@ -93,7 +93,7 @@ public partial class TableViewRowAutomationPeer : FrameworkElementAutomationPeer
             return this;
         }
 
-        if (patternInterface == PatternInterface.ExpandCollapse && HasRowDetails())
+        if (patternInterface == PatternInterface.ExpandCollapse && (IsHierarchical || HasRowDetails()))
         {
             return this;
         }
@@ -152,33 +152,67 @@ public partial class TableViewRowAutomationPeer : FrameworkElementAutomationPeer
     // IExpandCollapseProvider
 
     /// <summary>
-    /// Gets the expanded/collapsed state of the row details panel.
+    /// Gets the expanded/collapsed state of the row: of its child rows in a tree, else of the row details panel.
     /// </summary>
-    public ExpandCollapseState ExpandCollapseState =>
-        (_owner.RowPresenter?.IsDetailsPanelVisible ?? false)
-            ? ExpandCollapseState.Expanded
-            : ExpandCollapseState.Collapsed;
+    public ExpandCollapseState ExpandCollapseState
+    {
+        get
+        {
+            if (IsHierarchical)
+            {
+                return _owner.RowPresenter switch
+                {
+                    { HasHierarchyChildren: false } => ExpandCollapseState.LeafNode,
+                    { IsHierarchyExpanded: true } => ExpandCollapseState.Expanded,
+                    _ => ExpandCollapseState.Collapsed
+                };
+            }
+
+            return (_owner.RowPresenter?.IsDetailsPanelVisible ?? false)
+                ? ExpandCollapseState.Expanded
+                : ExpandCollapseState.Collapsed;
+        }
+    }
 
     /// <summary>
-    /// Expands the row details panel if one is available.
+    /// Expands the row: shows its child rows in a tree, else the row details panel if one is available.
     /// </summary>
     public void Expand()
     {
-        if (_owner.TableView is not null && HasRowDetails())
+        if (IsHierarchical)
+        {
+            _owner.TableView?.SetItemExpanded(_owner.ViewItem, isExpanded: true);
+        }
+        else if (_owner.TableView is not null && HasRowDetails())
         {
             _owner.RowPresenter?.ShowDetailPane(visible: true);
         }
     }
 
     /// <summary>
-    /// Collapses the row details panel if one is available.
+    /// Collapses the row: hides its child rows in a tree, else the row details panel if one is available.
     /// </summary>
     public void Collapse()
     {
-        if (_owner.TableView is not null && HasRowDetails())
+        if (IsHierarchical)
+        {
+            _owner.TableView?.SetItemExpanded(_owner.ViewItem, isExpanded: false);
+        }
+        else if (_owner.TableView is not null && HasRowDetails())
         {
             _owner.RowPresenter?.ShowDetailPane(visible: false);
         }
+    }
+
+    private bool IsHierarchical => _owner.TableView?.IsHierarchical is true;
+
+    /// <inheritdoc/>
+    protected override int GetLevelCore()
+    {
+        // One-based, as a tree's levels are announced.
+        return _owner is { TableView: { IsHierarchical: true } tableView, Index: >= 0 }
+            ? tableView.ItemsView.GetLevel(_owner.Index) + 1
+            : base.GetLevelCore();
     }
 
     private bool HasRowDetails()

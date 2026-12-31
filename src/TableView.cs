@@ -116,8 +116,9 @@ public partial class TableView : Control
 #endif
         _collectionView.ItemPropertyChanged += OnItemPropertyChanged;
         _collectionView.ViewResetting += OnCollectionViewResetting;
-        _collectionView.VectorChanged += OnCollectionViewVectorChanged;
-        _collectionView.VectorChanged += OnCollectionViewVectorChangedForRowNumbers;
+        _collectionView.ViewChanged += OnCollectionViewVectorChanged;
+        _collectionView.ViewChanged += OnCollectionViewVectorChangedForRowNumbers;
+        _collectionView.RowExpansionChanged += OnRowExpansionChanged;
         _groupStyle.CollectionChanged += delegate { RefreshGroupHeaderTemplates(); };
         Columns.ColumnPropertyChanged += OnColumnPropertyChanged;
         Columns.CollectionChanged += delegate { UpdateRowsMinWidth(); };
@@ -226,6 +227,7 @@ public partial class TableView : Control
         var row = ContainerFromItem(sender) as TableViewRow;
 
         row?.EnsureCellsStyle(default, sender);
+        OnHierarchyItemPropertyChanged(row, e);
     }
 
     /// <summary>
@@ -1122,6 +1124,14 @@ public partial class TableView : Control
             {
                 DeselectCell(CurrentCellSlot.Value);
             }
+        }
+
+        // A row of a tree expands and collapses on these keys.
+        else if (e.Key is VirtualKey.Left or VirtualKey.Right or VirtualKey.Add or VirtualKey.Subtract
+                 && !shiftKey && !ctrlKey
+                 && HandleHierarchyKey(e.Key, KeyboardHelper.IsAltKeyDown()))
+        {
+            e.Handled = true;
         }
 
         // Handle navigation keys
@@ -3701,7 +3711,8 @@ public partial class TableView : Control
     /// </summary>
     internal int GetRealRowIndex(TableViewRow row)
     {
-        if (_collectionView.GroupDescriptions.Count > 0)
+        // The rows of a tree are numbered as they are shown: an item below another has no place among the roots.
+        if (_collectionView.GroupDescriptions.Count > 0 && !_collectionView.IsHierarchical)
         {
             return _collectionView.IndexOfSourceItem(row.ViewItem, row.Index);
         }

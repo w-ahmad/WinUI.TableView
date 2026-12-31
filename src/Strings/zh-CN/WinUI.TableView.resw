@@ -228,4 +228,12 @@
     <value>行</value>
     <comment>UI Automation name of a row whose index is not known.</comment>
   </data>
+  <data name="ExpandRow" xml:space="preserve">
+    <value>展开行</value>
+    <comment>UI Automation name of the button that expands a row of a tree.</comment>
+  </data>
+  <data name="CollapseRow" xml:space="preserve">
+    <value>折叠行</value>
+    <comment>UI Automation name of the button that collapses a row of a tree.</comment>
+  </data>
 </root>
