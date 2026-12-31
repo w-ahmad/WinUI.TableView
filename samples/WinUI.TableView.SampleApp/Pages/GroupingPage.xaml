@@ -8,35 +8,53 @@
       xmlns:controls="using:WinUI.TableView.SampleApp.Controls"
       d:DataContext="{d:DesignInstance Type=local:ExampleViewModel}"
       mc:Ignorable="d"
+      Loaded="OnLoaded"
+      Unloaded="OnUnloaded"
       DataContextChanged="OnDataContextChanged">
 
     <Grid>
         <controls:SamplePresenter Header="Grouping"
-                                  Description="Rows are grouped under collapsible headers by one or more columns. Pick a grouping on the right, or group by any column from its options menu.">
+                                  Description="Rows are grouped under collapsible headers by one or more columns. Pick a grouping on the right, or group by any column from its options menu. Click a group header or move onto it with the Up and Down keys, then press Space, Left or Right to close or open it. The line under the table names the header that has focus.">
             <controls:SamplePresenter.Example>
-                <tv:TableView x:Name="tableView"
-                              ItemsSource="{Binding Items}"
-                              AutoGenerateColumns="False"
-                              DefaultGroupState="Expanded"
-                              AreStickyGroupHeadersEnabled="True">
-                    <tv:TableView.Columns>
-                        <tv:TableViewNumberColumn Header="Id"
-                                                  Width="80"
-                                                  Binding="{Binding Id}" />
-                        <tv:TableViewTextColumn Header="Full Name"
-                                                Width="180"
-                                                Binding="{Binding FullName}" />
-                        <tv:TableViewTextColumn Header="Department"
-                                                Width="180"
-                                                Binding="{Binding Department}" />
-                        <tv:TableViewTextColumn Header="Designation"
-                                                Width="180"
-                                                Binding="{Binding Designation}" />
-                        <tv:TableViewCheckBoxColumn Header="Is Active"
-                                                    Width="110"
-                                                    Binding="{Binding IsActive}" />
-                    </tv:TableView.Columns>
-                </tv:TableView>
+                <Grid RowSpacing="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <tv:TableView x:Name="tableView"
+                                  ItemsSource="{Binding Items}"
+                                  AutoGenerateColumns="False"
+                                  DefaultGroupState="Expanded"
+                                  AreStickyGroupHeadersEnabled="True">
+                        <tv:TableView.Columns>
+                            <tv:TableViewNumberColumn Header="Id"
+                                                      Width="80"
+                                                      Binding="{Binding Id}" />
+                            <tv:TableViewTextColumn Header="Full Name"
+                                                    Width="180"
+                                                    Binding="{Binding FullName}" />
+                            <tv:TableViewTextColumn Header="Department"
+                                                    Width="180"
+                                                    Binding="{Binding Department}" />
+                            <tv:TableViewTextColumn Header="Designation"
+                                                    Width="180"
+                                                    Binding="{Binding Designation}" />
+                            <tv:TableViewCheckBoxColumn Header="Is Active"
+                                                        Width="110"
+                                                        Binding="{Binding IsActive}" />
+                        </tv:TableView.Columns>
+                    </tv:TableView>
+
+                    <TextBlock Grid.Row="1"
+                               TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                        <Run Text="Focused group header:" />
+                        <Run x:Name="focusedGroupText"
+                             FontWeight="SemiBold"
+                             Text="none" />
+                    </TextBlock>
+                </Grid>
             </controls:SamplePresenter.Example>
             <controls:SamplePresenter.Options>
                 <StackPanel Spacing="16">

@@ -1,0 +1,26 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///WinUI.TableView/Themes/Resources.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!--
+        The layers a row adds to itself when it first needs them, which the default row template does not contain,
+        as with a cell's layers (see TableViewCellLayers.xaml).
+    -->
+
+    <!--  The border a row draws around itself while it holds keyboard focus without a current cell.  -->
+    <Style x:Key="TableViewRowFocusLayerStyle"
+           TargetType="Border">
+        <Setter Property="IsHitTestVisible"
+                Value="False" />
+        <Setter Property="BorderBrush"
+                Value="{ThemeResource TableViewRowFocusBorderBrush}" />
+        <Setter Property="BorderThickness"
+                Value="{ThemeResource TableViewRowFocusBorderThickness}" />
+        <Setter Property="CornerRadius"
+                Value="{ThemeResource TableViewRowFocusBorderCornerRadius}" />
+    </Style>
+
+</ResourceDictionary>

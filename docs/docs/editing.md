@@ -1,6 +1,6 @@
 ﻿# Editing
 
-`TableView` supports in-place cell editing. Double-tapping a cell, or pressing **F2** when a cell has focus, enters edit mode. The column provides the editing control. Press **Enter** or **Tab** to commit the change, or **Escape** to cancel it. Selecting another cell, pressing a row (including **Ctrl+click**), or moving focus to another control outside the table also requests a commit. If a `CellEditEnding` handler refuses a row press, selection stays unchanged.
+`TableView` supports in-place cell editing. Double-tapping a cell, or pressing **F2** when a cell has focus, enters edit mode. The column provides the editing control. Press **Enter** or **Tab** to commit the change, or **Escape** to cancel it. Selecting another cell, pressing a row (including **Ctrl+click**) or a group header, or moving focus to another control outside the table also requests a commit. If a `CellEditEnding` handler refuses a row press, selection stays unchanged.
 
 ## When to use it
 

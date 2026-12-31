@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Windows.System;
 using WinUI.TableView.Extensions;
 using static WinUI.TableView.Tests.TableViewRowHostTestHelpers;
 
@@ -723,6 +724,237 @@ public class TableViewGroupingHostTests
         Assert.IsTrue(tableView.Rows.All(row => !row.IsSelected));
 
         await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+    }
+
+    [UITestMethod]
+    public async Task GroupHeader_IsATabStop_AndItsButtonIsNot()
+    {
+        var tableView = await CreateTableViewAsync(CreateItems(6));
+        await GroupAsync(tableView, TableViewGroupState.Expanded);
+
+        foreach (var header in tableView.GroupHeaderRows)
+        {
+            Assert.IsTrue(header.IsTabStop);
+            Assert.IsFalse(GetTemplatePart<Button>(header, "ExpandCollapseButton").IsTabStop);
+        }
+
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+    }
+
+    [UITestMethod]
+    public async Task GroupHeaderKeys_CloseAndOpenTheGroup()
+    {
+        var tableView = await CreateTableViewAsync(CreateItems(6));
+        await GroupAsync(tableView, TableViewGroupState.Expanded);
+
+        async Task<bool> PressAsync(VirtualKey key)
+        {
+            var header = tableView.GroupHeaderRows.First(x => Equals(x.GroupInfo!.Key, "B"));
+            Assert.IsTrue(tableView.ProcessGroupHeaderKey(header, key, shiftKey: false, ctrlKey: false), $"{key} should be used");
+            await WaitForLayoutAsync(tableView);
+
+            return tableView.GroupHeaderRows.First(x => Equals(x.GroupInfo!.Key, "B")).GroupInfo!.IsExpanded;
+        }
+
+        Assert.IsFalse(await PressAsync(VirtualKey.Space));
+        Assert.AreEqual(4, tableView.Items.Count);
+        Assert.IsTrue(await PressAsync(VirtualKey.Space));
+        Assert.IsFalse(await PressAsync(VirtualKey.Enter));
+        Assert.IsFalse(await PressAsync(VirtualKey.Left), "Left leaves a closed group closed");
+        Assert.IsTrue(await PressAsync(VirtualKey.Right));
+        Assert.IsTrue(await PressAsync(VirtualKey.Right), "Right leaves an open group open");
+        Assert.IsFalse(await PressAsync(VirtualKey.Left));
+
+        tableView.FlowDirection = FlowDirection.RightToLeft;
+        Assert.IsTrue(await PressAsync(VirtualKey.Left), "the arrows are mirrored right to left");
+        Assert.IsFalse(await PressAsync(VirtualKey.Right));
+
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+    }
+
+    [UITestMethod]
+    public async Task GroupHeaderKeys_UpAndDown_MoveToTheRowsAroundTheHeader()
+    {
+        var tableView = await CreateTableViewAsync(CreateItems(6));
+        await GroupAsync(tableView, TableViewGroupState.Expanded);
+        var header = tableView.GroupHeaderRows.First(x => Equals(x.GroupInfo!.Key, "B"));
+
+        Assert.IsTrue(tableView.ProcessGroupHeaderKey(header, VirtualKey.Down, shiftKey: false, ctrlKey: false));
+        Assert.AreEqual(new TableViewCellSlot(2, 0), tableView.CurrentCellSlot);
+
+        Assert.IsTrue(tableView.ProcessGroupHeaderKey(header, VirtualKey.Up, shiftKey: false, ctrlKey: false));
+        Assert.AreEqual(new TableViewCellSlot(1, 0), tableView.CurrentCellSlot);
+
+        Assert.IsTrue(tableView.ProcessGroupHeaderKey(header, VirtualKey.Down, shiftKey: false, ctrlKey: true));
+        Assert.AreEqual(5, tableView.CurrentCellSlot?.Row);
+
+        await WaitForLayoutAsync(tableView);
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+    }
+
+    [UITestMethod]
+    public Task PressingAGroupHeader_WhileEditing_CommitsTheEdit()
+    {
+        return PressGroupHeaderWhileEditingAsync(refuse: false);
+    }
+
+    [UITestMethod]
+    public Task PressingAGroupHeader_WhenTheEditRefusesToEnd_KeepsTheEditor()
+    {
+        return PressGroupHeaderWhileEditingAsync(refuse: true);
+    }
+
+    private static async Task PressGroupHeaderWhileEditingAsync(bool refuse)
+    {
+        var tableView = await CreateTableViewAsync(CreateItems(6));
+        await GroupAsync(tableView, TableViewGroupState.Expanded);
+        var slot = new TableViewCellSlot(0, 0);
+        tableView.CurrentCellSlot = slot;
+        await WaitForLayoutAsync(tableView);
+        Assert.IsTrue(tableView.GetCellFromSlot(slot)!.BeginCellEditing(new RoutedEventArgs()));
+        await WaitForLayoutAsync(tableView);
+        var actions = new List<TableViewEditAction>();
+        tableView.CellEditEnding += (_, e) =>
+        {
+            actions.Add(e.EditAction);
+            e.Cancel = refuse;
+        };
+        var header = tableView.GroupHeaderRows.First(x => Equals(x.GroupInfo!.Key, "B"));
+
+        header.FocusFromPress();
+        await Task.Delay(150);
+        await WaitForLayoutAsync(tableView);
+
+        CollectionAssert.AreEqual(new[] { TableViewEditAction.Commit }, actions);
+        Assert.AreEqual(refuse, tableView.IsEditing);
+        Assert.AreEqual(refuse ? slot : (TableViewCellSlot?)null, tableView.CurrentCellSlot);
+        Assert.AreEqual(!refuse, header.FocusState is not FocusState.Unfocused);
+
+        tableView.CancelReadOnlyEdit();
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+    }
+
+    [UITestMethod]
+    public async Task OpeningAGroup_WithEveryGroupClosed_DoesNotScroll()
+    {
+        var tableView = await CreateTableViewAsync(CreateItems(120));
+        await GroupAsync(tableView, TableViewGroupState.Collapsed);
+        var scrollViewer = tableView.FindDescendant<ScrollViewer>(x => x.Name is "ScrollViewer")!;
+        var header = tableView.GroupHeaderRows.First(x => Equals(x.GroupInfo!.Key, "B"));
+
+        new ButtonAutomationPeer(GetTemplatePart<Button>(header, "ExpandCollapseButton")).Invoke();
+        await Task.Delay(150);
+        await WaitForLayoutAsync(tableView);
+
+        Assert.AreEqual(40, tableView.Items.Count);
+        Assert.AreEqual(0d, scrollViewer.VerticalOffset, 0.5);
+
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+    }
+
+    [UITestMethod]
+    public async Task GroupHeader_ShowsItsFocusBorder_ForKeyboardFocusOnly()
+    {
+        var tableView = await CreateTableViewAsync(CreateItems(6));
+        await GroupAsync(tableView, TableViewGroupState.Expanded);
+        TableViewGroupHeaderRow Header() => tableView.GroupHeaderRows.First(x => Equals(x.GroupInfo!.Key, "B"));
+
+        new ButtonAutomationPeer(GetTemplatePart<Button>(Header(), "ExpandCollapseButton")).Invoke();
+        await Task.Delay(150);
+        await WaitForLayoutAsync(tableView);
+
+        Assert.AreNotEqual(FocusState.Unfocused, Header().FocusState);
+        Assert.IsFalse(ShowsFocusBorder(Header()), "a click should not show the border");
+
+        tableView.ProcessGroupHeaderKey(Header(), VirtualKey.Space, shiftKey: false, ctrlKey: false);
+        await Task.Delay(150);
+        await WaitForLayoutAsync(tableView);
+
+        Assert.AreEqual(FocusState.Keyboard, Header().FocusState);
+        Assert.IsTrue(ShowsFocusBorder(Header()), "a key should show the border");
+
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+    }
+
+    [UITestMethod]
+    public async Task PressingTheEmptyArea_DoesNotFocusAGroupHeader()
+    {
+        var tableView = await CreateTableViewAsync(CreateItems(6));
+        await GroupAsync(tableView, TableViewGroupState.Collapsed);
+        var scrollViewer = tableView.FindDescendant<ScrollViewer>(x => x.Name is "ScrollViewer")!;
+
+        tableView.FocusFromPress(tableView);
+        Assert.IsTrue(tableView.GroupHeaderRows.All(x => x.FocusState is FocusState.Unfocused), "from the table");
+
+        scrollViewer.Focus(FocusState.Pointer); // what the scroll viewer does itself for a press nobody handled
+        Assert.IsTrue(tableView.GroupHeaderRows.All(x => x.FocusState is FocusState.Unfocused), "from the scroll viewer");
+
+        var header = tableView.GroupHeaderRows.First(x => Equals(x.GroupInfo!.Key, "B"));
+        header.FocusFromPress();
+        tableView.FocusFromPress(tableView);
+        scrollViewer.Focus(FocusState.Pointer);
+        Assert.AreNotEqual(FocusState.Unfocused, header.FocusState, "focus should stay on the header that had it");
+
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+    }
+
+    [UITestMethod]
+    public Task ExpandingAGroup_FromTheKeyboard_KeepsItsHeaderInPlace()
+    {
+        return ToggleGroupsFromKeyboardAsync(TableViewGroupState.Collapsed);
+    }
+
+    [UITestMethod]
+    public Task CollapsingAGroup_FromTheKeyboard_KeepsItsHeaderInPlace()
+    {
+        return ToggleGroupsFromKeyboardAsync(TableViewGroupState.Expanded);
+    }
+
+    private static async Task ToggleGroupsFromKeyboardAsync(TableViewGroupState state)
+    {
+        var items = Enumerable.Range(0, 2000).Select(i => new GroupItem { Id = i, Category = $"G{i / 5:000}" });
+        var tableView = await CreateTableViewAsync([.. items]);
+        await GroupAsync(tableView, state);
+        var scrollViewer = tableView.FindDescendant<ScrollViewer>(x => x.Name is "ScrollViewer")!;
+
+        foreach (var offset in new[] { 100d, 505d, 6000d, 12000d })
+        {
+            scrollViewer.ChangeView(null, offset, null, true);
+            await Task.Delay(100);
+            await WaitForLayoutAsync(tableView);
+
+            var header = tableView.GroupHeaderRows
+                .Where(x => GetTop(x) >= 0 && GetTop(x) + x.ActualHeight <= scrollViewer.ViewportHeight)
+                .MinBy(GetTop)!;
+            var group = header.GroupInfo!.Key;
+
+            // Keyboard focus moves a header away from the viewport's edge.
+            header.TakeFocus(FocusState.Keyboard);
+            await Task.Delay(200);
+            var top = GetTop(header);
+
+            // There and back.
+            for (var i = 0; i < 2; i++)
+            {
+                tableView.ProcessGroupHeaderKey(header, VirtualKey.Space, shiftKey: false, ctrlKey: false);
+                await Task.Delay(200);
+                await WaitForLayoutAsync(tableView);
+
+                header = tableView.GroupHeaderRows.First(x => Equals(x.GroupInfo?.Key, group));
+                Assert.AreEqual(top, GetTop(header), 1d, $"group {group} moved at offset {offset}, toggle {i}");
+                Assert.AreEqual(FocusState.Keyboard, header.FocusState);
+            }
+        }
+
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tableView);
+
+        double GetTop(TableViewGroupHeaderRow header) => header.TransformToVisual(scrollViewer).TransformPoint(default).Y;
+    }
+
+    private static bool ShowsFocusBorder(TableViewGroupHeaderRow header)
+    {
+        // An unset brush is null on WinUI and transparent on Uno.
+        return GetTemplatePart<Border>(header, "FocusBorder").BorderBrush is Microsoft.UI.Xaml.Media.SolidColorBrush { Color.A: > 0 };
     }
 
     private static double GetChevronAngle(TableViewGroupHeaderRow header)

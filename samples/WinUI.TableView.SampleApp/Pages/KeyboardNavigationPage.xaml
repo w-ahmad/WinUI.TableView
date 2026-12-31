@@ -16,14 +16,13 @@
     <Grid>
         <controls:SamplePresenter x:Name="presenter"
                                   Header="Keyboard Navigation"
-                                  Description="Everything the table does from the keyboard. Click a cell or Tab into the table, then try the keys listed on the right. The line under the table shows where focus is, and the buttons around it show when focus leaves.">
+                                  Description="Everything the table does from the keyboard. Click a cell or Tab into the table, then try the keys listed on the right. Turn on grouping to move onto group headers and close and open groups from the keyboard. The line under the table shows where focus is, and the buttons around it show when focus leaves.">
             <controls:SamplePresenter.Example>
                 <Grid RowSpacing="8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <Button x:Name="beforeButton"
@@ -31,6 +30,7 @@
                     <tv:TableView x:Name="tableView"
                                   Grid.Row="1"
                                   AutoGenerateColumns="False"
+                                  DefaultGroupState="Expanded"
                                   CurrentCellChanged="OnCurrentCellChanged"
                                   PreparingCellForEdit="OnPreparingCellForEdit"
                                   CellEditEnded="OnCellEditEnded">
@@ -98,6 +98,11 @@
                                   OffContent="False"
                                   IsOn="{Binding IsReadOnly, Mode=TwoWay, ElementName=tableView}"
                                   Toggled="OnOptionChanged" />
+                    <ToggleSwitch x:Name="groupToggle"
+                                  Header="Group by Department"
+                                  OnContent="True"
+                                  OffContent="False"
+                                  Toggled="OnGroupToggled" />
                     <ComboBox x:Name="tabNavigationModes"
                               Header="TabNavigation"
                               HorizontalAlignment="Stretch"
@@ -180,6 +185,10 @@ tableView.CurrentCellSlot = new TableViewCellSlot(1, 2);
 // to step through (IsReadOnly, or SelectionUnit="Row"). Ctrl+Tab always leaves.
 // TabNavigation="Cycle" wraps Tab from the last cell to the first, so only
 // Ctrl+Tab leaves the table.
+
+// In a grouped table the Up and Down keys stop on the group headers. On a header,
+// Space and Enter close or open the group, Left closes it and Right opens it.
+tableView.GroupDescriptions.Add(new GroupDescription(nameof(ExampleModel.Department)));
                 </x:String>
             </controls:SamplePresenter.CSharp>
             <controls:SamplePresenter.Substitutions>

@@ -728,7 +728,9 @@ public partial class TableViewCell : ContentControl
 
                 var focused = XamlRoot is { } root ? FocusManager.GetFocusedElement(root) : null;
 
-                // Focus that was moved out of the table since then is not taken back.
+                // Focus that was moved out of the table or to a group header since then is not taken back.
+                if (focused is TableViewGroupHeaderRow) return;
+
                 if (focused is null || ReferenceEquals(focused, focusedAtEnd) || TableView?.IsFocusWithin() is true)
                 {
                     Focus(FocusState.Pointer);

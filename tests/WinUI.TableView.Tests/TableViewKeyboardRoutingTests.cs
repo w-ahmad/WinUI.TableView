@@ -355,6 +355,166 @@ public class TableViewKeyboardRoutingTests
         Assert.AreSame(after, GetFocus(tableView), $"Ctrl+Tab: focus is on {DescribeFocus(tableView)}");
     }
 
+    [UITestMethod]
+    public async Task ArrowKeys_StopOnGroupHeaders()
+    {
+        var (tableView, _, _) = await CreateGroupedTableViewAsync();
+        tableView.MakeSelection(new TableViewCellSlot(1, 1), shiftKey: false);
+        await FocusCellAsync(tableView, new TableViewCellSlot(1, 1));
+
+        await PressAsync(tableView, VirtualKey.Down);
+        Assert.AreEqual("B", FocusedGroup(tableView), $"Down: focus is on {DescribeFocus(tableView)}");
+        Assert.IsNull(tableView.CurrentCellSlot);
+        var header = (TableViewGroupHeaderRow)GetFocus(tableView)!;
+        Assert.IsNotNull(GetFocusBorder(header)?.BorderBrush, "a focused header shows its border");
+        Assert.AreEqual(1, tableView.SelectedCells.Count, "moving onto a header keeps the selection");
+
+        await PressAsync(tableView, VirtualKey.Down);
+        Assert.AreEqual(new TableViewCellSlot(2, 1), tableView.CurrentCellSlot);
+        Assert.AreSame(tableView.GetCellFromSlot(new TableViewCellSlot(2, 1)), GetFocus(tableView), $"Down: focus is on {DescribeFocus(tableView)}");
+        Assert.IsNull(GetFocusBorder(header)?.BorderBrush, "the header's border goes with the focus");
+
+        await PressAsync(tableView, VirtualKey.Up);
+        Assert.AreEqual("B", FocusedGroup(tableView), $"Up: focus is on {DescribeFocus(tableView)}");
+
+        await PressAsync(tableView, VirtualKey.Up);
+        Assert.AreEqual(new TableViewCellSlot(1, 1), tableView.CurrentCellSlot);
+
+        await PressAsync(tableView, VirtualKey.Up);
+        await PressAsync(tableView, VirtualKey.Up);
+        Assert.AreEqual("A", FocusedGroup(tableView), $"Up from the first row: focus is on {DescribeFocus(tableView)}");
+    }
+
+    [UITestMethod]
+    public async Task ShiftArrowKeys_StepOverGroupHeaders()
+    {
+        var (tableView, _, _) = await CreateGroupedTableViewAsync();
+        tableView.MakeSelection(new TableViewCellSlot(1, 0), shiftKey: false);
+        await FocusCellAsync(tableView, new TableViewCellSlot(1, 0));
+
+        await PressAsync(tableView, VirtualKey.Down, VirtualKey.Shift);
+
+        Assert.AreEqual(new TableViewCellSlot(2, 0), tableView.CurrentCellSlot);
+        Assert.AreEqual(2, tableView.SelectedCells.Count);
+    }
+
+    [UITestMethod]
+    public async Task SpaceAndArrows_OnAGroupHeader_CloseAndOpenTheGroup()
+    {
+        var (tableView, _, _) = await CreateGroupedTableViewAsync();
+        await FocusCellAsync(tableView, new TableViewCellSlot(2, 0));
+        await PressAsync(tableView, VirtualKey.Up);
+        Assert.AreEqual("B", FocusedGroup(tableView), $"focus is on {DescribeFocus(tableView)}");
+
+        await PressAsync(tableView, VirtualKey.Space);
+        Assert.AreEqual(4, tableView.Items.Count, "Space should close the group");
+        Assert.AreEqual("B", FocusedGroup(tableView), $"Space: focus is on {DescribeFocus(tableView)}");
+
+        await PressAsync(tableView, VirtualKey.Space);
+        Assert.AreEqual(6, tableView.Items.Count, "Space should open the group");
+        Assert.AreEqual("B", FocusedGroup(tableView), $"Space: focus is on {DescribeFocus(tableView)}");
+
+        await PressAsync(tableView, VirtualKey.Left);
+        Assert.AreEqual(4, tableView.Items.Count, "Left should close the group");
+        Assert.AreEqual("B", FocusedGroup(tableView), $"Left: focus is on {DescribeFocus(tableView)}");
+
+        await PressAsync(tableView, VirtualKey.Down);
+        Assert.AreEqual("C", FocusedGroup(tableView), $"Down from a closed group: focus is on {DescribeFocus(tableView)}");
+
+        await PressAsync(tableView, VirtualKey.Up);
+        await PressAsync(tableView, VirtualKey.Right);
+        Assert.AreEqual(6, tableView.Items.Count, "Right should open the group");
+        Assert.AreEqual("B", FocusedGroup(tableView), $"Right: focus is on {DescribeFocus(tableView)}");
+
+        await PressAsync(tableView, VirtualKey.Down);
+        Assert.AreEqual(new TableViewCellSlot(2, 0), tableView.CurrentCellSlot);
+    }
+
+    [UITestMethod]
+    public async Task ArrowKeys_WithEveryGroupClosed_MoveFromHeaderToHeader()
+    {
+        var (tableView, before, _) = await CreateGroupedTableViewAsync(tableView => tableView.DefaultGroupState = TableViewGroupState.Collapsed);
+        RequireFocus(before.Focus(FocusState.Programmatic));
+
+        await PressAsync(tableView, VirtualKey.Tab);
+        Assert.AreEqual("A", FocusedGroup(tableView), $"Tab: focus is on {DescribeFocus(tableView)}");
+
+        await PressAsync(tableView, VirtualKey.Down);
+        await PressAsync(tableView, VirtualKey.Down);
+        Assert.AreEqual("C", FocusedGroup(tableView), $"Down: focus is on {DescribeFocus(tableView)}");
+
+        await PressAsync(tableView, VirtualKey.Up);
+        Assert.AreEqual("B", FocusedGroup(tableView), $"Up: focus is on {DescribeFocus(tableView)}");
+    }
+
+    [UITestMethod]
+    public async Task Tab_OnAGroupHeader_LeavesTheTable()
+    {
+        var (tableView, before, after) = await CreateGroupedTableViewAsync();
+        await FocusCellAsync(tableView, new TableViewCellSlot(0, 0));
+        await PressAsync(tableView, VirtualKey.Up);
+        Assert.AreEqual("A", FocusedGroup(tableView), $"focus is on {DescribeFocus(tableView)}");
+
+        await PressAsync(tableView, VirtualKey.Tab);
+        Assert.AreSame(after, GetFocus(tableView), $"Tab: focus is on {DescribeFocus(tableView)}");
+
+        RequireFocus(tableView.GroupHeaderRows.First(x => Equals(x.GroupInfo!.Key, "A")).Focus(FocusState.Programmatic));
+
+        await PressAsync(tableView, VirtualKey.Tab, VirtualKey.Shift);
+        Assert.AreSame(before, GetFocus(tableView), $"Shift+Tab: focus is on {DescribeFocus(tableView)}");
+    }
+
+    [UITestMethod]
+    public async Task ClickingTheExpandButton_KeepsFocusOnTheGroupHeader()
+    {
+        var (tableView, _, _) = await CreateGroupedTableViewAsync();
+        var header = tableView.GroupHeaderRows.First(x => Equals(x.GroupInfo!.Key, "B"));
+        var button = header.FindDescendants().OfType<Button>().First(x => x.Name is "ExpandCollapseButton");
+
+        new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(button).Invoke();
+        await SettleAsync(tableView);
+
+        Assert.AreEqual(4, tableView.Items.Count);
+        Assert.AreEqual("B", FocusedGroup(tableView), $"focus is on {DescribeFocus(tableView)}");
+    }
+
+    [UITestMethod]
+    public async Task ArrowKeys_InAReadOnlyRowSelectionTable_ShowTheFocusedRowsBorder()
+    {
+        var (tableView, _, _) = await CreateTableViewBetweenButtonsAsync(tableView =>
+        {
+            tableView.IsReadOnly = true;
+            tableView.SelectionUnit = TableViewSelectionUnit.Row;
+        });
+
+        tableView.MakeSelection(new TableViewCellSlot(0, 0), shiftKey: false);
+        await SettleAsync(tableView);
+        RequireFocus(tableView.GetCellFromSlot(new TableViewCellSlot(0, 0))!.Focus(FocusState.Programmatic));
+
+        await PressAsync(tableView, VirtualKey.Down);
+        Assert.AreEqual(1, tableView.SelectedIndex);
+        Assert.IsTrue(HasFocusBorder(tableView, 1), $"Down: focus is on {DescribeFocus(tableView)}");
+
+        await PressAsync(tableView, VirtualKey.Down);
+        Assert.IsFalse(HasFocusBorder(tableView, 1));
+        Assert.IsTrue(HasFocusBorder(tableView, 2), $"Down: focus is on {DescribeFocus(tableView)}");
+    }
+
+    private static bool HasFocusBorder(TableView tableView, int row)
+    {
+        return GetFocusBorder(tableView.Rows.First(x => x.Index == row)) is { Visibility: Visibility.Visible };
+    }
+
+    private static Border? GetFocusBorder(DependencyObject owner)
+    {
+        return owner.FindDescendants().OfType<Border>().FirstOrDefault(x => x.Name is "FocusBorder");
+    }
+
+    private static object? FocusedGroup(TableView tableView)
+    {
+        return (GetFocus(tableView) as TableViewGroupHeaderRow)?.GroupInfo?.Key;
+    }
+
     private static object? GetFocus(TableView tableView)
     {
         return Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(tableView.XamlRoot);
@@ -371,6 +531,7 @@ public class TableViewKeyboardRoutingTests
         return GetFocus(tableView) switch
         {
             TableViewCell cell => $"cell {cell.Slot}",
+            TableViewGroupHeaderRow header => $"group header {header.GroupInfo?.Key}",
             Button button => $"button {button.Content}",
             null => "nothing",
             var element => element.GetType().Name
@@ -493,6 +654,23 @@ public class TableViewKeyboardRoutingTests
         await WaitForLayoutAsync(tableView);
 
         return tableView;
+    }
+
+    /// <summary>
+    /// Groups A, B and C of two rows each: [A, 0, 1, B, 2, 3, C, 4, 5].
+    /// </summary>
+    private Task<(TableView TableView, Button Before, Button After)> CreateGroupedTableViewAsync(Action<TableView>? configure = null)
+    {
+        return CreateTableViewBetweenButtonsAsync(tableView =>
+        {
+            tableView.Height = 450;
+            tableView.SelectionUnit = TableViewSelectionUnit.Cell;
+            tableView.DefaultGroupState = TableViewGroupState.Expanded;
+            tableView.ItemsSource = new ObservableCollection<HostItem>(
+                Enumerable.Range(0, 6).Select(i => new HostItem { Id = i, Name = $"Item {i}", Category = ((char)('A' + (i / 2))).ToString() }));
+            configure?.Invoke(tableView);
+            tableView.GroupDescriptions.Add(new GroupDescription(nameof(HostItem.Category)));
+        });
     }
 
     private async Task<(TableView TableView, Button Before, Button After)> CreateTableViewBetweenButtonsAsync(Action<TableView>? configure = null)

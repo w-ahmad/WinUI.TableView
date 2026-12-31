@@ -35,6 +35,11 @@ public partial class TableViewRow : ContentControl
     private bool _ensureCells = true;
     private bool _isPointerOver;
     private bool _isPressed;
+    private Border? _focusBorder;
+
+    [ThreadStatic]
+    private static ResourceDictionary? t_layerResources;
+
     private bool _animateSelection = true;
     private bool _isApplyingSelection;
     private Brush? _cellPresenterBackground;
@@ -310,6 +315,56 @@ public partial class TableViewRow : ContentControl
         ApplyRowHeights();
 
         UpdateVisualStates(useTransitions: false);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnGotFocus(RoutedEventArgs e)
+    {
+        base.OnGotFocus(e);
+
+        // Keyboard focus on the row, its header or one of its cells, with no current cell to show where it is.
+        SetFocusBorder(e.OriginalSource is TableViewRow or TableViewRowHeader or TableViewCell
+            && e.OriginalSource is Control { FocusState: FocusState.Keyboard }
+            && TableView?.CurrentCellSlot is null);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnLostFocus(RoutedEventArgs e)
+    {
+        base.OnLostFocus(e);
+
+        SetFocusBorder(false);
+    }
+
+    /// <summary>
+    /// Shows or hides the border the row draws around itself while it holds keyboard focus.
+    /// </summary>
+    /// <remarks>
+    /// The border is added the first time a row needs it, so only the rows that were navigated to have one.
+    /// </remarks>
+    internal void SetFocusBorder(bool isVisible)
+    {
+        if (_focusBorder is null)
+        {
+            if (!isVisible || GetTemplateChild("ContentBorder") is not Grid root)
+            {
+                return;
+            }
+
+            _focusBorder = new Border { Name = "FocusBorder", Style = GetLayerStyle("TableViewRowFocusLayerStyle") };
+            Grid.SetRowSpan(_focusBorder, 2);
+            root.Children.Add(_focusBorder);
+        }
+
+        _focusBorder.Visibility = isVisible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // Loaded once per UI thread, since a style belongs to the thread that loaded it.
+    private static Style? GetLayerStyle(string key)
+    {
+        t_layerResources ??= new ResourceDictionary { Source = new Uri("ms-appx:///WinUI.TableView/Themes/TableViewRowLayers.xaml") };
+
+        return t_layerResources[key] as Style;
     }
 
     /// <inheritdoc/>

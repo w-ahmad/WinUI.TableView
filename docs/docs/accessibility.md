@@ -129,6 +129,20 @@ Uses `AutomationProperties.Name` if set on the `TableViewRowHeader`, otherwise d
 | **Ctrl+Shift+A** | Deselect all |
 | **Ctrl+C** | Copy to clipboard |
 
+In a grouped table, the **Up** and **Down** arrow keys stop on each group header on their way between rows. A header takes keyboard focus like a row, but is never selected, and **Shift** with an arrow key extends the selection across it without stopping. Clicking a header or its expand/collapse button also gives it focus, but the focus border shows only for keyboard focus. While a group header has focus:
+
+| Key | Action |
+|---|---|
+| **Space** / **Enter** | Collapse or expand the group |
+| **Left** | Collapse the group; on a collapsed nested group, move to its parent group's header |
+| **Right** | Expand the group |
+| **Up** / **Down** | Move to the row or group header above / below |
+| **Page Up** / **Page Down** | Move by one page |
+| **Ctrl+Up** / **Ctrl+Down**, **Ctrl+Home** / **Ctrl+End** | Move to the first / last row |
+| **Tab** / **Shift+Tab** | Move focus out of the table |
+
+**Left** and **Right** are swapped when `FlowDirection` is `RightToLeft`. The expand/collapse button in a header is not a tab stop of its own; the header is.
+
 **Tab** steps through cells only when there are cells to step through: the table is editable and `SelectionUnit` is not `Row`, or a cell is being edited. Otherwise, for example in a read-only table or one that selects whole rows, **Tab** and **Shift+Tab** move focus straight to the next or previous control, so keyboard focus is never held inside the table. The same happens when focus is in the table but not on the current cell, for example on a control in another cell.
 
 This relies on the default `TabNavigation="Once"`. `Local` behaves the same way. Setting `TabNavigation="Cycle"` on the `TableView` keeps focus inside the table: **Tab** on the last cell moves to the first cell, **Shift+Tab** on the first cell moves to the last, so **Tab** alone never leaves it. **Ctrl+Tab** and **Ctrl+Shift+Tab** still move focus to the control after or before the table.

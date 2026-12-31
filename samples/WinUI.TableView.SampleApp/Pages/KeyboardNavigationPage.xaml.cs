@@ -51,6 +51,10 @@ public sealed partial class KeyboardNavigationPage : Page
                 new("Space", "Select or deselect the current cell or row"),
                 new("Ctrl + A", "Select all"),
                 new("Ctrl + Shift + A", "Deselect all")),
+            new("Group headers",
+                new("Up / Down", "Stop on the group header between two rows"),
+                new("Space / Enter", "Close or open the group"),
+                new("Left / Right", "Close / open the group")),
             new("Edit",
                 new("F2", "Edit the current cell"),
                 new("Enter", "Commit and edit the cell below"),
@@ -90,6 +94,11 @@ public sealed partial class KeyboardNavigationPage : Page
         if (ReferenceEquals(element, beforeButton) || ReferenceEquals(element, afterButton))
         {
             return $"\"{((Button)element!).Content}\" button";
+        }
+
+        if (element is TableViewGroupHeaderRow header)
+        {
+            return $"group header \"{header.GroupInfo?.Key}\"";
         }
 
         var isEditor = element is not (null or TableViewCell or TableViewRow);
@@ -142,6 +151,16 @@ public sealed partial class KeyboardNavigationPage : Page
         {
             tableView.TabNavigation = mode;
             UpdateTabTip();
+        }
+    }
+
+    private void OnGroupToggled(object sender, RoutedEventArgs e)
+    {
+        tableView.UngroupAll();
+
+        if (groupToggle.IsOn)
+        {
+            tableView.GroupDescriptions.Add(new GroupDescription(nameof(ExampleModel.Department)));
         }
     }
 

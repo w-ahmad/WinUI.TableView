@@ -286,6 +286,7 @@ public partial class TableView
         repeater.ElementClearing += OnRowElementClearing;
         repeater.ElementIndexChanged += OnRowElementIndexChanged;
         repeater.LayoutUpdated += OnRowsRepeaterLayoutUpdated;
+        repeater.GettingFocus += OnRowsHostGettingFocus;
 
         UpdateRowsMinWidth();
     }
@@ -386,6 +387,7 @@ public partial class TableView
         DetachTouchPan(_rowsRepeater);
 #endif
         _rowsRepeater.LayoutUpdated -= OnRowsRepeaterLayoutUpdated;
+        _rowsRepeater.GettingFocus -= OnRowsHostGettingFocus;
         _rowsRepeater.ElementClearing -= OnRowElementClearing;
         _rowsRepeater.ElementIndexChanged -= OnRowElementIndexChanged;
         _rowsRepeater.ItemsSource = null;
@@ -469,6 +471,7 @@ public partial class TableView
         EndEditOfReleasedRow(row);
 
         _rows.Remove(row);
+        row.SetFocusBorder(false);
         row.IsAttached = false;
         row.VisualIndex = -1;
         row.Index = -1;

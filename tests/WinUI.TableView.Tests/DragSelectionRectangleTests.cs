@@ -160,6 +160,51 @@ public class DragSelectionRectangleTests
         await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tv);
     }
 
+    [UITestMethod]
+    public async Task DragOverARowHeader_MakesItsRowTheCurrentRow()
+    {
+        var tv = await CreateAndLoadTableView(ListViewSelectionMode.Extended);
+        await TableViewRowHostTestHelpers.WaitForLayoutAsync(tv);
+        var top = tv.Rows.First(x => x.Index == 5).TransformToVisual(tv.Rows.First(x => x.Index == 0)).TransformPoint(default).Y;
+        tv.LastSelectionUnit = TableViewSelectionUnit.Row;
+        tv.CurrentRowIndex = 3;
+
+        tv.StartDragSelection(new Point(2, top + 4));
+        tv.EndDragSelection();
+
+        Assert.AreEqual(5, tv.CurrentRowIndex, "the arrow keys should carry on from the row that was pressed");
+
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tv);
+    }
+
+    [UITestMethod]
+    public async Task EndDragSelection_OverARowHeader_CanBeReentered()
+    {
+        var tv = await CreateAndLoadTableView(ListViewSelectionMode.Extended);
+        await TableViewRowHostTestHelpers.WaitForLayoutAsync(tv);
+        var top = tv.Rows.First(x => x.Index == 5).TransformToVisual(tv.Rows.First(x => x.Index == 0)).TransformPoint(default).Y;
+        tv.LastSelectionUnit = TableViewSelectionUnit.Row;
+        tv.CurrentRowIndex = 3;
+        tv.StartDragSelection(new Point(2, top + 4));
+        tv.UpdateDragRectangleVisual(new Point(2, top + 6));
+
+        // Stands in for the PointerCaptureLost that releasing the pointer raises.
+        var reentered = false;
+        GetDragRectangle(tv).RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) =>
+        {
+            reentered = true;
+            tv.EndDragSelection();
+        });
+
+        tv.EndDragSelection();
+
+        Assert.IsTrue(reentered);
+        Assert.IsFalse(tv.IsDragSelecting);
+        Assert.AreEqual(5, tv.CurrentRowIndex);
+
+        await UnitTestApp.Current.MainWindow.UnloadTestContentAsync(tv);
+    }
+
     private static async Task<TableView> CreateAndLoadTableView(ListViewSelectionMode selectionMode = ListViewSelectionMode.Extended)
     {
         var tv = CreateTableView(selectionMode);

@@ -29,6 +29,8 @@ namespace WinUI.TableView;
 [TemplateVisualState(Name = VisualStates.StateCollapsed, GroupName = VisualStates.GroupExpandCollapse)]
 [TemplateVisualState(Name = VisualStates.StateUnpinned, GroupName = VisualStates.GroupPin)]
 [TemplateVisualState(Name = VisualStates.StatePinned, GroupName = VisualStates.GroupPin)]
+[TemplateVisualState(Name = VisualStates.StateUnfocused, GroupName = VisualStates.GroupFocus)]
+[TemplateVisualState(Name = VisualStates.StateFocused, GroupName = VisualStates.GroupFocus)]
 public partial class TableViewGroupHeaderRow : ContentControl
 {
     /// <summary>
@@ -42,6 +44,7 @@ public partial class TableViewGroupHeaderRow : ContentControl
     private Border? _h_gridLine;
     private FrameworkElement? _h_gridLineSpace;
     private bool _isPinned;
+    private bool _isTakingFocus;
 
     /// <summary>
     /// Initializes a new instance of the TableViewGroupHeaderRow class.
@@ -49,6 +52,7 @@ public partial class TableViewGroupHeaderRow : ContentControl
     public TableViewGroupHeaderRow()
     {
         DefaultStyleKey = typeof(TableViewGroupHeaderRow);
+        GettingFocus += OnGettingFocus;
     }
 
     /// <summary>
@@ -84,6 +88,7 @@ public partial class TableViewGroupHeaderRow : ContentControl
             if (_isPinned != value)
             {
                 _isPinned = value;
+                IsTabStop = !value; // keyboard users reach the header in the rows
                 VisualStates.GoToState(this, false, value ? VisualStates.StatePinned : VisualStates.StateUnpinned);
             }
         }
@@ -139,6 +144,13 @@ public partial class TableViewGroupHeaderRow : ContentControl
         UpdateExpandCollapseButtonVisibility();
         UpdateGroupVisuals(useTransitions: false);
         VisualStates.GoToState(this, false, _isPinned ? VisualStates.StatePinned : VisualStates.StateUnpinned);
+        UpdateFocusVisual();
+    }
+
+    private void UpdateFocusVisual()
+    {
+        var isFocused = !IsPinned && FocusState is FocusState.Keyboard;
+        VisualStates.GoToState(this, false, isFocused ? VisualStates.StateFocused : VisualStates.StateUnfocused);
     }
 
     /// <inheritdoc/>
@@ -152,9 +164,73 @@ public partial class TableViewGroupHeaderRow : ContentControl
     {
         base.OnPointerPressed(e);
 
+        FocusFromPress();
+
         // A header is not a data row: pressing it must not start a row selection or a drag rectangle, which is
         // what the table does with a press that reaches it unhandled.
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// Takes focus for a press on the header, unless a cell edit refuses to end.
+    /// </summary>
+    internal void FocusFromPress()
+    {
+        if (!IsPinned && TableView?.TryLeaveEditor(this) is not false)
+        {
+            TakeFocus(FocusState.Pointer);
+        }
+    }
+
+    /// <summary>
+    /// Gives focus to the header, or changes how it is focused when it has focus already.
+    /// </summary>
+    internal void TakeFocus(FocusState focusState)
+    {
+        _isTakingFocus = true;
+
+        try
+        {
+            Focus(focusState);
+        }
+        finally
+        {
+            _isTakingFocus = false;
+        }
+
+        UpdateFocusVisual();
+    }
+
+    // The scroll viewer takes focus on a press in its empty area and passes it to the first header.
+    private static void OnGettingFocus(UIElement sender, GettingFocusEventArgs e)
+    {
+        if (sender is TableViewGroupHeaderRow { _isTakingFocus: false }
+            && ReferenceEquals(e.NewFocusedElement, sender)
+            && e.FocusState is FocusState.Pointer)
+        {
+            e.TryCancel();
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnGotFocus(RoutedEventArgs e)
+    {
+        base.OnGotFocus(e);
+
+        if (ReferenceEquals(e.OriginalSource, this) && !IsPinned)
+        {
+            TableView?.OnGroupHeaderGotFocus();
+        }
+
+        UpdateFocusVisual();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnLostFocus(RoutedEventArgs e)
+    {
+        base.OnLostFocus(e);
+
+        UpdateFocusVisual();
     }
 
 #if WINDOWS
@@ -249,8 +325,6 @@ public partial class TableViewGroupHeaderRow : ContentControl
         var showButton = TableView?.ShowGroupExpandCollapseButton != false;
         _expandCollapseButton.Opacity = showButton ? 1 : 0;
         _expandCollapseButton.IsHitTestVisible = showButton;
-        // The sticky header is a copy drawn over the rows; keyboard users reach the header in the rows.
-        _expandCollapseButton.IsTabStop = showButton && !IsPinned;
     }
 
     /// <summary>
@@ -260,9 +334,19 @@ public partial class TableViewGroupHeaderRow : ContentControl
     {
         if (GroupInfo is { } groupInfo)
         {
-            // The owning CollectionView rebuilds the view in response, which replaces this header's content.
+            // The owning CollectionView rebuilds the view in response, which replaces this header's content
+            // and can hand the group to another header; focus follows the group.
             var wasExpanded = groupInfo.IsExpanded;
-            groupInfo.IsExpanded = !wasExpanded;
+            var focusState = IsPinned ? FocusState.Unfocused : FocusState;
+
+            if (TableView is { } tableView)
+            {
+                tableView.ToggleGroup(groupInfo, focusState);
+            }
+            else
+            {
+                groupInfo.IsExpanded = !wasExpanded;
+            }
 #if WINDOWS
             if (AutomationPeer.ListenerExists(AutomationEvents.PropertyChanged) && FrameworkElementAutomationPeer.FromElement(this) is { } peer)
             {
@@ -280,6 +364,11 @@ public partial class TableViewGroupHeaderRow : ContentControl
     /// </summary>
     private void OnExpandCollapseButtonClick(object sender, RoutedEventArgs e)
     {
+        if (!IsPinned)
+        {
+            TakeFocus(FocusState.Pointer);
+        }
+
         ToggleExpanded();
     }
 
@@ -290,6 +379,7 @@ public partial class TableViewGroupHeaderRow : ContentControl
 
         UpdateGroupVisuals(useTransitions: false);
         UpdateExpandCollapseButtonVisibility();
+        UpdateFocusVisual();
     }
 
     /// <summary>

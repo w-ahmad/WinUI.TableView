@@ -922,6 +922,14 @@ internal partial class CollectionView : ICollectionView, ISupportIncrementalLoad
         return null;
     }
 
+    /// <summary>
+    /// Returns the group at a path as currently built, or null.
+    /// </summary>
+    internal TableViewGroupInfo? FindGroupInfo(object[] path)
+    {
+        return FindGroup(path)?.GroupInfo;
+    }
+
     private CollectionViewGroup? FindGroup(object[] path)
     {
         if (CollectionGroups is { } groups)
