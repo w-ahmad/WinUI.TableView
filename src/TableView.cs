@@ -77,6 +77,7 @@ public partial class TableView : Control
     private readonly List<TableViewCell> _resizingPreviewCells = [];
     private readonly List<TableViewCell> _resizingDownstreamCells = [];
     private readonly List<(Panel Panel, TranslateTransform Shift)> _resizingScrollableShifts = [];
+    private bool _isProcessingKey;
     private readonly ObservableCollection<GroupStyle> _groupStyle = [];
 #if !WINDOWS
     // Uno leaves the pressed row/cell stuck in their pointer states after a drag, so the drag start elements are
@@ -471,7 +472,24 @@ public partial class TableView : Control
             return;
         }
 
-        HandleNavigations(e, shiftKey, ctrlKey);
+        _isProcessingKey = true;
+
+        try
+        {
+            if (e.OriginalSource is TableViewGroupHeaderRow { IsPinned: false } header
+                && ReferenceEquals(header.TableView, this)
+                && ProcessGroupHeaderKey(header, e.Key, shiftKey, ctrlKey))
+            {
+                e.Handled = true;
+                return;
+            }
+
+            HandleNavigations(e, shiftKey, ctrlKey);
+        }
+        finally
+        {
+            _isProcessingKey = false;
+        }
     }
 
 #if WINDOWS
@@ -650,6 +668,12 @@ public partial class TableView : Control
         pressedElement ??= this; // If not, default to the TableView itself
         BeginPointerSelection(pressedElement);
 
+        // The arrow keys carry on from a pressed row.
+        if (LastSelectionUnit is TableViewSelectionUnit.Row && SelectionStartRowIndex is { } pressedRow)
+        {
+            CurrentRowIndex = pressedRow;
+        }
+
         if (SelectionMode is ListViewSelectionMode.Single)
         {
             SelectPressed(false);
@@ -657,7 +681,7 @@ public partial class TableView : Control
             return true;
         }
 
-        pressedElement.Focus(FocusState.Programmatic);
+        FocusFromPress(pressedElement);
 
         // A press on a selected row takes it out of the selection instead of starting a drag from it.
         if (LastSelectionUnit is TableViewSelectionUnit.Row && DeselectRowOnPress(SelectionStartRowIndex, ctrlKey))
@@ -703,6 +727,25 @@ public partial class TableView : Control
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Gives focus to the pressed element. The table itself passes focus on to what is inside it, which for a press
+    /// on its empty area must not be a group header.
+    /// </summary>
+    internal void FocusFromPress(UIElement pressedElement)
+    {
+        if (pressedElement != this || _visualRows is not { HasGroups: true } visualRows)
+        {
+            pressedElement.Focus(FocusState.Programmatic);
+        }
+        else if (!this.IsFocusWithin()
+            && visualRows.FindItemIndexAtOrAfter(Math.Max(0, RealizedRows.FindAtOffset(RowsViewportTop, out _))) is >= 0 and var row
+            && RealizedRows.TryGetBounds(visualRows.GetVisualIndex(row), out var top, out var height)
+            && top + height <= RowsViewportTop + (_scrollViewer?.ViewportHeight ?? 0d))
+        {
+            (ContainerFromIndex(row) as Control)?.Focus(FocusState.Programmatic);
+        }
     }
 
     internal void BeginPointerSelection(UIElement pressedElement)
@@ -1174,6 +1217,14 @@ public partial class TableView : Control
             }
             else
             {
+                // Extending a selection steps over the headers.
+                if (!shiftKey && !ctrlKey && TryMoveToAdjacentGroupHeader(row, e.Key is VirtualKey.Down))
+                {
+                    _groupHeaderColumn = column;
+                    e.Handled = true;
+                    return;
+                }
+
                 row = e.Key == VirtualKey.Up ? ctrlKey ? 0 : row - 1 : ctrlKey ? Items.Count - 1 : row + 1;
             }
 
@@ -2689,13 +2740,16 @@ public partial class TableView : Control
         {
             var hadFocus = _hadFocusBeforeSelection ?? this.IsFocusWithin();
 
+            // A row moved onto from the keyboard shows where focus is.
+            var focusState = _isProcessingKey ? FocusState.Keyboard : FocusState.Programmatic;
+
             DispatcherQueue.TryEnqueue(async () =>
             {
                 var row = await ScrollRowIntoView(slot.Row);
 
                 if (!hadFocus || this.IsFocusWithin())
                 {
-                    row?.Focus(FocusState.Programmatic);
+                    row?.Focus(focusState);
                 }
             });
         }
@@ -2849,8 +2903,10 @@ public partial class TableView : Control
         {
             var cell = await ScrollCellIntoView(newSlot.Value);
 
-            // Focus that was moved out of the table in the meantime is not taken back.
-            var skipFocus = hadFocus && !this.IsFocusWithin();
+            // Focus that was moved out of the table in the meantime is not taken back, nor is it given to a
+            // cell that is no longer the current one.
+            var skipFocus = (hadFocus && !this.IsFocusWithin()) || CurrentCellSlot != newSlot;
+            cell?.Row?.SetFocusBorder(false);
             cell?.ApplyCurrentCellState(skipFocus);
 
             if (!skipFocus)
@@ -3223,9 +3279,12 @@ public partial class TableView : Control
     /// <summary>
     /// Ends drag selection tracking, auto-scroll, and hides the drag rectangle if visible.
     /// </summary>
-    internal async void EndDragSelection()
+    internal void EndDragSelection()
     {
-        if (!IsDragSelecting || _lastDragCanvasPoint is null) return;
+        if (!IsDragSelecting || _lastDragCanvasPoint is not { } endPoint) return;
+
+        // Releasing the pointer raises PointerCaptureLost, which calls this again.
+        _lastDragCanvasPoint = null;
 
         StopAutoScroll();
 
@@ -3236,12 +3295,17 @@ public partial class TableView : Control
         _scrollViewer?.ViewChanged -= OnScrollViewerViewChangedDuringDrag;
         _dragRectangle?.Visibility = Visibility.Collapsed;
 
-        var slot = GetSlotAtCanvasPoint(_lastDragCanvasPoint);
+        var slot = GetSlotAtCanvasPoint(endPoint);
         SetCurrentCell(slot);
+
+        // A drag over the row headers ends on a row, not on a cell.
+        if (slot is null && LastSelectionUnit is TableViewSelectionUnit.Row && GetRowIndexAtCanvasPoint(endPoint) is { } lastRow)
+        {
+            CurrentRowIndex = lastRow;
+        }
 
         IsDragSelecting = false;
         _dragStartPoint = null;
-        _lastDragCanvasPoint = null;
         SelectionStartCellSlot = null;
 
 #if !WINDOWS
@@ -3335,9 +3399,10 @@ public partial class TableView : Control
 
     /// <summary>
     /// Scrolls the row or group header at a visual index into view, to the top of the viewport when
-    /// <paramref name="alignToTop"/> is set and by the shortest distance otherwise.
+    /// <paramref name="alignToTop"/> is set and by the shortest distance otherwise. <paramref name="topSpace"/> is
+    /// the space left above it, which is that of a sticky group header by default.
     /// </summary>
-    internal async Task<UIElement?> ScrollVisualRowIntoView(int visualIndex, bool alignToTop)
+    internal async Task<UIElement?> ScrollVisualRowIntoView(int visualIndex, bool alignToTop, double? topSpace = null)
     {
         // The repeater has no items while the table is unloaded, and cannot realize a row then.
         if (_scrollViewer is null || !IsRowsHostActive || visualIndex < 0 || visualIndex >= (_visualRows?.Count ?? _collectionView.Count))
@@ -3347,9 +3412,9 @@ public partial class TableView : Control
 
         // A sticky group header covers the top of the viewport, so a row brought in from above has to stop just
         // below it rather than underneath it.
-        var topInset = AreStickyGroupHeadersActive && FindGroupHeaderAtOrBefore(visualIndex) is >= 0 and var header && header != visualIndex
+        var topInset = topSpace ?? (AreStickyGroupHeadersActive && FindGroupHeaderAtOrBefore(visualIndex) is >= 0 and var header && header != visualIndex
             ? GetStickyGroupHeaderHeight(header)
-            : 0d;
+            : 0d);
 
         if (RealizedRows.Get(visualIndex) is { } realizedRow && RealizedRows.TryGetBounds(visualIndex, out var rowTop, out var rowHeight))
         {

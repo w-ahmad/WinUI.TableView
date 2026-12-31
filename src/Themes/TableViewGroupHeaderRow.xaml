@@ -30,8 +30,8 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="MinHeight" Value="{ThemeResource TableViewGroupHeaderRowMinHeight}" />
-        <Setter Property="IsTabStop" Value="False" />
-        <Setter Property="UseSystemFocusVisuals" Value="{StaticResource UseSystemFocusVisuals}" />
+        <Setter Property="IsTabStop" Value="True" />
+        <Setter Property="UseSystemFocusVisuals" Value="False" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="local:TableViewGroupHeaderRow">
@@ -55,6 +55,15 @@
                                     <VisualState.Setters>
                                         <Setter Target="PinnedBackground.Background"
                                                 Value="{ThemeResource TableViewGroupHeaderRowPinnedBackground}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="FocusStates">
+                                <VisualState x:Name="Unfocused" />
+                                <VisualState x:Name="Focused">
+                                    <VisualState.Setters>
+                                        <Setter Target="FocusBorder.BorderBrush"
+                                                Value="{ThemeResource TableViewGroupHeaderRowFocusBorderBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
@@ -86,6 +95,7 @@
                                     Margin="{ThemeResource TableViewGroupHeaderRowExpanderMargin}"
                                     MinWidth="24"
                                     MinHeight="24"
+                                    IsTabStop="False"
                                     VerticalAlignment="Center">
                                 <FontIcon x:Name="ExpandCollapseIcon"
                                           FontSize="12"
@@ -118,6 +128,13 @@
                                     Grid.RowSpan="2"
                                     Grid.ColumnSpan="3"
                                     IsHitTestVisible="False" />
+
+                            <Border x:Name="FocusBorder"
+                                    Grid.RowSpan="2"
+                                    Grid.ColumnSpan="3"
+                                    IsHitTestVisible="False"
+                                    BorderThickness="{ThemeResource TableViewGroupHeaderRowFocusBorderThickness}"
+                                    CornerRadius="{ThemeResource TableViewGroupHeaderRowFocusBorderCornerRadius}" />
                         </Grid>
                     </Border>
                 </ControlTemplate>
