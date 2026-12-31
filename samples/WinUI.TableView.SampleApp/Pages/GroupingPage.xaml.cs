@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
+using Microsoft.UI.Xaml.Input;
 
 namespace WinUI.TableView.SampleApp.Pages;
 
@@ -9,6 +10,23 @@ public sealed partial class GroupingPage : Page
     public GroupingPage()
     {
         InitializeComponent();
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        FocusManager.GotFocus += OnFocusChanged;
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        FocusManager.GotFocus -= OnFocusChanged;
+    }
+
+    private void OnFocusChanged(object? sender, FocusManagerGotFocusEventArgs e)
+    {
+        focusedGroupText.Text = e.NewFocusedElement is TableViewGroupHeaderRow { GroupInfo: { } group }
+            ? $"{group.Key} ({group.Count} rows)"
+            : "none";
     }
 
     private void OnDataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
