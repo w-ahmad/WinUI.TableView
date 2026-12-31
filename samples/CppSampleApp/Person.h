@@ -39,6 +39,7 @@ namespace winrt::CppSampleApp::implementation
         void Notes(hstring const& value) { Set(m_notes, value, L"Notes"); }
 
         hstring Email() const;
+        Windows::Foundation::Collections::IObservableVector<Windows::Foundation::IInspectable> Reports();
         Windows::Foundation::Uri Website() const;
 
         event_token PropertyChanged(Microsoft::UI::Xaml::Data::PropertyChangedEventHandler const& handler) { return m_changed.add(handler); }
@@ -64,6 +65,7 @@ namespace winrt::CppSampleApp::implementation
         bool m_isRemote{ false };
         double m_salary{ 0 };
         hstring m_notes;
+        Windows::Foundation::Collections::IObservableVector<Windows::Foundation::IInspectable> m_reports{ nullptr };
         event<Microsoft::UI::Xaml::Data::PropertyChangedEventHandler> m_changed;
     };
 }

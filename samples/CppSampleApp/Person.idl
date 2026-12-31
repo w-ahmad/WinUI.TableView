@@ -17,5 +17,8 @@ namespace CppSampleApp
         String Notes;
         Windows.Foundation.Uri Website{ get; };
         String Email{ get; };
+
+        // The people who report to this one, which the table shows as the children of the row.
+        Windows.Foundation.Collections.IObservableVector<Object> Reports{ get; };
     }
 }

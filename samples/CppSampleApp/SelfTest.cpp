@@ -443,6 +443,87 @@ namespace winrt::CppSampleApp::implementation
 
             co_await settle();
 
+            // A tree: a function returns the children of a row, and the table follows their vector while the row is expanded.
+            {
+                auto lead = people.GetAt(0).as<CppSampleApp::Person>();
+                auto first = make<Person>(L"Report1", 31, L"Design", true);
+                auto second = make<Person>(L"Report2", 32, L"Design", true);
+                auto nested = make<Person>(L"Nested", 21, L"Design", true);
+                lead.Reports().Append(first);
+                lead.Reports().Append(second);
+                first.Reports().Append(nested);
+
+                int expanding = 0;
+                int expanded = 0;
+                int collapsed = 0;
+                bool cancelExpanding = false;
+                std::wstring expandedName;
+                auto expandingToken = table.RowExpanding([&](IInspectable const&, tv::TableViewRowExpansionChangingEventArgs const& e)
+                {
+                    expanding++;
+                    e.Cancel(cancelExpanding);
+                });
+                auto expandedToken = table.RowExpanded([&](IInspectable const&, tv::TableViewRowExpansionChangedEventArgs const& e)
+                {
+                    expanded++;
+                    expandedName = NameOf(e.Item());
+                });
+                auto collapsedToken = table.RowCollapsed([&](IInspectable const&, tv::TableViewRowExpansionChangedEventArgs const&) { collapsed++; });
+                auto size = [&] { return std::to_wstring(table.Items().Size()); };
+
+                table.ChildrenSelector([](IInspectable const& item) { return item.as<CppSampleApp::Person>().Reports(); });
+                co_await settle();
+                report.Check(table.IsHierarchical() && table.Items().Size() == rows, L"a children selector makes the table a tree", size());
+                report.Check(table.HasChildItems(lead) && !table.HasChildItems(people.GetAt(1)), L"a row with children is told from one without");
+                report.Check(table.GetItemLevel(lead) == 0 && !table.IsItemExpanded(lead), L"a root row starts collapsed at level 0");
+
+                report.Check(table.ExpandItem(lead) && table.Items().Size() == rows + 2, L"expanding a row shows its children", size());
+                report.Check(NameOf(table.Items().GetAt(1)) == L"Report1" && NameOf(table.Items().GetAt(2)) == L"Report2" && NameOf(table.Items().GetAt(3)) == L"P0000001",
+                    L"children follow their parent", NameOf(table.Items().GetAt(1)));
+                report.Check(expanding == 1 && expanded == 1 && expandedName == L"P0000000", L"expansion events carry the C++ row", expandedName);
+                co_await settle();
+                report.Check(FindText(table, L"Report1"), L"a child row is shown");
+                report.Check(table.GetItemLevel(first) == 1 && NameOf(table.GetParentItem(first)) == L"P0000000", L"level and parent of a child row", NameOf(table.GetParentItem(first)));
+
+                report.Check(table.ExpandItem(first) && table.Items().Size() == rows + 3 && table.GetItemLevel(nested) == 2, L"a child row expands into its own children", size());
+
+                auto third = make<Person>(L"Report3", 33, L"Sales", true);
+                lead.Reports().Append(third);
+                report.Check(table.Items().Size() == rows + 4 && NameOf(table.Items().GetAt(4)) == L"Report3", L"a row added to the children of an expanded row is shown", NameOf(table.Items().GetAt(4)));
+                lead.Reports().RemoveAtEnd();
+                report.Check(table.Items().Size() == rows + 3 && NameOf(table.Items().GetAt(4)) == L"P0000001", L"a row removed from the children of an expanded row leaves", size());
+
+                table.SelectedItem(second);
+                report.Check(NameOf(table.SelectedItem()) == L"Report2" && table.SelectedIndex() == 3, L"a child row is selected by the C++ row", std::to_wstring(table.SelectedIndex()));
+                table.DeselectAll();
+
+                // Sorting orders the children of every row among themselves.
+                table.SortDescriptions().Append(tv::SortDescription{ L"Age", tv::SortDirection::Descending });
+                uint32_t firstIndex = 0;
+                uint32_t secondIndex = 0;
+                report.Check(table.Items().IndexOf(first, firstIndex) && table.Items().IndexOf(second, secondIndex) && secondIndex + 1 == firstIndex
+                    && NameOf(table.GetParentItem(second)) == L"P0000000", L"sorting orders the children below their parent", std::to_wstring(firstIndex));
+                table.SortDescriptions().Clear();
+
+                report.Check(table.CollapseItem(lead) && collapsed == 1 && table.Items().Size() == rows, L"collapsing a row hides everything below it", size());
+                cancelExpanding = true;
+                report.Check(!table.ExpandItem(lead) && table.Items().Size() == rows, L"a cancelled expansion leaves the row collapsed", size());
+                cancelExpanding = false;
+
+                report.Check(table.ExpandToItem(nested) && table.Items().Size() == rows + 3 && table.IsItemExpanded(first), L"expanding to a row expands the rows above it", size());
+                table.CollapseAll();
+                report.Check(table.Items().Size() == rows && !table.IsItemExpanded(lead), L"collapse all", size());
+
+                table.RowExpanding(expandingToken);
+                table.RowExpanded(expandedToken);
+                table.RowCollapsed(collapsedToken);
+                table.ChildrenSelector(nullptr);
+                co_await settle();
+                report.Check(!table.IsHierarchical() && table.Items().Size() == rows, L"without a children selector the table is flat again", size());
+                first.Reports().Clear();
+                lead.Reports().Clear();
+            }
+
             // Cells.
             table.SelectionUnit(tv::TableViewSelectionUnit::Cell);
             uint32_t cellsAdded = 0;

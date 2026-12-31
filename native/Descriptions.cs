@@ -389,7 +389,15 @@ internal static class Descriptions
             return Rows.Unwrap(item) is { } row ? byItem(row) : null;
         }
 
-        return item is RowHandle { Table: { } table } && !string.IsNullOrEmpty(propertyName) ? table.ReadValue(item, propertyName) : null;
+        if (string.IsNullOrEmpty(propertyName)) return null;
+
+        // Below the first level of a tree the table holds the rows themselves, not stand-ins.
+        return item switch
+        {
+            RowHandle { Table: { } table } => table.ReadValue(item, propertyName),
+            null or RowHandle => null,
+            _ => TableView.ReadChildRowValue(item, propertyName),
+        };
     }
 
     private sealed class ComparerAdapter(ValueComparer comparer) : IComparer
