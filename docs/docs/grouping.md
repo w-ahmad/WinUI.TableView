@@ -84,6 +84,8 @@ The header's `DataContext` is a `TableViewGroupInfo` with these members:
 
 Each group header has a built-in expand/collapse button. Clicking it toggles `IsExpanded` for that group and shows or hides its items (or, for a non-leaf group in a multi-level hierarchy, its descendant subgroups and items).
 
+Group headers are also reachable from the keyboard: the **Up** and **Down** arrow keys stop on a header between the rows around it, where **Space** or **Enter** toggles the group, **Left** collapses it and **Right** expands it. See [Keyboard navigation](accessibility.md#keyboard-navigation) for the full list of keys.
+
 ### Default expanded/collapsed state
 
 Control whether newly created groups start out expanded or collapsed with `TableView.DefaultGroupState`:
